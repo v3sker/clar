@@ -1,0 +1,185 @@
+/**
+ * zod schemas for everything under content/ (ARCHITECTURE.md §3 and §8).
+ * These are the contract between course authors and the app: if a file
+ * passes these schemas and `npm run content:check`, it renders.
+ */
+import { z } from "zod";
+
+export const LOCALES = ["ro", "ru"] as const;
+export type Locale = (typeof LOCALES)[number];
+export const DEFAULT_LOCALE: Locale = "ro";
+
+/** Lowercase kebab-case English slug. Permanent once published. */
+export const slug = z
+  .string()
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "slug must be lowercase kebab-case (a-z, 0-9, -)");
+
+const locale = z.enum(LOCALES);
+
+/** A string per locale; Romanian is required, others are optional. */
+export const localized = z
+  .object({ ro: z.string().min(1) })
+  .catchall(z.string().min(1))
+  .refine((o) => Object.keys(o).every((k) => (LOCALES as readonly string[]).includes(k)), {
+    message: `keys must be locales (${LOCALES.join(", ")})`,
+  });
+export type Localized = z.infer<typeof localized>;
+
+const person = z.object({
+  name: z.string().min(1),
+  github: z.string().regex(/^[A-Za-z0-9-]+$/).optional(),
+});
+
+/* ------------------------------------------------------------------ course */
+
+export const courseSchema = z
+  .object({
+    title: localized,
+    description: localized,
+    /** Set only on the demo course that ships with the app. */
+    sample: z.boolean().default(false),
+    attribution: z.enum(["ported-with-tweaks", "original"]),
+    professor: z.object({ name: z.string().min(1), department: z.string().min(1).optional() }).optional(),
+    moodle: z.object({ url: z.url(), title: z.string().min(1) }).optional(),
+    /** Authors of a course written from scratch (`attribution: original`). */
+    authors: z.array(person).default([]),
+    /** Students who ported, restructured or illustrated the course. */
+    contributors: z.array(person).default([]),
+    faculty: z.string().optional(),
+    program: z.string().optional(),
+    year: z.number().int().min(1).max(6).optional(),
+    semester: z.number().int().min(1).max(12).optional(),
+    locales: z.array(locale).min(1).default(["ro"]),
+    tags: z.array(z.string()).default([]),
+    modules: z.array(slug).min(1),
+  })
+  .strict()
+  .superRefine((c, ctx) => {
+    // §8: a ported course must say whose course it is and where it was published.
+    if (c.attribution === "ported-with-tweaks") {
+      if (!c.professor) ctx.addIssue({ code: "custom", path: ["professor"], message: "ported course needs `professor`" });
+      if (!c.moodle) ctx.addIssue({ code: "custom", path: ["moodle"], message: "ported course needs `moodle`" });
+    }
+    if (c.attribution === "original" && c.authors.length === 0) {
+      ctx.addIssue({ code: "custom", path: ["authors"], message: "original course needs at least one author" });
+    }
+    if (!c.locales.includes("ro")) {
+      ctx.addIssue({ code: "custom", path: ["locales"], message: "Romanian (ro) is the base locale and is required" });
+    }
+  });
+export type CourseMeta = z.infer<typeof courseSchema>;
+
+/* ------------------------------------------------------------------ module */
+
+export const moduleSchema = z
+  .object({
+    id: slug,
+    /** Moodle "Tema N" number, shown as "Modulul N". Defaults to position. */
+    number: z.number().int().min(0).optional(),
+    title: localized,
+    description: localized.optional(),
+    goals: z.array(z.string()).default([]),
+    curriculum: z.array(z.string()).default([]),
+    items: z.array(slug).min(1),
+  })
+  .strict();
+export type ModuleMeta = z.infer<typeof moduleSchema>;
+
+/* -------------------------------------------------------- MDX frontmatter */
+
+export const ITEM_KINDS = ["lesson", "quiz", "problems", "lab", "individual"] as const;
+export type ItemKind = (typeof ITEM_KINDS)[number];
+
+export const pageFrontmatterSchema = z
+  .object({
+    title: z.string().min(1),
+    description: z.string().min(1),
+    kind: z.enum(["lesson", "problems", "lab", "individual"]).default("lesson"),
+    overview: z.array(z.string()).max(10).default([]),
+    duration: z.number().int().positive().optional(),
+    gap: z.boolean().default(false),
+    draft: z.boolean().default(false),
+    sources: z.array(z.string()).default([]),
+    // Labs / individual work (§3.5)
+    deadlineHint: z.string().optional(),
+    grading: z.array(z.string()).default([]),
+    checklist: z.array(z.object({ id: slug, text: z.string().min(1) })).default([]),
+  })
+  .strict()
+  .superRefine((f, ctx) => {
+    if (f.kind === "lesson" && f.overview.length === 0) {
+      ctx.addIssue({ code: "custom", path: ["overview"], message: "lessons need an `overview` list (Odin's lesson overview)" });
+    }
+    if (f.checklist.length > 0 && f.kind !== "lab" && f.kind !== "individual") {
+      ctx.addIssue({ code: "custom", path: ["checklist"], message: "`checklist` is only for kind: lab | individual" });
+    }
+  });
+export type PageFrontmatter = z.infer<typeof pageFrontmatterSchema>;
+
+/* -------------------------------------------------------------------- quiz */
+
+const questionBase = {
+  id: slug,
+  q: z.string().min(1),
+  explain: z.string().optional(),
+  tags: z.array(z.string()).default([]),
+};
+
+export const questionSchema = z.discriminatedUnion("type", [
+  z.object({ ...questionBase, type: z.literal("single"), options: z.array(z.string()).min(2), answer: z.number().int().min(0) }).strict(),
+  z.object({ ...questionBase, type: z.literal("multiple"), options: z.array(z.string()).min(2), answer: z.array(z.number().int().min(0)).min(1) }).strict(),
+  z.object({ ...questionBase, type: z.literal("numeric"), answer: z.number(), tolerance: z.number().min(0).default(0) }).strict(),
+  z.object({ ...questionBase, type: z.literal("text"), answer: z.union([z.string(), z.array(z.string()).min(1)]) }).strict(),
+  z.object({ ...questionBase, type: z.literal("order"), options: z.array(z.string()).min(2), answer: z.array(z.number().int().min(0)).min(2) }).strict(),
+]);
+export type Question = z.infer<typeof questionSchema>;
+
+export const quizSchema = z
+  .object({
+    id: slug,
+    title: z.string().min(1).optional(),
+    description: z.string().optional(),
+    draft: z.boolean().default(false),
+    questions: z.array(questionSchema).min(1),
+  })
+  .strict()
+  .superRefine((quiz, ctx) => {
+    const seen = new Set<string>();
+    quiz.questions.forEach((q, i) => {
+      if (seen.has(q.id)) ctx.addIssue({ code: "custom", path: ["questions", i, "id"], message: `duplicate question id "${q.id}"` });
+      seen.add(q.id);
+      const n = "options" in q ? q.options.length : 0;
+      const idx = q.type === "single" ? [q.answer] : q.type === "multiple" || q.type === "order" ? q.answer : [];
+      for (const a of idx) {
+        if (a >= n) ctx.addIssue({ code: "custom", path: ["questions", i, "answer"], message: `answer index ${a} out of range (${n} options)` });
+      }
+      if (q.type === "order" && (q.answer.length !== n || new Set(q.answer).size !== n)) {
+        ctx.addIssue({ code: "custom", path: ["questions", i, "answer"], message: "order answer must be a permutation of all options" });
+      }
+    });
+  });
+export type Quiz = z.infer<typeof quizSchema>;
+
+/* ---------------------------------------------------------------- glossary */
+
+export const glossarySchema = z.object({
+  terms: z.array(z.object({ id: slug, term: z.string().min(1), definition: z.string().min(1), see: z.array(z.string()).default([]) }).strict()),
+});
+export type Glossary = z.infer<typeof glossarySchema>;
+
+/* --------------------------------------------------------------- redirects */
+
+/** content/redirects.yaml: renamed slugs (§3.1). Paths are `course/module/item` without locale. */
+export const redirectsSchema = z.object({
+  redirects: z
+    .array(
+      z
+        .object({
+          from: z.string().regex(/^[a-z0-9-]+\/[a-z0-9-]+\/[a-z0-9-]+$/, "use course/module/item"),
+          to: z.string().regex(/^[a-z0-9-]+\/[a-z0-9-]+\/[a-z0-9-]+$/, "use course/module/item"),
+        })
+        .strict(),
+    )
+    .default([]),
+});
+export type Redirect = z.infer<typeof redirectsSchema>["redirects"][number];

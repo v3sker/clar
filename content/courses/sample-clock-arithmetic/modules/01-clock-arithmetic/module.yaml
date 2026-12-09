@@ -1,0 +1,12 @@
+id: clock-arithmetic
+title:
+  ro: Aritmetica ceasului
+description:
+  ro: Ce înseamnă „mod” și cum adunăm numere care se întorc la zero.
+goals:
+  - Calculezi a mod n pentru numere pozitive și negative.
+  - Recunoști aritmetica modulară în ceas și calendar.
+items:
+  - what-is-mod
+  - modular-addition
+  - quiz

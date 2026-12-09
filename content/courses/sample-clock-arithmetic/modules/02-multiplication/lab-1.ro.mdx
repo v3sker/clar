@@ -1,0 +1,24 @@
+---
+title: "Laboratorul 1: funcția mod"
+description: Scrii și testezi funcțiile mod și invers modular.
+kind: lab
+duration: 60
+deadlineHint: Săptămâna a 2-a
+grading:
+  - Funcția mod dă rezultate corecte și pentru numere negative.
+  - Funcția inverse returnează null când inversul nu există.
+  - Testele acoperă exemplele din lecții.
+checklist:
+  - id: mod-function
+    text: Am scris funcția mod(a, n).
+  - id: negative-tests
+    text: Am testat mod cu numere negative.
+  - id: inverse-function
+    text: Am scris funcția inverse(a, n) prin încercări succesive.
+---
+
+## Ce ai de făcut
+
+1. Scrie funcția `mod(a, n)` care întoarce mereu un rest între 0 și $n - 1$.
+2. Scrie funcția `inverse(a, n)` care încearcă pe rând $x = 1, \dots, n - 1$ și întoarce primul $x$ cu $a \cdot x \bmod n = 1$, sau `null`.
+3. Verifică-le pe exemplele din lecții: $\operatorname{mod}(-2, 12) = 10$, $\operatorname{inverse}(3, 7) = 5$, $\operatorname{inverse}(2, 6) = \text{null}$.

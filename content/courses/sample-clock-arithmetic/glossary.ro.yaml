@@ -1,0 +1,12 @@
+terms:
+  - id: modulo
+    term: modulo (mod)
+    definition: Restul împărțirii unui întreg la un număr pozitiv n, ales între 0 și n − 1.
+  - id: congruence
+    term: congruență
+    definition: Două numere sunt congruente modulo n dacă dau același rest la împărțirea la n.
+    see: [modulo]
+  - id: modular-inverse
+    term: invers modular
+    definition: Numărul x pentru care a · x ≡ 1 (mod n). Există doar când a și n nu au divizori comuni în afară de 1.
+    see: [congruence]

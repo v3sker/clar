@@ -1,0 +1,21 @@
+id: inverse-quiz
+title: "Test: înmulțire și inverse"
+questions:
+  - id: three-times-five
+    type: numeric
+    q: Cât este 3 · 5 mod 7?
+    answer: 1
+    explain: "15 = 2 · 7 + 1."
+    tags: [exam]
+  - id: inverse-exists
+    type: single
+    q: Modulo care număr are 2 un invers?
+    options: ["4", "6", "7", "8"]
+    answer: 2
+    explain: "Doar 7 nu are divizorul 2 în comun cu 2."
+  - id: inverse-of-three
+    type: numeric
+    q: Care este inversul lui 3 modulo 7?
+    answer: 5
+    explain: "3 · 5 = 15 ≡ 1 (mod 7)."
+    tags: [exam]
