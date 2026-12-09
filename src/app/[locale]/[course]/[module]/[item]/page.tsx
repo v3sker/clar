@@ -53,6 +53,7 @@ export default async function ItemPage({ params }: Params) {
     body = <QuizPlaceholder item={item} locale={locale} />;
   } else {
     const components = buildMdxComponents({
+      locale,
       resolveQuestion: (ref) => resolveQuestion(course, ref),
       answerLabel: s.showAnswer,
       courseComponents: courseComponents[course.slug],
