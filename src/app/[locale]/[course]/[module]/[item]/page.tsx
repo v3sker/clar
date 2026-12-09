@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { buildMdxComponents } from "@/components/mdx";
-import { CheckCard } from "@/components/mdx/Check";
+import { Checklist } from "@/assess/Checklist";
+import { prepareQuestion } from "@/assess/inline";
+import { QuizRunner } from "@/assess/QuizRunner";
 import { Attribution } from "@/components/ui/Attribution";
 import { IconChevronRight, IconClock, IconPencil } from "@/components/ui/icons";
 import { LessonBar } from "@/components/ui/LessonBar";
@@ -50,11 +52,20 @@ export default async function ItemPage({ params }: Params) {
   let body: React.ReactNode = null;
   let toc: TocEntry[] = [];
   if (item.kind === "quiz") {
-    body = <QuizPlaceholder item={item} locale={locale} />;
+    body = (
+      <QuizRunner
+        course={course.slug}
+        itemId={item.id}
+        quizId={item.quiz!.id}
+        questions={item.quiz!.questions.map(prepareQuestion)}
+        locale={locale}
+      />
+    );
   } else {
     const components = buildMdxComponents({
       resolveQuestion: (ref) => resolveQuestion(course, ref),
-      answerLabel: s.showAnswer,
+      course: course.slug,
+      locale,
       courseComponents: courseComponents[course.slug],
     });
     ({ content: body, toc } = await renderMdx(source.body, components));
@@ -186,20 +197,6 @@ function Banner({ children }: { children: React.ReactNode }) {
   return <p className="rounded-[var(--radius-md)] bg-warn-soft px-4 py-3 text-[0.9375rem] text-fg">{children}</p>;
 }
 
-/** Workstream C replaces this with the quiz engine. */
-function QuizPlaceholder({ item, locale }: { item: ItemEntry; locale: string }) {
-  const s = strings(locale);
-  return (
-    <>
-      <p className="text-fg-muted">{s.placeholderQuiz}</p>
-      {item.quiz!.questions.map((q) => (
-        <CheckCard key={q.id} question={q} label={s.showAnswer} />
-      ))}
-    </>
-  );
-}
-
-/** Workstream C makes the checklist interactive (progress.checklists). */
 function LabDetails({ item, locale }: { item: ItemEntry; locale: string }) {
   const fm = item.frontmatter!;
   const s = strings(locale);
@@ -207,12 +204,12 @@ function LabDetails({ item, locale }: { item: ItemEntry; locale: string }) {
     <section className="mt-10 max-w-[var(--content-width)] space-y-6">
       {fm.deadlineHint && (
         <p className="text-[0.9375rem]">
-          <span className="font-semibold">Termen orientativ:</span> {fm.deadlineHint}
+          <span className="font-semibold">{s.deadline}:</span> {fm.deadlineHint}
         </p>
       )}
       {fm.grading.length > 0 && (
         <div>
-          <h2 className="text-headline">Criterii de evaluare</h2>
+          <h2 className="text-headline">{s.grading}</h2>
           <ul className="mt-3 list-disc space-y-1.5 pl-5">
             {fm.grading.map((g) => (
               <li key={g}>{g}</li>
@@ -222,16 +219,8 @@ function LabDetails({ item, locale }: { item: ItemEntry; locale: string }) {
       )}
       {fm.checklist.length > 0 && (
         <div>
-          <h2 className="text-headline">Listă de verificare</h2>
-          <p className="text-caption mt-1 text-fg-muted">{s.placeholderLab}</p>
-          <ul className="mt-3 space-y-2">
-            {fm.checklist.map((c) => (
-              <li key={c.id} data-checklist={c.id} className="flex items-start gap-3">
-                <span aria-hidden className="mt-1 size-4 shrink-0 rounded-[0.3rem] border-[1.5px] border-separator-strong" />
-                {c.text}
-              </li>
-            ))}
-          </ul>
+          <h2 className="text-headline mb-4">{s.checklist}</h2>
+          <Checklist course={item.courseSlug} itemId={item.id} items={fm.checklist} locale={locale} />
         </div>
       )}
     </section>

@@ -45,6 +45,14 @@ export default async function CoursePage({ params }: Params) {
               <Link href={`/${locale}/${course.slug}/glossary/`} className="hover:text-fg">
                 {s.glossary}
               </Link>
+              {course.exam && (
+                <>
+                  {" · "}
+                  <Link href={`/${locale}/${course.slug}/exam/`} className="hover:text-fg">
+                    {s.exam}
+                  </Link>
+                </>
+              )}
             </p>
           </header>
           <div className="lg:pt-2">

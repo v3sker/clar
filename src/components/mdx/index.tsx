@@ -12,9 +12,10 @@
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 import type { MdxComponents } from "@/content/mdx";
+import { CheckCard } from "@/assess/CheckCard";
+import { prepareQuestion } from "@/assess/inline";
 import type { Question } from "@/content/schema";
 import { Callout } from "./Callout";
-import { CheckCard } from "./Check";
 import { Solution } from "./Solution";
 
 function Table({ children }: { children: ReactNode }) {
@@ -51,14 +52,16 @@ export const sharedComponents = {
 
 export function buildMdxComponents(opts: {
   resolveQuestion: (ref: string) => Question | undefined;
-  answerLabel: string;
+  /** Progress key of the course (for Check answers). */
+  course: string;
+  locale: string;
   courseComponents?: MdxComponents;
 }): MdxComponents {
   function Check({ q }: { q: string }) {
     const question = opts.resolveQuestion(q);
     // content:check guarantees the reference exists; this is a dev-time guard.
     if (!question) throw new Error(`<Check q="${q}"> does not match a quiz question`);
-    return <CheckCard question={question} label={opts.answerLabel} />;
+    return <CheckCard course={opts.course} quizId={q.split("#")[0]} prepared={prepareQuestion(question)} locale={opts.locale} />;
   }
   return { ...sharedComponents, ...(opts.courseComponents ?? {}), Check } as MdxComponents;
 }

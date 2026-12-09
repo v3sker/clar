@@ -2,7 +2,7 @@
 
 Clear, structured courses, by students for students: university courses (starting with USM Moodle) rebuilt from their PDFs, and courses written from scratch. This document is the contract between the sessions that build the app and the sessions that write courses. Change it here first, then in code.
 
-Status: **v0.3** (2026-12-09). v0.2 decisions approved by the owner; v0.3 records what workstream A settled while building the skeleton (see the PR's "Architecture deviations").
+Status: **v0.4** (2026-12-09). v0.2 decisions approved by the owner; v0.3 records what workstream A settled while building the skeleton; v0.4 records what workstream C settled for assessments (§3.5, §5).
 
 ## 1. Principles
 
@@ -132,7 +132,11 @@ questions:
 - **`<Check q="quiz-id#question-id" />`** references a question by its quiz's `id` (unique within the course) and the question's `id`.
 - **Problems** are MDX pages of solved items, the professor's test-paper format, with solutions collapsed.
 - **Labs / individual work** are MDX with frontmatter `kind`, `deadlineHint`, `grading` (list of the professor's criteria), and a `checklist` of `{ id, text }` entries that the student ticks off (progress stores the ticked ids, so text can be edited freely).
-- **Practice exam** draws from `tags: [exam]` questions and problem items across modules per `exam.yaml`, optional timer, shows the score breakdown per module and links back to the lessons.
+- **Grading** is binary per question (no partial credit), in `src/assess/grade.ts`. `single`: the right index. `multiple`: exactly the right set. `order`: exactly the right sequence (the start arrangement is a seeded shuffle that is never already solved). `numeric`: the typed number (decimal comma, `−` and spaces accepted) within `tolerance`, absolute and inclusive. `text`: equal after normalizing case, whitespace, dashes and diacritics (so `ș`, `ş` and `s` match), against any accepted answer.
+- **Quiz page** shows all questions, one "check" for the set, feedback with `explain` per question, a score and retry. The stored score is a **percent, 0–100** (`best`, `last`); `answered[questionId]` is whether the *latest* answer to that question was right. **A quiz counts as complete at ≥ 70%**: reaching it marks the quiz item done automatically (it never un-marks; the manual "Mark complete" still works).
+- **Check cards** record only into `answered` (`ProgressStore.recordAnswer`), not into `attempts`/`best`/`last`, so scattering Check cards through lessons does not distort quiz statistics.
+- `q`, options and `explain` accept inline Markdown: `$math$` (KaTeX), `` `code` `` and `**bold**`. They are rendered to HTML at build time.
+- **Practice exam** (`exam.yaml`, zod `examSchema`): `pools: [{ module, count }]`, optional `timeLimit` (minutes), `passPercent` (default 50). It draws `count` questions tagged `exam` from each listed module's quizzes, mixes them with a seeded shuffle per attempt, shows the score per module with links back to the lessons that carry a `Check` for each missed question (else the quiz), and stores `{ at, score, total, byModule }` via `recordExam`. An attempt in progress is kept in memory only; reloading abandons it. Problem items are **not** drawn (they are free-form, solved-with-solution pages with nothing to grade); only quiz questions are. `content:check` fails when a pool names an unknown module or asks for more questions than the module has tagged `exam`.
 
 ## 4. Routes
 
@@ -157,7 +161,7 @@ type ProgressDoc = {
   v: 1;
   courses: Record<CourseId, {
     items: Record<ItemId, { done: true; at: string }>;          // ItemId = "module/item"; lessons, quizzes, problems, labs marked complete
-    quiz: Record<QuizId, { best: number; last: number; attempts: number; answered: Record<QuestionId, boolean> }>;
+    quiz: Record<QuizId, { best: number; last: number; attempts: number; answered: Record<QuestionId, boolean> }>;   // best/last: percent 0–100
     checklists: Record<ItemId, string[]>;                        // ticked lab checklist items
     exams: { at: string; score: number; total: number; byModule: Record<ModuleId, [number, number]> }[];
     lastVisited?: string;                                         // ItemId of the last item opened (drives "Continuă")
@@ -165,7 +169,7 @@ type ProgressDoc = {
 };
 ```
 
-- All access goes through `ProgressStore` (`get`, `subscribe`, `markDone`, `recordQuiz`, …). The local implementation is the only one now; a remote one can wrap it later.
+- All access goes through `ProgressStore` (`get`, `subscribe`, `markDone`, `recordQuiz`, `recordAnswer`, …). The local implementation is the only one now; a remote one can wrap it later.
 - `migrate(doc)` runs on load; bump `v` on any shape change.
 - `migrate` is defensive: it keeps every valid entry and drops invalid ones, never the whole document. Renamed slugs from `content/redirects.yaml` are moved on load.
 - **Export / import** progress as a JSON file from the settings menu: the no-auth answer to "I switched laptops". Import **merges** into the current progress (union of completed items, best quiz scores), so importing an old file never loses work.

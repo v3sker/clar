@@ -13,6 +13,7 @@ import YAML from "yaml";
 import type { ZodType } from "zod";
 import {
   courseSchema,
+  examSchema,
   glossarySchema,
   moduleSchema,
   pageFrontmatterSchema,
@@ -20,11 +21,13 @@ import {
   redirectsSchema,
   slug as slugSchema,
   type CourseMeta,
+  type ExamConfig,
   type Glossary,
   type ItemKind,
   type Locale,
   type ModuleMeta,
   type PageFrontmatter,
+  type Question,
   type Quiz,
   type Redirect,
 } from "./schema";
@@ -75,6 +78,8 @@ export type CourseEntry = {
   /** Every quiz in the course, by quiz id. */
   quizzes: Map<string, Quiz>;
   hasComponents: boolean;
+  /** Practice-exam config from exam.yaml, if the course has one. */
+  exam?: ExamConfig;
 };
 
 export type ContentIndex = {
@@ -282,7 +287,24 @@ export function loadContent(root = defaultContentRoot()): ContentIndex {
 
     if (meta.sample) warn(courseFile, "sample course (marked `sample: true`); remove before the catalog goes public");
 
-    courses.push({ slug: courseSlug, dir, meta, modules, glossary, quizzes, hasComponents });
+    let exam: ExamConfig | undefined;
+    const efile = path.join(dir, "exam.yaml");
+    if (fs.existsSync(efile)) {
+      exam = parse(examSchema, readYaml(efile), efile);
+      for (const pool of exam?.pools ?? []) {
+        const mod = modules.find((m) => m.slug === pool.module);
+        if (!mod) {
+          error(efile, `pool module "${pool.module}" is not a module of this course`);
+          continue;
+        }
+        const available = examEligible(mod).length;
+        if (available < pool.count) {
+          error(efile, `module "${pool.module}" has ${available} question(s) tagged \`exam\`, the pool asks for ${pool.count}`);
+        }
+      }
+    }
+
+    courses.push({ slug: courseSlug, dir, meta, modules, glossary, quizzes, hasComponents, exam });
   }
 
   let redirects: Redirect[] = [];
@@ -292,6 +314,13 @@ export function loadContent(root = defaultContentRoot()): ContentIndex {
   }
 
   return { root, courses, redirects, issues };
+}
+
+/** Questions of a module that the practice exam may draw (`tags: [exam]`, quiz not a draft). */
+export function examEligible(mod: ModuleEntry): { quizId: string; question: Question }[] {
+  return mod.items.flatMap((i) =>
+    i.quiz && !i.draft ? i.quiz.questions.filter((q) => q.tags.includes("exam")).map((question) => ({ quizId: i.quiz!.id, question })) : [],
+  );
 }
 
 function listDirs(dir: string): string[] {

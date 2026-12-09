@@ -13,6 +13,12 @@ questions:
     options: ["4", "6", "7", "8"]
     answer: 2
     explain: "Doar 7 nu are divizorul 2 în comun cu 2."
+    tags: [exam]
+  - id: inverse-name
+    type: text
+    q: Cum se numește numărul $y$ cu $a \cdot y \equiv 1 \pmod n$?
+    answer: [invers, inversul, invers modular, inversul modular]
+    explain: "Este inversul lui $a$ modulo $n$."
   - id: inverse-of-three
     type: numeric
     q: Care este inversul lui 3 modulo 7?

@@ -107,7 +107,7 @@ sources: ["Tema 4 — prezentare 2026, slides 12–19"]
 kind: lab
 deadlineHint: Săptămâna a 3-a
 grading: ["Criteria, as the professor states them."]
-checklist:                    # ticked by the student, stored in progress by id
+checklist:                    # ticked by the student on the lab page, stored in progress by id (so `text` can change freely; never rename an `id`)
   - { id: key-schedule, text: "Am implementat generarea subcheilor." }
 ```
 
@@ -141,7 +141,7 @@ Available in every course (`src/components/mdx/`):
 | --- | --- |
 | `<Callout kind="def \| note \| warn \| key \| slide-erratum" title?>` | Definitions, notes, warnings, key takeaways, slide corrections |
 | `<Solution title?>` | Collapsed worked solution |
-| `<Check q="quiz-id#question-id" />` | Knowledge check from a quiz file |
+| `<Check q="quiz-id#question-id" />` | Interactive knowledge check from a quiz file: answer, check, explanation, retry |
 | `<Table>` | Scroll-wrapped table (plain Markdown tables are wrapped automatically) |
 
 More shared components (Example, Figure, Stepper, Scene, Ct, …) arrive with workstream B. To use a component that doesn't exist yet, `content:check` will fail with "unknown component"; that is intended.
@@ -170,8 +170,27 @@ questions:
     tags: [exam]                # eligible for the practice exam
 ```
 
-- `multiple`: `answer: [0, 2]`. `order`: `answer` is the correct order as option indexes (a permutation). `numeric`: `answer: 42`, optional `tolerance`. `text`: `answer: "răspuns"` or a list of accepted answers.
+- `multiple`: `answer: [0, 2]`; the student must tick exactly those. `order`: `answer` is the correct order as option indexes (a permutation of all options); the student sees the options shuffled and arranges them with up/down buttons. `numeric`: `answer: 42`, optional `tolerance` (absolute, inclusive; default 0); the student may type `3,5` or `−2`. `text`: `answer: "răspuns"` or a list of accepted answers; compared after ignoring case, extra spaces and diacritics, so list real alternatives (`[invers, inversul]`), not spelling variants.
+- Grading is all-or-nothing per question. A quiz is passed at **70%**, which marks the quiz item complete for the student; the score of every attempt is stored (best, last, attempts).
+- `q`, `options` and `explain` accept inline Markdown: `$math$`, `` `code` `` and `**bold**` (no paragraphs or lists). In a plain YAML value write LaTeX with single backslashes (`q: Cât este $a \bmod n$?`); inside double quotes the backslash must be doubled (`"$a \\bmod n$"`). Always write an `explain`: it is shown after the student checks, right or wrong.
+- Write `options` so that no single answer is guessable by length or position; keep `explain` to one or two sentences.
+- `<Check q="quiz-id#question-id" />` in a lesson uses the same question and engine. Its answer counts toward the quiz's "answered" marks but not toward the quiz score.
 - List the quiz in `module.yaml` `items` under its file slug (`quiz`).
+
+### Practice exam (`exam.yaml`)
+
+Optional, next to `course.yaml`. The course page then links to `/ro/<course>/exam/`.
+
+```yaml
+title: "Examen de probă: cifruri bloc"   # optional
+timeLimit: 45                            # minutes; omit for no timer
+passPercent: 60                          # default 50
+pools:
+  - { module: fundamentals, count: 3 }   # module slug, number of questions to draw
+  - { module: block-ciphers, count: 5 }
+```
+
+Each attempt draws `count` questions per pool, at random, from the questions tagged `exam` in that module's quizzes, then mixes them. So tag **more** questions `exam` than the pool draws (aim for at least twice), or every attempt is the same exam. `content:check` fails if a pool asks for more than the module has. At the end the student sees a score per module and links back to the lessons to re-read. Problems pages are not drawn.
 
 ## Glossary (`glossary.ro.yaml`)
 
