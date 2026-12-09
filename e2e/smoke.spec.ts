@@ -47,3 +47,45 @@ test("no horizontal scroll on lesson and course pages", async ({ page }) => {
     expect(overflow, url).toBeLessThanOrEqual(0);
   }
 });
+
+const SHOWCASE = "/dev/components/";
+
+test("component showcase renders and its interactive parts work", async ({ page }) => {
+  await page.goto(SHOWCASE);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Componentele MDX");
+
+  // Numbering restarts per page and counts up.
+  await expect(page.locator(".example-badge").first()).toBeVisible();
+
+  const stepper = page.locator("[data-stepper]", { hasText: "Euclid" });
+  await expect(stepper.locator("tbody tr")).toHaveCount(3); // full table is always there
+  await expect(stepper.locator('tr[aria-current="step"]')).toContainText("252");
+  await stepper.getByRole("button", { name: "Pasul următor" }).click();
+  await expect(stepper.locator('tr[aria-current="step"]')).toContainText("105 = 2·42 + 21");
+  await stepper.getByRole("slider").focus();
+  await page.keyboard.press("End");
+  await expect(stepper.locator('tr[aria-current="step"]')).toContainText("42 = 2·21 + 0");
+  await expect(stepper.getByRole("button", { name: "Pasul următor" })).toBeDisabled();
+
+  const scene = page.locator("[data-scene]").first();
+  await scene.getByRole("button", { name: "Scena următoare" }).click();
+  await expect(scene.locator("p[aria-live]")).toContainText("Eva");
+});
+
+test("scene shows static frames with reduced motion", async ({ browser }) => {
+  const context = await browser.newContext({ reducedMotion: "reduce" });
+  const page = await context.newPage();
+  await page.goto(`http://localhost:4320${SHOWCASE}`);
+  const scene = page.locator("[data-scene]").first();
+  await expect(scene.locator(".scene-static li")).toHaveCount(4);
+  await expect(scene.locator(".scene-static")).toBeVisible();
+  await expect(scene.locator(".scene-live")).toBeHidden();
+  await context.close();
+});
+
+test("showcase has no horizontal scroll and is not in the catalog", async ({ page }) => {
+  await page.goto(SHOWCASE);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  await page.goto("/ro/");
+  await expect(page.locator('a[href*="/dev/"]')).toHaveCount(0);
+});
