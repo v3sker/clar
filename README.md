@@ -1,2 +1,7 @@
-# muc
-USM Moodle Unshittificated Courses
+# Clar
+
+Clear, structured courses, by students for students.
+
+University courses that usually live as a dozen dense PDFs, rebuilt into guided lessons with practical examples, diagrams, interactive tools, quizzes and practice exams. It starts with courses from USM (Universitatea de Stat din Moldova) Moodle, always credited to their professors, and is open to courses written from scratch.
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how the platform and its courses are built.
