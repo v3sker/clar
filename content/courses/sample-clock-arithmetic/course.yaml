@@ -1,0 +1,21 @@
+# SAMPLE COURSE. Ships with the app skeleton to exercise the content schema,
+# the layouts and progress. Original text written for Clar, not taken from any
+# Moodle material. Remove (or hide) before the catalog goes public.
+title:
+  ro: "Curs demonstrativ: aritmetica ceasului"
+description:
+  ro: Restul împărțirii, explicat cu ceasul și zilele săptămânii. Un curs scurt care arată cum arată o lecție pe Clar.
+sample: true
+attribution: original
+authors:
+  - name: Echipa Clar
+contributors: []
+faculty: Exemplu
+program: Exemplu
+year: 1
+semester: 1
+locales: [ro]
+tags: [matematică, exemplu]
+modules:
+  - clock-arithmetic
+  - multiplication

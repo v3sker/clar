@@ -1,0 +1,5 @@
+# Renamed slugs (ARCHITECTURE.md §3.1). Slugs are permanent once published:
+# when you rename a course item, add `from` (old) and `to` (new), both as
+# course/module/item. The build makes a redirect page at the old URL and the
+# progress store moves completed items to the new key.
+redirects: []

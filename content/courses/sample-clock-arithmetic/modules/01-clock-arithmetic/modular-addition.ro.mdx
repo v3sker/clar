@@ -1,0 +1,52 @@
+---
+title: Adunarea modulară
+description: Zilele săptămânii, ore negative și capcana operatorului % din cod.
+overview:
+  - Cum aduni numere modulo n fără să lucrezi cu numere mari.
+  - Ce înseamnă un rest pentru un număr negativ.
+  - De ce % din JavaScript și C nu este același lucru cu mod.
+duration: 15
+---
+
+## Introducere
+
+Azi e miercuri. Ce zi va fi peste 10 zile? Săptămâna are 7 zile, deci contează doar restul: $10 \bmod 7 = 3$, iar miercuri plus 3 zile înseamnă sâmbătă. Nu ai numărat zece zile pe calendar; ai numărat trei.
+
+## Reduci întâi, aduni după
+
+Poți reduce fiecare termen înainte să aduni, iar rezultatul nu se schimbă:
+
+$$
+(a + b) \bmod n = \big((a \bmod n) + (b \bmod n)\big) \bmod n
+$$
+
+<Callout kind="note" title="Exemplu">
+$(23 + 15) \bmod 7$: întâi $23 \bmod 7 = 2$ și $15 \bmod 7 = 1$, apoi $(2 + 1) \bmod 7 = 3$. Verificare directă: $38 = 5 \cdot 7 + 3$, deci tot 3.
+</Callout>
+
+## Numere negative
+
+Acum e ora 1. Cât arăta ceasul acum 3 ore? $1 - 3 = -2$, iar $-2 \bmod 12 = 10$: era ora 10. Restul rămâne între 0 și $n - 1$ chiar și când pornești de la un număr negativ.
+
+<Callout kind="warn">
+În JavaScript, C și Java, `-2 % 12` dă `-2`, nu `10`. Operatorul `%` păstrează semnul deîmpărțitului. Pentru restul matematic, adaugă `n` și reduce din nou.
+</Callout>
+
+```ts
+function mod(a: number, n: number): number {
+  return ((a % n) + n) % n;
+}
+
+mod(-2, 12); // 10
+mod(38, 7); // 3
+```
+
+## Verifică-te
+
+<Check q="clock-quiz#days-of-week" />
+
+<Check q="clock-quiz#negative" />
+
+## Sarcină
+
+Rezolvă [problemele din modulul 2](/ro/sample-clock-arithmetic/multiplication/problems/) după ce citești lecția despre înmulțire.

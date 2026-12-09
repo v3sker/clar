@@ -2,7 +2,7 @@
 
 Clear, structured courses, by students for students: university courses (starting with USM Moodle) rebuilt from their PDFs, and courses written from scratch. This document is the contract between the sessions that build the app and the sessions that write courses. Change it here first, then in code.
 
-Status: **v0.2** (2026-12-09), decisions approved by the owner.
+Status: **v0.3** (2026-12-09). v0.2 decisions approved by the owner; v0.3 records what workstream A settled while building the skeleton (see the PR's "Architecture deviations").
 
 ## 1. Principles
 
@@ -67,7 +67,9 @@ content/
 ```
 
 - **Slugs are English**, lowercase kebab-case, for courses, modules and items (`cryptography/block-ciphers/des-round-function`), whatever the content language. Titles are localized; slugs are not.
-- **Order is explicit** in `module.yaml` (`items: [what-is-cryptography, ..., quiz, problems, lab-1]`) and `course.yaml` (`modules: [...]`). Folder number prefixes are for humans only.
+- **Order is explicit** in `module.yaml` (`items: [what-is-cryptography, ..., quiz, problems, lab-1]`) and `course.yaml` (`modules: [...]`). Folder number prefixes are for humans only; the module slug is `module.yaml`'s `id`, and an optional `number` gives the Moodle "Tema N" (defaults to position).
+- **Items are files named `<item-slug>.<locale>.mdx`** (lesson, problems, lab, individual) **or `<item-slug>.<locale>.yaml`** (quiz). Every file in a module folder must be listed in `items`, every module folder in `modules`.
+- **Item IDs are `module/item`** (e.g. `block-ciphers/des-round-function`): item slugs are unique per module, not per course, so this is the key used in progress.
 - **IDs are slugs and are permanent.** Progress is keyed by them. Renaming a published slug requires an entry in `content/redirects.yaml`, which the build turns into redirect pages and a progress migration.
 - **No source materials in the repo.** See §8.
 - **Locales:** one file per locale (`*.ro.mdx`, later `*.ru.mdx`). Same slug across locales; progress is locale-independent. Missing translation falls back to Romanian with a banner.
@@ -85,8 +87,11 @@ duration: 25                    # minutes, estimate
 gap: false                      # true = topic in curriculum but no Moodle material → banner
 draft: false                    # drafts render "în pregătire", excluded from progress totals
 sources: [ "Tema 4 — prezentare 2026, slides 12–19" ]   # human-readable reference to the Moodle material, never the file itself
+kind: lesson                    # lesson (default) | problems | lab | individual
 ---
 ```
+
+The layout renders `overview` as the "Ce vei învăța" box above the body (required for lessons), so the MDX body does not repeat it.
 
 ### 3.3 Lesson body layout (Odin-derived, enforced by lint)
 
@@ -103,7 +108,11 @@ The right-side "Pe această pagină" TOC and the bottom bar (Course · Mark comp
 Shared (in `src/components/mdx/`, available to every course):
 `Callout` (`def|note|warn|key|slide-erratum`), `Example`, `Solution` (collapsible), `Check`, `Figure`, `Steps`/`Stepper` (play/step/slider + full step table), `Scene` (animated story with the fixed cast Alice/Bob/Eva and relabeling), `Math` helpers, `Ct` (monospace ciphertext/bits), `Table` (scroll-wrapped).
 
-Course-specific: imported from `content/courses/<id>/components` and registered in that course's MDX scope. They must keep logic in `lib/` with tests.
+Course-specific: exported from `content/courses/<id>/components/index.ts(x)` and registered with a static import in `src/content/course-components.ts` (bundlers need static paths; `content:check` fails if a course's components are not registered). They must keep logic in `lib/` with tests.
+
+Shared components are registered in `src/components/mdx/index.tsx` and their names listed in `src/components/mdx/names.ts` (used by `content:check` to reject unknown components). Components that need build-time data, like `Check`, are bound per page in `buildMdxComponents`. Workstream A ships `Callout`, `Solution`, `Table` and a static `Check`; B adds the rest.
+
+Internal links in MDX are absolute (`/ro/<course>/<module>/<item>/`); relative links are rejected.
 
 ### 3.5 Quizzes, problems, labs, exams
 
@@ -120,14 +129,16 @@ questions:
     tags: [exam]              # eligible for the practice exam
 ```
 
+- **`<Check q="quiz-id#question-id" />`** references a question by its quiz's `id` (unique within the course) and the question's `id`.
 - **Problems** are MDX pages of solved items, the professor's test-paper format, with solutions collapsed.
-- **Labs / individual work** are MDX with frontmatter `kind`, `deadlineHint`, `grading` (the professor's criteria), and a `checklist` that the student ticks off (stored in progress).
+- **Labs / individual work** are MDX with frontmatter `kind`, `deadlineHint`, `grading` (list of the professor's criteria), and a `checklist` of `{ id, text }` entries that the student ticks off (progress stores the ticked ids, so text can be edited freely).
 - **Practice exam** draws from `tags: [exam]` questions and problem items across modules per `exam.yaml`, optional timer, shows the score breakdown per module and links back to the lessons.
 
 ## 4. Routes
 
 ```
-/                                         catalog (all courses)
+/                                         catalog (all courses, Romanian)
+/[locale]                                 catalog for a locale
 /[locale]/[course]                        course page: modules with lesson lists + checkmarks (Odin course page)
 /[locale]/[course]/[module]/[item]        lesson / quiz / problems / lab
 /[locale]/[course]/exam                   practice exam
@@ -135,7 +146,7 @@ questions:
 /about
 ```
 
-Example: `/ro/cryptography/block-ciphers/des-round-function`. Locale prefix from day one (`/ro/...`) so adding Russian doesn't break links; the rest of the path is English slugs (§3.1). `generateStaticParams` enumerates everything from the content index.
+Example: `/ro/cryptography/block-ciphers/des-round-function/`. The export uses trailing slashes (`trailingSlash: true`, one `index.html` per folder) so any static host serves clean URLs. Locale prefix from day one (`/ro/...`) so adding Russian doesn't break links; the rest of the path is English slugs (§3.1). `generateStaticParams` enumerates everything from the content index.
 
 ## 5. Progress (local)
 
@@ -145,18 +156,19 @@ One versioned document in `localStorage['clar.progress']`:
 type ProgressDoc = {
   v: 1;
   courses: Record<CourseId, {
-    items: Record<ItemId, { done: true; at: string }>;          // lessons, problems, labs marked complete
+    items: Record<ItemId, { done: true; at: string }>;          // ItemId = "module/item"; lessons, quizzes, problems, labs marked complete
     quiz: Record<QuizId, { best: number; last: number; attempts: number; answered: Record<QuestionId, boolean> }>;
     checklists: Record<ItemId, string[]>;                        // ticked lab checklist items
     exams: { at: string; score: number; total: number; byModule: Record<ModuleId, [number, number]> }[];
-    lastVisited?: string;
+    lastVisited?: string;                                         // ItemId of the last item opened (drives "Continuă")
   }>;
 };
 ```
 
 - All access goes through `ProgressStore` (`get`, `subscribe`, `markDone`, `recordQuiz`, …). The local implementation is the only one now; a remote one can wrap it later.
 - `migrate(doc)` runs on load; bump `v` on any shape change.
-- **Export / import** progress as a JSON file from the settings menu: the no-auth answer to "I switched laptops".
+- `migrate` is defensive: it keeps every valid entry and drops invalid ones, never the whole document. Renamed slugs from `content/redirects.yaml` are moved on load.
+- **Export / import** progress as a JSON file from the settings menu: the no-auth answer to "I switched laptops". Import **merges** into the current progress (union of completed items, best quiz scores), so importing an old file never loses work.
 - Progress UI is client-only and renders after hydration (skeleton state first) to avoid mismatches with the static HTML.
 
 ## 6. Build-time validation (`npm run content:check`, runs in CI and before `next build`)
@@ -166,6 +178,8 @@ type ProgressDoc = {
 - Every `<Check q=...>` points to an existing question; every internal link resolves.
 - Lesson headings follow §3.3; no `draft` content counted in totals.
 - Course `lib/` tests pass (the professor's worked examples and official test vectors).
+- Also enforced: every MDX file compiles; only registered components are used; no PDF/PPT(X)/DOC(X) anywhere under `content/` (§8); course components are registered; redirects point from a removed item to an existing one.
+- Lesson layout rules, concretely: the first `##` is `Introducere`; `Verifică-te` exists with at least one `<Check>` (warning above 3); only `Sarcină` and `Resurse suplimentare` follow it; `Resurse suplimentare` is last. Headings are matched per locale (`src/i18n`). Drafts are exempt.
 
 ## 7. Repo layout
 
@@ -179,7 +193,8 @@ src/
   i18n/                UI strings (ro, ru)
 content/               courses (§3)
 docs/                  this file, AUTHORING.md (how to write a course), per-course notes
-scripts/               content:check, pdf → text extraction helpers
+scripts/               content:check, static file server, pdf → text extraction helpers
+e2e/                   Playwright smoke tests (run against the static export at 1280 and 390 px)
 ```
 
 ## 8. Sources, attribution and contributions
@@ -192,7 +207,7 @@ scripts/               content:check, pdf → text extraction helpers
   attribution: ported-with-tweaks   # the course is the professor's; students restructured it and added visuals
   contributors: [ { name: "...", github: "..." } ]
   ```
-  The course page header and every lesson footer render: "Curs de Prof. X, publicat pe Moodle USM · adaptat de studenți". Courses written from scratch use `attribution: original` and list their authors instead; the build fails if a course ported from Moodle lacks `professor` or `moodle`.
+  The course page header and every lesson footer render: "Curs de Prof. X, publicat pe Moodle USM · adaptat de studenți". Courses written from scratch use `attribution: original` and list their authors in `authors: [{ name, github? }]` instead; the build fails if a course ported from Moodle lacks `professor` or `moodle`, or an original course lacks `authors`.
 - **Contributions are open to students** via pull requests; `CONTRIBUTING.md` explains how (follow §3, run `content:check`).
 - Licensing of contributed content (e.g. CC BY-NC-SA for content, company license for code) to be settled before the repo goes public.
 

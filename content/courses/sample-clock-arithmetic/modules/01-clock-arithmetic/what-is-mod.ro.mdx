@@ -1,0 +1,45 @@
+---
+title: Ce înseamnă „mod”
+description: Restul împărțirii, văzut pe cadranul unui ceas.
+overview:
+  - Ce calculează operația „mod”.
+  - De ce un ceas cu 12 ore face aritmetică modulară.
+  - Cum se scrie o congruență, a ≡ b (mod n).
+duration: 10
+---
+
+## Introducere
+
+E ora 10. Peste 5 ore ceasul nu arată 15, ci 3. Fără să te gândești, ai calculat restul împărțirii lui 15 la 12. Asta e toată ideea aritmeticii modulare: după ce ajung la $n$, numerele o iau de la capăt.
+
+## Ceasul ca exemplu
+
+| Ora acum | Adaugi | Suma | Restul la 12 | Ceasul arată |
+| --- | --- | --- | --- | --- |
+| 10 | 5 | 15 | 3 | 3 |
+| 9 | 8 | 17 | 5 | 5 |
+| 12 | 12 | 24 | 0 | 12 |
+
+Ultimul rând are o capcană: restul este 0, dar pe cadran scrie 12. Matematica folosește 0; ceasul doar etichetează altfel aceeași poziție.
+
+## Regula
+
+<Callout kind="def">
+Pentru un întreg $a$ și un întreg $n > 0$, $a \bmod n$ este restul $r$ al împărțirii lui $a$ la $n$, ales astfel încât $0 \le r < n$.
+</Callout>
+
+$$
+17 \bmod 5 = 2 \quad \text{pentru că} \quad 17 = 3 \cdot 5 + 2
+$$
+
+Două numere care dau același rest sunt **congruente** modulo $n$. Scriem $17 \equiv 2 \pmod 5$: pe un „ceas” cu 5 poziții, 17 și 2 cad în același loc.
+
+## Verifică-te
+
+<Check q="clock-quiz#fifteen-mod-twelve" />
+
+<Check q="clock-quiz#congruent-to-two" />
+
+## Resurse suplimentare
+
+- Lecția următoare, [Adunarea modulară](/ro/sample-clock-arithmetic/clock-arithmetic/modular-addition/), aplică regula la zilele săptămânii.

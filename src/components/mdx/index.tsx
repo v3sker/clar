@@ -1,0 +1,64 @@
+/**
+ * Shared MDX vocabulary, available to every course (ARCHITECTURE.md §3.4).
+ *
+ * Registration:
+ * - Shared components: add to `sharedComponents` below and to `names.ts`.
+ * - Course-specific components: export them from
+ *   `content/courses/<id>/components/index.ts(x)` and register that module in
+ *   `src/content/course-components.ts`.
+ * - Components that need build-time data (like `Check`, which resolves a quiz
+ *   question) are bound per page in `buildMdxComponents`.
+ */
+import Link from "next/link";
+import type { ComponentProps, ReactNode } from "react";
+import type { MdxComponents } from "@/content/mdx";
+import type { Question } from "@/content/schema";
+import { Callout } from "./Callout";
+import { CheckCard } from "./Check";
+import { Solution } from "./Solution";
+
+function Table({ children }: { children: ReactNode }) {
+  return (
+    <div className="my-6 overflow-x-auto">
+      <table>{children}</table>
+    </div>
+  );
+}
+
+function Anchor({ href = "", children, ...rest }: ComponentProps<"a">) {
+  if (href.startsWith("/")) {
+    return (
+      <Link href={href} {...rest}>
+        {children}
+      </Link>
+    );
+  }
+  if (href.startsWith("#")) return <a href={href} {...rest}>{children}</a>;
+  return (
+    <a href={href} target="_blank" rel="noreferrer" {...rest}>
+      {children}
+    </a>
+  );
+}
+
+export const sharedComponents = {
+  Callout,
+  Solution,
+  Table,
+  table: Table,
+  a: Anchor,
+};
+
+export function buildMdxComponents(opts: {
+  resolveQuestion: (ref: string) => Question | undefined;
+  answerLabel: string;
+  courseComponents?: MdxComponents;
+}): MdxComponents {
+  function Check({ q }: { q: string }) {
+    const question = opts.resolveQuestion(q);
+    // content:check guarantees the reference exists; this is a dev-time guard.
+    if (!question) throw new Error(`<Check q="${q}"> does not match a quiz question`);
+    return <CheckCard question={question} label={opts.answerLabel} />;
+  }
+  return { ...sharedComponents, ...(opts.courseComponents ?? {}), Check } as MdxComponents;
+}

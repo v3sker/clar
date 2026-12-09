@@ -1,0 +1,14 @@
+id: multiplication
+title:
+  ro: Înmulțire și inverse
+description:
+  ro: Pași de lungime fixă pe un cerc și numărul care „anulează” o înmulțire.
+goals:
+  - Calculezi produse modulo n.
+  - Verifici dacă un număr are invers modulo n.
+items:
+  - modular-multiplication
+  - modular-inverse
+  - quiz
+  - problems
+  - lab-1

@@ -1,0 +1,42 @@
+---
+title: Înmulțirea modulară
+description: Pași de câte 3 pe un cerc cu 7 poziții, și când un pas te aduce exact la 1.
+overview:
+  - Ce se întâmplă când faci pași egali pe un cerc cu n poziții.
+  - De ce unii pași ating toate pozițiile, iar alții doar o parte.
+  - Ce este inversul unui număr modulo n.
+duration: 15
+---
+
+## Introducere
+
+Pune 7 jetoane în cerc, numerotate de la 0 la 6. Pornește de la 0 și sari mereu câte 3 poziții. Ajungi pe rând la 0, 3, 6, 2, 5, 1, 4 și abia apoi din nou la 0: ai călcat pe fiecare jeton exact o dată.
+
+Acum ia 6 jetoane și sari câte 2: 0, 2, 4, 0. Jumătate din cerc rămâne neatinsă.
+
+## Înmulțirea modulo n
+
+Al $k$-lea salt te duce la poziția $3k \bmod 7$:
+
+| $k$ | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| $3k$ | 0 | 3 | 6 | 9 | 12 | 15 | 18 | 21 |
+| $3k \bmod 7$ | 0 | 3 | 6 | 2 | 5 | 1 | 4 | 0 |
+
+## Saltul care te aduce la 1
+
+În tabel, $3 \cdot 5 = 15 \equiv 1 \pmod 7$. Numărul 5 „anulează” înmulțirea cu 3: este **inversul** lui 3 modulo 7.
+
+<Callout kind="key">
+$a$ are invers modulo $n$ exact atunci când $a$ și $n$ nu au niciun divizor comun în afară de 1. Pentru 2 și 6, divizorul comun 2 te ține pe pozițiile pare, deci nu ajungi niciodată la 1.
+</Callout>
+
+## Verifică-te
+
+<Check q="inverse-quiz#three-times-five" />
+
+<Check q="inverse-quiz#inverse-exists" />
+
+## Sarcină
+
+Încearcă [problemele rezolvate](/ro/sample-clock-arithmetic/multiplication/problems/), apoi [laboratorul](/ro/sample-clock-arithmetic/multiplication/lab-1/).
