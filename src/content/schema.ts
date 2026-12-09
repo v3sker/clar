@@ -160,6 +160,33 @@ export const quizSchema = z
   });
 export type Quiz = z.infer<typeof quizSchema>;
 
+/* -------------------------------------------------------------------- exam */
+
+/**
+ * exam.yaml: the practice exam (§3.5). Draws `count` questions tagged `exam`
+ * from each listed module's quizzes, in a seeded random order per attempt.
+ */
+export const examSchema = z
+  .object({
+    title: z.string().min(1).optional(),
+    /** Minutes. Omit for an untimed exam. */
+    timeLimit: z.number().int().positive().optional(),
+    /** Percent of correct answers that counts as passing the practice exam. */
+    passPercent: z.number().int().min(1).max(100).default(50),
+    pools: z
+      .array(z.object({ module: slug, count: z.number().int().positive() }).strict())
+      .min(1),
+  })
+  .strict()
+  .superRefine((e, ctx) => {
+    const seen = new Set<string>();
+    e.pools.forEach((p, i) => {
+      if (seen.has(p.module)) ctx.addIssue({ code: "custom", path: ["pools", i, "module"], message: `module "${p.module}" listed twice` });
+      seen.add(p.module);
+    });
+  });
+export type ExamConfig = z.infer<typeof examSchema>;
+
 /* ---------------------------------------------------------------- glossary */
 
 export const glossarySchema = z.object({

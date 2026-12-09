@@ -95,3 +95,25 @@ describe("loadContent", () => {
     expect(errors(root).some((m) => m.includes('quiz id "q1" is used twice'))).toBe(true);
   });
 });
+
+describe("exam.yaml", () => {
+  const tagged = QUIZ.replace('answer: 1 }', 'answer: 1, tags: [exam] }');
+  const withExam = (exam: string, quiz = tagged) =>
+    validCourse({ "courses/test/exam.yaml": exam, "courses/test/modules/01-basics/quiz.ro.yaml": quiz });
+
+  it("loads a valid exam", () => {
+    const index = loadContent(withExam("timeLimit: 15\npools: [{ module: basics, count: 1 }]\n"));
+    expect(index.issues).toEqual([]);
+    expect(index.courses[0].exam).toMatchObject({ timeLimit: 15, passPercent: 50 });
+  });
+  it("rejects an unknown module", () => {
+    expect(errors(withExam("pools: [{ module: nope, count: 1 }]\n")).some((m) => m.includes('"nope"'))).toBe(true);
+  });
+  it("rejects a pool larger than the tagged questions", () => {
+    expect(errors(withExam("pools: [{ module: basics, count: 2 }]\n")).some((m) => m.includes("tagged `exam`"))).toBe(true);
+    expect(errors(withExam("pools: [{ module: basics, count: 1 }]\n", QUIZ)).some((m) => m.includes("tagged `exam`"))).toBe(true);
+  });
+  it("reports schema problems", () => {
+    expect(errors(withExam("pools: []\n")).length).toBeGreaterThan(0);
+  });
+});

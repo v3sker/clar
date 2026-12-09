@@ -139,3 +139,22 @@ describe("mergeProgress", () => {
     expect(m.courses.c.quiz.q).toEqual({ best: 5, last: 5, attempts: 3, answered: { x: true } });
   });
 });
+
+describe("recordAnswer (Check cards)", () => {
+  it("updates answered without touching best/last/attempts", () => {
+    const store = createLocalProgressStore({ storage: memoryStorage() });
+    store.recordAnswer("c", "q", "a", false);
+    expect(store.get().courses.c.quiz.q).toEqual({ best: 0, last: 0, attempts: 0, answered: { a: false } });
+    store.recordQuiz("c", "q", { score: 80, answered: { b: true } });
+    store.recordAnswer("c", "q", "a", true);
+    expect(store.get().courses.c.quiz.q).toEqual({ best: 80, last: 80, attempts: 1, answered: { a: true, b: true } });
+  });
+  it("does not notify when nothing changed", () => {
+    const store = createLocalProgressStore({ storage: memoryStorage() });
+    store.recordAnswer("c", "q", "a", true);
+    const l = vi.fn();
+    store.subscribe(l);
+    store.recordAnswer("c", "q", "a", true);
+    expect(l).not.toHaveBeenCalled();
+  });
+});

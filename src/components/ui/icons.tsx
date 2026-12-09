@@ -56,3 +56,23 @@ export const IconPencil = (p: P) => (
     <path d="M10.5 3 13 5.5 6 12.5H3.5V10z" />
   </svg>
 );
+export const IconX = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M4 4l8 8M12 4l-8 8" />
+  </svg>
+);
+export const IconArrowUp = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M8 13V3M4 7l4-4 4 4" />
+  </svg>
+);
+export const IconArrowDown = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M8 3v10M4 9l4 4 4-4" />
+  </svg>
+);
+export const IconRotate = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M13 8a5 5 0 1 1-1.5-3.55M13 2.5v3h-3" />
+  </svg>
+);

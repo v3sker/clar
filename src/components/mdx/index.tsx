@@ -13,9 +13,10 @@ import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 import { localizeHref } from "@/content/links";
 import type { MdxComponents } from "@/content/mdx";
+import { CheckCard } from "@/assess/CheckCard";
+import { prepareQuestion } from "@/assess/inline";
 import type { Question } from "@/content/schema";
 import { Callout } from "./Callout";
-import { CheckCard } from "./Check";
 import { Example } from "./Example";
 import { Figure } from "./Figure";
 import { Ct, Eq, Num } from "./Math";
@@ -65,19 +66,20 @@ export const sharedComponents = {
 };
 
 export function buildMdxComponents(opts: {
-  /** Locale of the page; internal links get this prefix. */
-  locale?: string;
   resolveQuestion: (ref: string) => Question | undefined;
-  answerLabel: string;
+  /** Progress key of the course (for Check answers). */
+  course: string;
+  /** Locale of the page; internal links get this prefix. */
+  locale: string;
   courseComponents?: MdxComponents;
 }): MdxComponents {
   function Check({ q }: { q: string }) {
     const question = opts.resolveQuestion(q);
     // content:check guarantees the reference exists; this is a dev-time guard.
     if (!question) throw new Error(`<Check q="${q}"> does not match a quiz question`);
-    return <CheckCard question={question} label={opts.answerLabel} />;
+    return <CheckCard course={opts.course} quizId={q.split("#")[0]} prepared={prepareQuestion(question)} locale={opts.locale} />;
   }
-  const locale = opts.locale ?? "ro";
+  const locale = opts.locale;
   function a(props: ComponentProps<"a">) {
     return <Anchor {...props} locale={locale} />;
   }

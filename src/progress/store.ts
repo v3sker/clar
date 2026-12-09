@@ -23,6 +23,8 @@ export interface ProgressStore {
   subscribe(listener: () => void): () => void;
   markDone(course: CourseId, item: ItemId, done?: boolean): void;
   recordQuiz(course: CourseId, quiz: QuizId, result: { score: number; answered: Record<QuestionId, boolean> }): void;
+  /** A single answered question outside a quiz attempt (Check cards): updates `answered` only, not best/last/attempts. */
+  recordAnswer(course: CourseId, quiz: QuizId, question: QuestionId, correct: boolean): void;
   setChecklist(course: CourseId, item: ItemId, ticked: string[]): void;
   recordExam(course: CourseId, exam: ExamRecord): void;
   visit(course: CourseId, item: ItemId): void;
@@ -109,6 +111,18 @@ export function createLocalProgressStore(opts: {
           last: score,
           attempts: (prev?.attempts ?? 0) + 1,
           answered: { ...(prev?.answered ?? {}), ...answered },
+        };
+      });
+    },
+    recordAnswer(course, quiz, question, correct) {
+      if (doc.courses[course]?.quiz[quiz]?.answered[question] === correct) return;
+      update(course, (c) => {
+        const prev = c.quiz[quiz];
+        c.quiz[quiz] = {
+          best: prev?.best ?? 0,
+          last: prev?.last ?? 0,
+          attempts: prev?.attempts ?? 0,
+          answered: { ...(prev?.answered ?? {}), [question]: correct },
         };
       });
     },

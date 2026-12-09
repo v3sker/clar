@@ -1,0 +1,7 @@
+# Practice exam: draws questions tagged `exam` from each module's quizzes.
+title: "Examen de probă: aritmetica ceasului"
+timeLimit: 10          # minutes; omit for no timer
+passPercent: 60
+pools:
+  - { module: clock-arithmetic, count: 2 }
+  - { module: multiplication, count: 2 }
