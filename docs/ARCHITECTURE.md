@@ -106,11 +106,11 @@ The right-side "Pe această pagină" TOC and the bottom bar (Course · Mark comp
 ### 3.4 MDX component vocabulary
 
 Shared (in `src/components/mdx/`, available to every course):
-`Callout` (`def|note|warn|key|slide-erratum`), `Example`, `Solution` (collapsible), `Check`, `Figure`, `Steps`/`Stepper` (play/step/slider + full step table), `Scene` (animated story with the fixed cast Alice/Bob/Eva and relabeling), `Math` helpers, `Ct` (monospace ciphertext/bits), `Table` (scroll-wrapped).
+`Callout` (`def|note|warn|key|slide-erratum`), `Example`, `Solution` (collapsible), `Check`, `Figure`, `Steps`/`Stepper` (play/step/slider + full step table), `Scene` (animated story with the fixed cast Alice/Bob/Eva and relabeling), `Num` and `Eq` (math helpers: number in a base, numbered display equation), `Ct` (monospace ciphertext/bits), `Step` (declarative step inside `Stepper`), `Table` (scroll-wrapped).
 
 Course-specific: exported from `content/courses/<id>/components/index.ts(x)` and registered with a static import in `src/content/course-components.ts` (bundlers need static paths; `content:check` fails if a course's components are not registered). They must keep logic in `lib/` with tests.
 
-Shared components are registered in `src/components/mdx/index.tsx` and their names listed in `src/components/mdx/names.ts` (used by `content:check` to reject unknown components). Components that need build-time data, like `Check`, are bound per page in `buildMdxComponents`. Workstream A ships `Callout`, `Solution`, `Table` and a static `Check`; B adds the rest.
+Shared components are registered in `src/components/mdx/index.tsx` and their names listed in `src/components/mdx/names.ts` (used by `content:check` to reject unknown components). Components that need build-time data, like `Check`, are bound per page in `buildMdxComponents`. Workstream A ships `Callout`, `Solution`, `Table` and a static `Check`; B adds the rest. Every shared component is demonstrated at `/dev/components/` (`src/app/dev/components/showcase.mdx`), a route outside the locale tree that is not in the catalog and is `noindex`. Example/Figure/Eq numbering uses CSS counters (restart per lesson). `Stepper` and `Scene` are client components whose full content (step table, static frames) is also in the server-rendered HTML, so they stay readable without JavaScript, with reduced motion and in print.
 
 Internal links in MDX are absolute (`/ro/<course>/<module>/<item>/`); relative links are rejected.
 

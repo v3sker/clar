@@ -268,3 +268,66 @@
 
 /* Heading anchors appear on hover only. */
 .prose .heading-anchor { color: inherit; text-decoration: none; }
+
+/* ---------- Shared MDX components ---------- */
+
+/* Counters restart in every lesson: Exemplu 1, Figura 1, (1). */
+.prose { counter-reset: example figure eq; }
+.example { counter-increment: example; }
+.example-badge::before { content: "Exemplu " counter(example); }
+.figure { counter-increment: figure; }
+.figure-label::before { content: "Figura " counter(figure) ". "; }
+.eq { counter-increment: eq; }
+.eq-number::before { content: "(" counter(eq) ")"; }
+
+/* Stepper */
+.stepper-row { transition: background-color 250ms var(--ease-out); }
+.stepper-row[data-active] { background: var(--accent-soft); font-weight: 500; }
+.stepper-row:hover:not([data-active]) { background: var(--bg-sunken); }
+@keyframes pane-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+.stepper-pane { animation: pane-in 280ms var(--ease-out) both; }
+
+.stepper-slider {
+  appearance: none;
+  height: 2rem;
+  background: transparent;
+  cursor: pointer;
+}
+.stepper-slider::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--separator-strong); }
+.stepper-slider::-moz-range-track { height: 4px; border-radius: 2px; background: var(--separator-strong); }
+.stepper-slider::-webkit-slider-thumb {
+  appearance: none; width: 1.25rem; height: 1.25rem; margin-top: calc(-0.625rem + 2px); border-radius: 50%;
+  background: #fff; border: 0; box-shadow: 0 1px 4px rgb(0 0 0 / 0.3), 0 0 0 1px rgb(0 0 0 / 0.08);
+  transition: transform var(--dur-press) var(--ease-out);
+}
+.stepper-slider::-moz-range-thumb {
+  width: 1.25rem; height: 1.25rem; border-radius: 50%; background: #fff; border: 0;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.3), 0 0 0 1px rgb(0 0 0 / 0.08);
+}
+.stepper-slider:active::-webkit-slider-thumb { transform: scale(1.12); }
+
+/* Scene: the envelope flies with a spring, the bubble pops in. Both restart on every beat. */
+@keyframes scene-fly {
+  from { left: var(--x0); }
+  to { left: var(--x1); }
+}
+.scene-fly { animation: scene-fly 900ms var(--ease-spring) both; }
+@keyframes scene-pop {
+  from { opacity: 0; transform: scale(0.92); }
+  to { opacity: 1; transform: none; }
+}
+.scene-pop { transform-origin: var(--tail) 100%; animation: scene-pop 320ms var(--ease-spring) both; }
+.scene-bubble { position: relative; }
+.scene-bubble::after {
+  content: ""; position: absolute; top: 100%; left: var(--tail); width: 12px; height: 8px; margin-left: -6px;
+  background: var(--bg-elevated); clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+@keyframes scene-ring { to { stroke-dashoffset: -16; } }
+.scene-ring { animation: scene-ring 1.6s linear infinite; }
+
+@media print {
+  .stepper-row[data-active] { background: none; font-weight: inherit; }
+}

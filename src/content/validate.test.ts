@@ -50,9 +50,9 @@ describe("validateContent", () => {
   });
 
   it("rejects unknown components and MDX syntax errors", async () => {
-    const e = await errors(withLesson(LESSON.replace("Text cu", "<Stepper /> Text cu")));
-    expect(e.some((m) => m.includes("unknown component <Stepper>"))).toBe(true);
-    const ok = await errors(withLesson(LESSON.replace("Text cu", "<Stepper /> Text cu")), { test: ["Stepper"] });
+    const e = await errors(withLesson(LESSON.replace("Text cu", "<Hologram /> Text cu")));
+    expect(e.some((m) => m.includes("unknown component <Hologram>"))).toBe(true);
+    const ok = await errors(withLesson(LESSON.replace("Text cu", "<Hologram /> Text cu")), { test: ["Hologram"] });
     expect(ok.some((m) => m.includes("unknown component"))).toBe(false);
     const bad = await errors(withLesson(LESSON.replace("Text cu", "<Callout>")));
     expect(bad.some((m) => m.includes("MDX does not compile"))).toBe(true);

@@ -1,0 +1,76 @@
+/** Pure logic behind <Scene>: the cast, relabeling, layout and frames. */
+
+export const ACTORS = ["alice", "bob", "eva"] as const;
+export type Actor = (typeof ACTORS)[number];
+
+export const DEFAULT_NAMES: Record<Actor, string> = { alice: "Alice", bob: "Bob", eva: "Eva" };
+
+export type Beat = {
+  /** Narration under the stage; also the accessible description of the frame. */
+  caption: string;
+  /** Speech bubble above one actor. */
+  say?: { who: Actor; text: string };
+  /** A message (envelope) travelling from one actor to another. */
+  send?: { from: Actor; to: Actor; label?: string; sealed?: boolean; seenBy?: Actor };
+  /** Everyone not listed is dimmed. Omit to show everyone equally. */
+  focus?: Actor[];
+};
+
+/** Relabeling: `{ bob: "Serverul" }` keeps the character, changes the name shown. */
+export function resolveNames(names?: Partial<Record<Actor, string>>): Record<Actor, string> {
+  const out = { ...DEFAULT_NAMES };
+  for (const a of ACTORS) if (names?.[a]?.trim()) out[a] = names[a]!.trim();
+  return out;
+}
+
+/** The cast: explicit list, or the actors mentioned in the beats (in cast order). */
+export function castOf(beats: Beat[], explicit?: Actor[]): Actor[] {
+  const used = new Set<Actor>(explicit ?? []);
+  if (!explicit) {
+    for (const b of beats) {
+      if (b.say) used.add(b.say.who);
+      if (b.send) {
+        used.add(b.send.from);
+        used.add(b.send.to);
+        if (b.send.seenBy) used.add(b.send.seenBy);
+      }
+      for (const f of b.focus ?? []) used.add(f);
+    }
+  }
+  // Stage order: Alice left, Eva between (she sits on the wire), Bob right.
+  const order: Actor[] = ["alice", "eva", "bob"];
+  const cast = order.filter((a) => used.has(a));
+  return cast.length > 0 ? cast : ["alice", "bob"];
+}
+
+/** Horizontal centre of each actor, in percent of the stage width. */
+export function layout(cast: Actor[]): Record<Actor, number> {
+  const xs = cast.length === 1 ? [50] : cast.length === 2 ? [18, 82] : [14, 50, 86];
+  const out = { alice: 50, bob: 50, eva: 50 } as Record<Actor, number>;
+  cast.forEach((a, i) => (out[a] = xs[i]));
+  return out;
+}
+
+/** Bubble box: left edge and tail offset (both in percent of the stage), clamped inside it. */
+export function bubbleBox(centre: number, width = 54): { left: number; width: number; tail: number } {
+  const left = Math.min(100 - 2 - width, Math.max(2, centre - width / 2));
+  return { left, width, tail: Math.min(92, Math.max(8, ((centre - left) / width) * 100)) };
+}
+
+/** Where the envelope sits: live mode animates from `from`, a static frame parks it midway. */
+export function envelopeSpan(xs: Record<Actor, number>, send: NonNullable<Beat["send"]>): { from: number; to: number; mid: number } {
+  const from = xs[send.from];
+  const to = xs[send.to];
+  return { from, to, mid: (from + to) / 2 };
+}
+
+/** Beats that reference an actor missing from an explicit cast (for content authors' typos). */
+export function beatsOutsideCast(beats: Beat[], cast: Actor[]): number[] {
+  const inCast = new Set(cast);
+  const bad: number[] = [];
+  beats.forEach((b, i) => {
+    const used = [b.say?.who, b.send?.from, b.send?.to, b.send?.seenBy].filter((a): a is Actor => !!a);
+    if (used.some((a) => !inCast.has(a))) bad.push(i);
+  });
+  return bad;
+}

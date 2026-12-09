@@ -15,7 +15,12 @@ import type { MdxComponents } from "@/content/mdx";
 import type { Question } from "@/content/schema";
 import { Callout } from "./Callout";
 import { CheckCard } from "./Check";
+import { Example } from "./Example";
+import { Figure } from "./Figure";
+import { Ct, Eq, Num } from "./Math";
+import { Scene } from "./Scene";
 import { Solution } from "./Solution";
+import { Step, Stepper, Steps } from "./Stepper";
 
 function Table({ children }: { children: ReactNode }) {
   return (
@@ -43,7 +48,16 @@ function Anchor({ href = "", children, ...rest }: ComponentProps<"a">) {
 
 export const sharedComponents = {
   Callout,
+  Example,
   Solution,
+  Figure,
+  Stepper,
+  Steps,
+  Step,
+  Scene,
+  Ct,
+  Num,
+  Eq,
   Table,
   table: Table,
   a: Anchor,
