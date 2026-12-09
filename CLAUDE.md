@@ -4,6 +4,8 @@ An open platform of clear, structured courses, by students for students. It star
 
 **Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) before any work.** It is the contract for structure, content format, routes and progress. If a change needs to break it, raise it with the owner first and update the doc in the same change.
 
+**Read [docs/ORG.md](docs/ORG.md) too:** it says which role you are, what you own, who decides what, and how work moves (GitHub Issues, one worker per PR, escalation to the CEO).
+
 ## Rules that apply to every session
 
 - **Stack:** Next.js (App Router, TypeScript), fully static export. Courses are MDX + YAML files under `content/`; no database. Progress lives in `localStorage` behind `ProgressStore`.
