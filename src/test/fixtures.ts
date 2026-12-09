@@ -40,7 +40,7 @@ Text cu $x^2$.
 
 ## Exemplu
 
-Vezi [quiz](/ro/test/basics/quiz/).
+Vezi [quiz](/test/basics/quiz/).
 
 ## Verifică-te
 

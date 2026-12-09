@@ -124,7 +124,7 @@ Only `Sarcină` and `Resurse suplimentare` may follow `Verifică-te`. The "Pe ac
 ### Writing
 
 - Markdown, GFM tables, math with `$…$` and `$$…$$` (KaTeX), fenced code with a language (highlighted at build time).
-- Links between pages are absolute: `[DES](/ro/cryptography/block-ciphers/des-overview/)`. Relative links are rejected and broken links fail the check.
+- Links between pages start at the course and have **no locale**: `[DES](/cryptography/block-ciphers/des-overview/)`. The page's locale is added when rendering (`/ro/…` on Romanian pages, `/ru/…` on Russian ones), so translations keep the same links. Links with a locale (`/ro/…`) and relative links are rejected; broken links fail the check. `/about/` is a site page and stays as written.
 - **Never invent numbers.** Every value comes from the professor's materials or from tested code in `lib/`. When a slide is wrong, compute the right value, test it, and say so:
 
   ```mdx

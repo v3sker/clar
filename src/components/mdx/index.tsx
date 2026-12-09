@@ -11,6 +11,7 @@
  */
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
+import { localizeHref } from "@/content/links";
 import type { MdxComponents } from "@/content/mdx";
 import type { Question } from "@/content/schema";
 import { Callout } from "./Callout";
@@ -30,10 +31,10 @@ function Table({ children }: { children: ReactNode }) {
   );
 }
 
-function Anchor({ href = "", children, ...rest }: ComponentProps<"a">) {
+function Anchor({ href = "", locale = "ro", children, ...rest }: ComponentProps<"a"> & { locale?: string }) {
   if (href.startsWith("/")) {
     return (
-      <Link href={href} {...rest}>
+      <Link href={localizeHref(href, locale)} {...rest}>
         {children}
       </Link>
     );
@@ -64,6 +65,8 @@ export const sharedComponents = {
 };
 
 export function buildMdxComponents(opts: {
+  /** Locale of the page; internal links get this prefix. */
+  locale?: string;
   resolveQuestion: (ref: string) => Question | undefined;
   answerLabel: string;
   courseComponents?: MdxComponents;
@@ -74,5 +77,9 @@ export function buildMdxComponents(opts: {
     if (!question) throw new Error(`<Check q="${q}"> does not match a quiz question`);
     return <CheckCard question={question} label={opts.answerLabel} />;
   }
-  return { ...sharedComponents, ...(opts.courseComponents ?? {}), Check } as MdxComponents;
+  const locale = opts.locale ?? "ro";
+  function a(props: ComponentProps<"a">) {
+    return <Anchor {...props} locale={locale} />;
+  }
+  return { ...sharedComponents, ...(opts.courseComponents ?? {}), Check, a } as MdxComponents;
 }

@@ -8,6 +8,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { SHARED_MDX_COMPONENTS } from "@/components/mdx/names";
 import { strings } from "@/i18n";
+import { hasLocalePrefix, localizeHref } from "./links";
 import { loadContent, type ContentIndex, type ContentIssue, type CourseEntry } from "./loader";
 import { analyzeMdx } from "./mdx";
 import type { Locale } from "./schema";
@@ -115,10 +116,15 @@ async function validateCourse(
         for (const url of a.links) {
           if (/^(https?:|mailto:)/.test(url) || url.startsWith("#")) continue;
           if (!url.startsWith("/")) {
-            error(src.file, `relative link "${url}": use an absolute path like /ro/<course>/<module>/<item>/`);
+            error(src.file, `relative link "${url}": use a course-root path like /<course>/<module>/<item>/`);
             continue;
           }
-          const p = url.split("#")[0].split("?")[0];
+          if (hasLocalePrefix(url)) {
+            const fixed = url.replace(/^\/[a-z]{2}(?=\/|$)/, "") || "/";
+            error(src.file, `link "${url}" includes a locale: write "${fixed}" (the page's locale is added when rendering)`);
+            continue;
+          }
+          const p = localizeHref(url, loc).split("#")[0].split("?")[0];
           const normalized = p.endsWith("/") ? p : `${p}/`;
           if (!routes.has(normalized)) error(src.file, `broken internal link "${url}"`);
         }

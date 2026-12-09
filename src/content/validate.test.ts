@@ -40,13 +40,17 @@ describe("validateContent", () => {
     expect(e2.some((m) => m.includes('no quiz "other"'))).toBe(true);
   });
 
-  it("checks internal links", async () => {
-    const e = await errors(withLesson(LESSON.replace("/ro/test/basics/quiz/", "/ro/test/basics/nope/")));
-    expect(e.some((m) => m.includes('broken internal link "/ro/test/basics/nope/"'))).toBe(true);
-    const rel = await errors(withLesson(LESSON.replace("/ro/test/basics/quiz/", "../quiz")));
+  it("checks internal links (locale-free, course-root absolute)", async () => {
+    const e = await errors(withLesson(LESSON.replace("/test/basics/quiz/", "/test/basics/nope/")));
+    expect(e.some((m) => m.includes('broken internal link "/test/basics/nope/"'))).toBe(true);
+    const rel = await errors(withLesson(LESSON.replace("/test/basics/quiz/", "../quiz")));
     expect(rel.some((m) => m.includes("relative link"))).toBe(true);
-    // without trailing slash and with a hash is fine
-    expect(await errors(withLesson(LESSON.replace("/ro/test/basics/quiz/", "/ro/test/basics/quiz#top")))).toEqual([]);
+    const localized = await errors(withLesson(LESSON.replace("/test/basics/quiz/", "/ro/test/basics/quiz/")));
+    expect(localized.some((m) => m.includes('includes a locale: write "/test/basics/quiz/"'))).toBe(true);
+    // without trailing slash, with a hash, and global pages are fine
+    expect(await errors(withLesson(LESSON.replace("/test/basics/quiz/", "/test/basics/quiz#top")))).toEqual([]);
+    expect(await errors(withLesson(LESSON.replace("/test/basics/quiz/", "/about/")))).toEqual([]);
+    expect(await errors(withLesson(LESSON.replace("/test/basics/quiz/", "/test/glossary/")))).toEqual([]);
   });
 
   it("rejects unknown components and MDX syntax errors", async () => {
