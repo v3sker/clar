@@ -124,7 +124,7 @@ Only `Sarcină` and `Resurse suplimentare` may follow `Verifică-te`. The "Pe ac
 ### Writing
 
 - Markdown, GFM tables, math with `$…$` and `$$…$$` (KaTeX), fenced code with a language (highlighted at build time).
-- Links between pages are absolute: `[DES](/ro/cryptography/block-ciphers/des-overview/)`. Relative links are rejected and broken links fail the check.
+- Links between pages start at the course and have **no locale**: `[DES](/cryptography/block-ciphers/des-overview/)`. The page's locale is added when rendering (`/ro/…` on Romanian pages, `/ru/…` on Russian ones), so translations keep the same links. Links with a locale (`/ro/…`) and relative links are rejected; broken links fail the check. `/about/` is a site page and stays as written.
 - **Never invent numbers.** Every value comes from the professor's materials or from tested code in `lib/`. When a slide is wrong, compute the right value, test it, and say so:
 
   ```mdx
@@ -143,8 +143,90 @@ Available in every course (`src/components/mdx/`):
 | `<Solution title?>` | Collapsed worked solution |
 | `<Check q="quiz-id#question-id" />` | Interactive knowledge check from a quiz file: answer, check, explanation, retry |
 | `<Table>` | Scroll-wrapped table (plain Markdown tables are wrapped automatically) |
+| `<Example title?>` | Worked example card, auto-numbered "Exemplu N" per lesson |
+| `<Figure caption description? id?>` | Numbered figure ("Figura N.") around an original SVG; `description` is the picture's accessible name |
+| `<Stepper title? steps columns? interval?>` / `<Steps>` | Steps through an algorithm: play, previous, next, slider, plus the full step table (works without JS and in print) |
+| `<Step title values? visual?>` | Declarative step, child of `<Stepper>`; its children are the explanation |
+| `<Scene beats names? cast? title? interval?>` | Short animated story with Alice, Bob and Eva; static frames with reduced motion and in print |
+| `<Ct group? align? highlight? block? label?>` | Monospace ciphertext, hex or bits, grouped and highlighted |
+| `<Num base? group? align?>` | A number with its base as subscript: 1011₂ |
+| `<Eq id?>` | Numbered display equation: put `$$ … $$` inside |
 
-More shared components (Example, Figure, Stepper, Scene, Ct, …) arrive with workstream B. To use a component that doesn't exist yet, `content:check` will fail with "unknown component"; that is intended.
+Every component is rendered with examples at `/dev/components/` (run `npm run dev`; the page is not in the catalog). Its source is `src/app/dev/components/showcase.mdx`.
+
+#### Example, Figure, Eq
+
+```mdx
+<Example title="Adunare cu reducere">
+$(23 + 15) \bmod 7$: întâi $23 \bmod 7 = 2$ și $15 \bmod 7 = 1$, apoi $(2 + 1) \bmod 7 = 3$.
+</Example>
+
+<Figure caption="Un cadran cu 12 poziții." description="Cadran cu acul pe 3">
+  <svg viewBox="0 0 120 120" width="180">…</svg>
+</Figure>
+
+<Eq>
+
+$$
+c = m^e \bmod n
+$$
+
+</Eq>
+```
+
+Numbers ("Exemplu 1", "Figura 1.", "(1)") are CSS counters and restart in every lesson; never number by hand. Leave a blank line around `$$` inside `<Eq>`.
+
+#### Stepper
+
+Two ways to give it steps. Directly in MDX:
+
+```mdx
+<Stepper title="Cifrul lui Cezar, cheia 3">
+  <Step title="Alegi litera" values={{ litera: "H" }}>Pornești de la litera **H**.</Step>
+  <Step title="Muți 3 poziții" values={{ litera: "K" }}>H → I → J → K.</Step>
+</Stepper>
+```
+
+Or, for anything computed, from a course instrument: a pure function in `lib/` (tested) produces the data and a small component maps it to `steps`. See `src/app/dev/components/EuclidDemo.tsx` and `src/components/mdx/demo/euclid.ts`.
+
+```ts
+type StepData = {
+  title: string;                       // shown in the table and above the detail
+  detail?: ReactNode;                  // explanation
+  visual?: ReactNode;                  // optional original SVG for this step
+  values?: Record<string, ReactNode>;  // named values: chips for the step, columns in the table
+};
+```
+
+`columns` picks and orders the table columns (default: every key in `values`). Arrow keys, Home and End work when the player has focus; any manual input stops playback. A client-side instrument can pass `render={(step, i) => …}` for a fully custom stage.
+
+#### Scene
+
+```mdx
+<Scene
+  title="Un mesaj pe un canal nesigur"
+  names={{ bob: "Serverul" }}
+  beats={[
+    { caption: "Alice vrea să-i scrie lui Bob.", say: { who: "alice", text: "Salut!" } },
+    { caption: "Eva ascultă pe canal.", send: { from: "alice", to: "bob", label: "Salut", seenBy: "eva" } },
+    { caption: "Cu criptare, Eva vede doar zgomot.", send: { from: "alice", to: "bob", label: "Xq9#kP", sealed: true, seenBy: "eva" } },
+  ]}
+/>
+```
+
+A beat has a required `caption` and optional `say: { who, text }` (speech bubble), `send: { from, to, label?, sealed?, seenBy? }` (an envelope travelling between two characters; `sealed` adds a padlock, `seenBy` marks who is watching) and `focus: [who, …]` (everyone else is dimmed). `who` is `"alice"`, `"bob"` or `"eva"`. The cast is whoever the beats mention (override with `cast`); `names` relabels a character without redrawing it. Alice stands on the left, Eva in the middle, Bob on the right.
+
+#### Ct and Num
+
+```mdx
+<Ct group={4} highlight="4-7">0110101110010001</Ct>
+
+<Ct block label="Text cifrat" group={2}>3AF09C1E77B2</Ct>
+
+<Num base={2} group={4}>1011010</Num>
+```
+
+`highlight` takes 0-based inclusive character indexes ("0-3, 8"); whitespace in the value is ignored; `align="end"` counts groups from the right (the default for `Num`).
 
 **Course-specific instruments** go in `content/courses/<id>/components/index.ts(x)` (named exports become MDX components) with their logic in `lib/` and tests in `lib/*.test.ts`. Register the course once in `src/content/course-components.ts`:
 

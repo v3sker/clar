@@ -1,0 +1,182 @@
+Tot ce poate folosi un curs, într-un loc. Fiecare secțiune arată sursa MDX și rezultatul; vezi și [AUTHORING.md](https://github.com/v3sker/clar/blob/main/docs/AUTHORING.md).
+
+## Callout
+
+<Callout kind="def">O **definiție** introduce un termen: $a \equiv b \pmod n$ înseamnă că $n$ divide $a - b$.</Callout>
+
+<Callout kind="note">O notă scurtă, fără urgență.</Callout>
+
+<Callout kind="warn">Atenție la capcane, de exemplu `-2 % 12` din JavaScript.</Callout>
+
+<Callout kind="key">Ideea de reținut din secțiune.</Callout>
+
+<Callout kind="slide-erratum">Prezentarea arată 14; valoarea calculată în cod este 13.</Callout>
+
+## Example
+
+```mdx
+<Example title="Adunare modulară">
+$(23 + 15) \bmod 7 = 3$.
+</Example>
+```
+
+<Example title="Adunare modulară">
+$(23 + 15) \bmod 7$: întâi $23 \bmod 7 = 2$ și $15 \bmod 7 = 1$, apoi $(2 + 1) \bmod 7 = 3$.
+</Example>
+
+<Example>
+Un exemplu fără titlu primește doar numărul. Numerotarea pornește de la 1 în fiecare lecție.
+</Example>
+
+## Figure
+
+```mdx
+<Figure caption="Un cadran cu 12 poziții." description="Cadran cu numerele 12, 3, 6 și 9">
+  <svg viewBox="0 0 120 120" width="180">…</svg>
+</Figure>
+```
+
+<Figure caption="Un cadran cu 12 poziții; 15 cade în același loc cu 3." description="Cadran de ceas cu acul arătând spre 3">
+  <svg viewBox="0 0 120 120" width="180" role="presentation">
+    <circle cx="60" cy="60" r="52" fill="var(--bg-sunken)" stroke="var(--fg-muted)" strokeWidth="2" />
+    <g fill="var(--fg-muted)" fontSize="11" textAnchor="middle" fontFamily="var(--font-mono)">
+      <text x="60" y="22">12</text>
+      <text x="100" y="64">3</text>
+      <text x="60" y="106">6</text>
+      <text x="20" y="64">9</text>
+    </g>
+    <path d="M60 60 88 60" stroke="var(--accent)" strokeWidth="4" strokeLinecap="round" />
+    <circle cx="60" cy="60" r="4" fill="var(--accent)" />
+  </svg>
+</Figure>
+
+## Stepper / Steps
+
+Un `<Stepper>` primește pașii ca date, aici scrise de mână, mai jos calculați de o funcție pură (`euclid`, testată). Play, anterior, următor, glisor; săgețile stânga/dreapta merg și de la tastatură. Tabelul de dedesubt arată toți pașii, fără JavaScript și la tipărire.
+
+```mdx
+<Stepper
+  title="Titlu"
+  steps={[{ title: "Pasul 1", detail: "Ce se întâmplă", values: { x: 3 } }]}
+/>
+```
+
+<Stepper
+  title="Titlu"
+  steps={[
+    { title: "Pasul 1", detail: "Ce se întâmplă", values: { x: 3 } },
+    { title: "Pasul 2", detail: "Ce urmează", values: { x: 4 } },
+  ]}
+/>
+
+Același lucru cu date calculate de o funcție pură:
+
+<EuclidDemo a={252} b={105} />
+
+Pașii se pot scrie și direct în MDX, cu `<Step>`. `<Steps>` este același lucru cu `<Stepper>`:
+
+```mdx
+<Stepper title="Cifrul lui Cezar, cheia 3">
+  <Step title="Alegi litera" values={{ litera: "H" }}>Pornești de la litera **H**.</Step>
+  <Step title="Muți 3 poziții" values={{ litera: "K" }}>H → I → J → K.</Step>
+</Stepper>
+```
+
+<Steps title="Cifrul lui Cezar, cheia 3">
+  <Step title="Alegi litera" values={{ litera: "H" }}>Pornești de la litera **H**.</Step>
+  <Step title="Muți 3 poziții" values={{ litera: "K" }}>H → I → J → K.</Step>
+  <Step title="Scrii rezultatul" values={{ litera: "K" }}>Litera cifrată este **K**.</Step>
+</Steps>
+
+## Scene
+
+Povești scurte cu Alice, Bob și Eva. `names` schimbă eticheta fără să schimbe personajul; cu mișcare redusă (și la tipărire) se văd cadrele statice.
+
+```mdx
+<Scene
+  title="Un mesaj pe un canal nesigur"
+  beats={[
+    { caption: "Alice vrea să-i scrie lui Bob.", say: { who: "alice", text: "Salut, Bob!" } },
+    { caption: "Eva ascultă canalul.", send: { from: "alice", to: "bob", label: "Salut", seenBy: "eva" } },
+  ]}
+/>
+```
+
+<Scene
+  title="Un mesaj pe un canal nesigur"
+  beats={[
+    { caption: "Alice vrea să-i trimită lui Bob un mesaj.", say: { who: "alice", text: "Salut, Bob! Ne vedem la 5?" }, focus: ["alice"] },
+    { caption: "Mesajul trece prin canal necriptat. Eva îl citește pe drum.", send: { from: "alice", to: "bob", label: "Ne vedem la 5?", seenBy: "eva" } },
+    { caption: "Alice criptează mesajul înainte să-l trimită.", send: { from: "alice", to: "bob", label: "Xq9#kP", sealed: true, seenBy: "eva" } },
+    { caption: "Eva vede doar caractere fără sens. Bob, care are cheia, citește mesajul.", say: { who: "bob", text: "Am primit. Ne vedem!" }, focus: ["bob"] },
+  ]}
+/>
+
+Același decor, cu Bob rebotezat „Serverul” și fără Eva:
+
+<Scene
+  names={{ alice: "Clientul", bob: "Serverul" }}
+  beats={[
+    { caption: "Clientul cere o pagină.", send: { from: "alice", to: "bob", label: "GET /" } },
+    { caption: "Serverul răspunde.", send: { from: "bob", to: "alice", label: "200 OK" }, say: { who: "bob", text: "Poftim pagina." } },
+  ]}
+/>
+
+## Ct și Num
+
+`Ct` pentru text cifrat, hex și șiruri de biți: grupare opțională (`group`, `align="end"`) și evidențiere pe indici (`highlight="0-3, 8"`). `Num` pentru un număr într-o bază.
+
+```mdx
+Blocul <Ct group={4} highlight="4-7">0110101110010001</Ct> are patru grupe.
+
+<Ct block label="Text cifrat" group={2}>3A F0 9C 1E 77 B2</Ct>
+
+<Num base={2} group={4}>1011010</Num> = <Num base={16}>5A</Num>
+```
+
+Blocul <Ct group={4} highlight="4-7">0110101110010001</Ct> are patru grupe, a doua evidențiată.
+
+<Ct block label="Text cifrat (hex)" group={2} highlight="4-5">3AF09C1E77B2</Ct>
+
+<Ct block label="Un bloc de 64 de biți, în grupe de 8" group={8}>0110001101101100011000010111001001110101011011110110111001100100</Ct>
+
+<Num base={2} group={4}>1011010</Num> = <Num base={16}>5A</Num>
+
+## Eq
+
+Ecuație afișată cu număr, care repornește în fiecare lecție:
+
+```mdx
+<Eq>
+$$
+c = m^e \bmod n
+$$
+</Eq>
+```
+
+<Eq>
+
+$$
+c = m^e \bmod n
+$$
+
+</Eq>
+
+<Eq>
+
+$$
+m = c^d \bmod n
+$$
+
+</Eq>
+
+## Solution și Table
+
+<Solution title="Soluție">
+Calculezi $17 \bmod 5$: $17 = 3 \cdot 5 + 2$, deci restul este 2.
+</Solution>
+
+| Componentă | Tip |
+| --- | --- |
+| Example, Figure, Ct | server, fără JavaScript |
+| Stepper, Scene | client, cu tabel/cadre statice fără JS |

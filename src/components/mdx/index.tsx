@@ -11,12 +11,18 @@
  */
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
+import { localizeHref } from "@/content/links";
 import type { MdxComponents } from "@/content/mdx";
 import { CheckCard } from "@/assess/CheckCard";
 import { prepareQuestion } from "@/assess/inline";
 import type { Question } from "@/content/schema";
 import { Callout } from "./Callout";
+import { Example } from "./Example";
+import { Figure } from "./Figure";
+import { Ct, Eq, Num } from "./Math";
+import { Scene } from "./Scene";
 import { Solution } from "./Solution";
+import { Step, Stepper, Steps } from "./Stepper";
 
 function Table({ children }: { children: ReactNode }) {
   return (
@@ -26,10 +32,10 @@ function Table({ children }: { children: ReactNode }) {
   );
 }
 
-function Anchor({ href = "", children, ...rest }: ComponentProps<"a">) {
+function Anchor({ href = "", locale = "ro", children, ...rest }: ComponentProps<"a"> & { locale?: string }) {
   if (href.startsWith("/")) {
     return (
-      <Link href={href} {...rest}>
+      <Link href={localizeHref(href, locale)} {...rest}>
         {children}
       </Link>
     );
@@ -44,7 +50,16 @@ function Anchor({ href = "", children, ...rest }: ComponentProps<"a">) {
 
 export const sharedComponents = {
   Callout,
+  Example,
   Solution,
+  Figure,
+  Stepper,
+  Steps,
+  Step,
+  Scene,
+  Ct,
+  Num,
+  Eq,
   Table,
   table: Table,
   a: Anchor,
@@ -54,6 +69,7 @@ export function buildMdxComponents(opts: {
   resolveQuestion: (ref: string) => Question | undefined;
   /** Progress key of the course (for Check answers). */
   course: string;
+  /** Locale of the page; internal links get this prefix. */
   locale: string;
   courseComponents?: MdxComponents;
 }): MdxComponents {
@@ -63,5 +79,9 @@ export function buildMdxComponents(opts: {
     if (!question) throw new Error(`<Check q="${q}"> does not match a quiz question`);
     return <CheckCard course={opts.course} quizId={q.split("#")[0]} prepared={prepareQuestion(question)} locale={opts.locale} />;
   }
-  return { ...sharedComponents, ...(opts.courseComponents ?? {}), Check } as MdxComponents;
+  const locale = opts.locale;
+  function a(props: ComponentProps<"a">) {
+    return <Anchor {...props} locale={locale} />;
+  }
+  return { ...sharedComponents, ...(opts.courseComponents ?? {}), Check, a } as MdxComponents;
 }
