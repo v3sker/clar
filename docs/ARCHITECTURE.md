@@ -2,7 +2,9 @@
 
 Clear, structured courses, by students for students: university courses (starting with USM Moodle) rebuilt from their PDFs, and courses written from scratch. This document is the contract between the sessions that build the app and the sessions that write courses. Change it here first, then in code.
 
-Status: **v0.4** (2026-12-09). v0.2 decisions approved by the owner; v0.3 records what workstream A settled while building the skeleton; v0.4 records what workstream C settled for assessments (§3.5, §5).
+Status: **v0.5** (2026-12-10). v0.2 decisions approved by the owner; v0.3 records what workstream A settled while building the skeleton; v0.4 records what workstream C settled for assessments (§3.5, §5); v0.5 (CTO) aligns §2 onward with `main` after workstreams A–C merged and marks what is still planned.
+
+Ownership: §1 belongs to the CEO, §2 onward to the CTO (`docs/ORG.md`). Items marked *planned* are agreed but not built yet.
 
 ## 1. Principles
 
@@ -18,16 +20,17 @@ Status: **v0.4** (2026-12-09). v0.2 decisions approved by the owner; v0.3 record
 
 | Concern | Choice | Why |
 |---|---|---|
-| Framework | Next.js (App Router), TypeScript, `output: 'export'` | Requested; static export keeps hosting free and simple |
+| Framework | Next.js 16 (App Router), React 19, TypeScript, `output: 'export'`, `trailingSlash: true`; Node ≥ 20.9 (`.nvmrc`: 22) | Requested; static export keeps hosting free and simple |
 | Content | MDX for lessons, YAML for metadata/quizzes, validated with zod | Lessons need embedded React instruments; metadata must be machine-checked |
-| MDX compile | `next-mdx-remote/rsc` (or `@mdx-js/mdx`) inside a small in-house loader in `src/content/` | No dependency on a young content framework; full control over validation |
+| MDX compile | `@mdx-js/mdx` (`compile` to analyze in `content:check`, `evaluate` to render at build time) inside the in-house loader in `src/content/` (`mdx.ts`); frontmatter via `gray-matter`, YAML via `yaml`, `remark-gfm`, `rehype-slug` | No dependency on a young content framework; full control over validation |
 | Math | `remark-math` + `rehype-katex` | Crypto and most USM courses are math-heavy |
-| Code | Shiki at build time | Zero runtime cost |
-| Diagrams | Hand-made SVG React components; Mermaid allowed for simple flowcharts | Original visuals, themeable via CSS variables |
+| Code | Shiki at build time (`@shikijs/rehype`) | Zero runtime cost |
+| Diagrams | Hand-made SVG React components; Mermaid allowed for simple flowcharts (*planned*: not installed; adding it needs a CTO dependency decision) | Original visuals, themeable via CSS variables |
 | Styling | Tailwind CSS + CSS variables for design tokens (light/dark) | Fast for app UI; tokens keep course visuals consistent |
-| Client state | Small store on `useSyncExternalStore` (or zustand with `persist`) | Progress only; no global state library needed beyond that |
-| Search | Pagefind (indexes the static build) | Works with static export, no server |
-| Tests | Vitest (pure logic, content validation), Playwright (smoke + screenshots at 1280/390) | Instruments must match the professor's worked examples |
+| Client state | Small in-house store (`src/progress/store.ts`) read through `useSyncExternalStore` hooks; no state library | Progress only; no global state library needed beyond that |
+| Search | Pagefind (indexes the static build), *planned* | Works with static export, no server |
+| Tests | Vitest (pure logic, content validation), Playwright (smoke + assessments at 1280/390, against the static export) | Instruments must match the professor's worked examples |
+| CI | GitHub Actions (`.github/workflows/ci.yml`) on every PR and push to `main`: `content:check`, typecheck, lint, unit tests, `next build`, Playwright. Deploy: *planned* | One gate for every PR |
 
 ## 3. Content model
 
@@ -72,7 +75,7 @@ content/
 - **Item IDs are `module/item`** (e.g. `block-ciphers/des-round-function`): item slugs are unique per module, not per course, so this is the key used in progress.
 - **IDs are slugs and are permanent.** Progress is keyed by them. Renaming a published slug requires an entry in `content/redirects.yaml`, which the build turns into redirect pages and a progress migration.
 - **No source materials in the repo.** See §8.
-- **Locales:** one file per locale (`*.ro.mdx`, later `*.ru.mdx`). Same slug across locales; progress is locale-independent. Missing translation falls back to Romanian with a banner.
+- **Locales:** one file per locale (`*.ro.mdx`, later `*.ru.mdx`). Same slug across locales; progress is locale-independent. Missing translation falls back to Romanian with a banner (*planned*, with Russian; today only `ro` exists and UI strings in `src/i18n` already fall back key by key).
 
 ### 3.2 Lesson frontmatter
 
@@ -110,7 +113,7 @@ Shared (in `src/components/mdx/`, available to every course):
 
 Course-specific: exported from `content/courses/<id>/components/index.ts(x)` and registered with a static import in `src/content/course-components.ts` (bundlers need static paths; `content:check` fails if a course's components are not registered). They must keep logic in `lib/` with tests.
 
-Shared components are registered in `src/components/mdx/index.tsx` and their names listed in `src/components/mdx/names.ts` (used by `content:check` to reject unknown components). Components that need build-time data, like `Check`, are bound per page in `buildMdxComponents`. Workstream A ships `Callout`, `Solution`, `Table` and a static `Check`; B adds the rest. Every shared component is demonstrated at `/dev/components/` (`src/app/dev/components/showcase.mdx`), a route outside the locale tree that is not in the catalog and is `noindex`. Example/Figure/Eq numbering uses CSS counters (restart per lesson). `Stepper` and `Scene` are client components whose full content (step table, static frames) is also in the server-rendered HTML, so they stay readable without JavaScript, with reduced motion and in print.
+Shared components are registered in `src/components/mdx/index.tsx` and their names listed in `src/components/mdx/names.ts` (used by `content:check` to reject unknown components). Components that need build-time data, like `Check`, are bound per page in `buildMdxComponents`. All of the components listed above are built (workstreams A and B); `Check` is interactive (workstream C). Every shared component is demonstrated at `/dev/components/` (`src/app/dev/components/showcase.mdx`), a route outside the locale tree that is not in the catalog and is `noindex`. Example/Figure/Eq numbering uses CSS counters (restart per lesson). `Stepper` and `Scene` are client components whose full content (step table, static frames) is also in the server-rendered HTML, so they stay readable without JavaScript, with reduced motion and in print.
 
 Internal links in MDX are locale-free and course-root absolute (`/<course>/<module>/<item>/`); the renderer prefixes the page's locale, so a `*.ru.mdx` links to Russian pages with the same text. `content:check` rejects links that include a locale (`/ro/...`) and relative links, and resolves the rest against the index. Site-wide pages (`/`, `/about/`) are written as-is.
 
@@ -148,9 +151,10 @@ questions:
 /[locale]/[course]/exam                   practice exam
 /[locale]/[course]/glossary
 /about
+/dev/components                           shared-component showcase (outside the locale tree, noindex)
 ```
 
-Example: `/ro/cryptography/block-ciphers/des-round-function/`. The export uses trailing slashes (`trailingSlash: true`, one `index.html` per folder) so any static host serves clean URLs. Locale prefix from day one (`/ro/...`) so adding Russian doesn't break links; the rest of the path is English slugs (§3.1). `generateStaticParams` enumerates everything from the content index.
+Example: `/ro/cryptography/block-ciphers/des-round-function/`. The export uses trailing slashes (`trailingSlash: true`, one `index.html` per folder) so any static host serves clean URLs. Locale prefix from day one (`/ro/...`) so adding Russian doesn't break links (today `<html lang>` is fixed to `ro` in the root layout and pages set `lang` on their wrapper; per-locale `<html lang>` is *planned* before Russian); the rest of the path is English slugs (§3.1). `generateStaticParams` enumerates everything from the content index.
 
 ## 5. Progress (local)
 
@@ -189,16 +193,19 @@ type ProgressDoc = {
 
 ```
 src/
-  app/                 routes (§4)
-  components/ui/       app chrome: sidebar, course page, lesson layout, progress badges
-  components/mdx/      shared MDX vocabulary (§3.4)
-  content/             loader: reads content/, validates, builds the in-memory index used by generateStaticParams
+  app/                 routes (§4), including dev/components (showcase)
+  assess/              grading, quiz and exam logic (§3.5)
+  components/ui/       app chrome: header, catalog, lesson bar, TOC, settings menu, attribution, progress badges
+  components/mdx/      shared MDX vocabulary (§3.4), pure logic in logic/
+  content/             loader: reads content/, validates (zod), compiles MDX, builds the index used by generateStaticParams
   progress/            ProgressStore, migrations, hooks
-  i18n/                UI strings (ro, ru)
-content/               courses (§3)
-docs/                  this file, AUTHORING.md (how to write a course), per-course notes
-scripts/               content:check, static file server, pdf → text extraction helpers
-e2e/                   Playwright smoke tests (run against the static export at 1280 and 390 px)
+  i18n/                UI strings (ro complete; other locales fall back key by key)
+  test/                test helpers
+content/               courses (§3), redirects.yaml
+docs/                  this file, ORG.md, AUTHORING.md (how to write a course), per-course notes
+scripts/               content-check.ts (§6), serve-static.mjs (serves out/ for `npm start` and Playwright)
+e2e/                   Playwright smoke and assessment tests (static export at 1280 and 390 px)
+.github/workflows/     ci.yml
 ```
 
 ## 8. Sources, attribution and contributions
@@ -212,17 +219,19 @@ e2e/                   Playwright smoke tests (run against the static export at 
   contributors: [ { name: "...", github: "..." } ]
   ```
   The course page header and every lesson footer render: "Curs de Prof. X, publicat pe Moodle USM · adaptat de studenți". Courses written from scratch use `attribution: original` and list their authors in `authors: [{ name, github? }]` instead; the build fails if a course ported from Moodle lacks `professor` or `moodle`, or an original course lacks `authors`.
-- **Contributions are open to students** via pull requests; `CONTRIBUTING.md` explains how (follow §3, run `content:check`).
+- **Contributions are open to students** via pull requests; `CONTRIBUTING.md` explains how (follow §3, run `content:check`). *Planned*: the file is not written yet.
 - Licensing of contributed content (e.g. CC BY-NC-SA for content, company license for code) to be settled before the repo goes public.
 
 ## 9. Workstreams (sessions)
 
 | # | Workstream | Depends on | Output |
 |---|---|---|---|
-| A | App skeleton: Next.js, content loader + zod schemas, routes, Odin-style layouts with `apple-design` styling, progress store, `content:check`, CI, static deploy | this doc | Running site with one sample course |
-| B | Shared MDX vocabulary + engines: Callout/Example/Solution/Check, Stepper, Scene (Alice/Bob/Eva stories), Figure | A | Shared components with a showcase page |
-| C | Assessments: quiz engine, practice exam, lab checklists | A | Quiz/exam pages |
+| A | App skeleton: Next.js, content loader + zod schemas, routes, Odin-style layouts with `apple-design` styling, progress store, `content:check`, CI | this doc | **Done** (PR #1). Running site with one sample course (`sample-clock-arithmetic`); static deploy still open |
+| B | Shared MDX vocabulary + engines: Callout/Example/Solution/Check, Stepper, Scene (Alice/Bob/Eva stories), Figure | A | **Done** (PR #2). Shared components with a showcase page |
+| C | Assessments: quiz engine, practice exam, lab checklists | A | **Done** (PR #3). Quiz/exam pages |
 | D | Cryptography course, built **from scratch** from the Moodle PDFs the owner provides | A, B (C for its quizzes/exam) | The course, module by module |
 | E | Later: Russian locale, Pagefind search, more courses, sync backend | — | |
+
+From here on, work moves as GitHub Issues per `docs/ORG.md`; this table is history.
 
 A goes first and alone; B and C can run in parallel once A has merged; D after B. An earlier prototype of the crypto course exists but is **not** ported: D starts from the PDFs.
