@@ -114,9 +114,3 @@ questions:
     answer: 39
     explain: "$\\ell \\ge 128 / \\log_2 10 \\approx 38{,}53$, deci $\\ell = 39$. Rotunjești în sus: cu 38 de cifre nu ajungi la $2^{128}$."
     tags: [exam]
-
-  - id: caesar-diffusion
-    type: numeric
-    q: Criptezi MAINE DIN NOU LA STUDII și MAINE DIN NOU LA STUDIU cu Caesar, cheia 3. În câte poziții diferă cele două texte criptate?
-    answer: 1
-    explain: "Caesar transformă fiecare literă separat, deci o literă schimbată în textul clar schimbă exact o literă în textul criptat: Caesar nu are difuzie."
