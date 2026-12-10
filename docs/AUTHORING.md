@@ -1,6 +1,6 @@
 # Writing a course for Clar
 
-This is the practical guide. The contract behind it is [ARCHITECTURE.md](ARCHITECTURE.md) (§3 content model, §8 attribution); the rules every contributor follows are in [CLAUDE.md](../CLAUDE.md). The sample course in `content/courses/sample-clock-arithmetic/` uses every feature described here; copy from it.
+This is the practical guide. The contract behind it is [ARCHITECTURE.md](ARCHITECTURE.md) (§3 content model, §8 attribution); the rules every contributor follows are in [CLAUDE.md](../CLAUDE.md). **What makes a good lesson, quiz and exam, and how a module is accepted, is in [PEDAGOGY.md](PEDAGOGY.md): read it before writing content.** The sample course in `content/courses/sample-clock-arithmetic/` uses every feature described here; copy from it.
 
 ## Setup
 
@@ -94,8 +94,8 @@ title: "DES: funcția de rundă"
 description: One line for the course page and search engines.
 overview:                     # required for lessons: shown as "Ce vei învăța" above the text
   - Expansiunea E de la 32 la 48 de biți.
-duration: 25                  # minutes
-gap: false                    # true: in the curriculum, no Moodle material → banner
+duration: 25                  # minutes; 10–25, split the lesson above 30
+gap: false                    # true: in the curriculum, no Moodle material → banner (PEDAGOGY §4)
 draft: false                  # true: shown as "în pregătire", not counted in progress, not linted
 sources: ["Tema 4 — prezentare 2026, slides 12–19"]
 ---
@@ -113,9 +113,9 @@ checklist:                    # ticked by the student on the lab page, stored in
 
 ### Body layout (checked by `content:check`)
 
-1. `## Introducere`: first section. Why this matters: a story, a picture, a situation.
-2. Your sections: example or visual first, then the rule.
-3. `## Verifică-te`: 1–3 `<Check q="<quiz-id>#<question-id>" />` cards. At least one is required.
+1. `## Introducere`: first section. Why this matters: a story, a picture, a situation, never a definition ([PEDAGOGY §2.1](PEDAGOGY.md#21-introducere-a-story-or-a-picture)).
+2. Your sections: worked example or visual first, then the rule ([PEDAGOGY §2.2–2.5](PEDAGOGY.md#22-worked-example-before-the-rule)).
+3. `## Verifică-te`: 1–3 `<Check q="<quiz-id>#<question-id>" />` cards testing what this lesson taught. At least one is required.
 4. `## Sarcină` (optional): exercises, usually links to the module's problems or lab.
 5. `## Resurse suplimentare` (optional, always last).
 
@@ -125,11 +125,12 @@ Only `Sarcină` and `Resurse suplimentare` may follow `Verifică-te`. The "Pe ac
 
 - Markdown, GFM tables, math with `$…$` and `$$…$$` (KaTeX), fenced code with a language (highlighted at build time).
 - Links between pages start at the course and have **no locale**: `[DES](/cryptography/block-ciphers/des-overview/)`. The page's locale is added when rendering (`/ro/…` on Romanian pages, `/ru/…` on Russian ones), so translations keep the same links. Links with a locale (`/ro/…`) and relative links are rejected; broken links fail the check. `/about/` is a site page and stays as written.
-- **Never invent numbers.** Every value comes from the professor's materials or from tested code in `lib/`. When a slide is wrong, compute the right value, test it, and say so:
+- Romanian with comma-below **ș ț** (not ş ţ), all diacritics, second person *tu*, decimal comma: [PEDAGOGY §5](PEDAGOGY.md#5-romanian-style).
+- **Never invent numbers.** Every value comes from the professor's materials or from tested code in `lib/`. When a slide is wrong, compute the right value, test it, log it in `docs/courses/<id>.md`, and say so:
 
   ```mdx
   <Callout kind="slide-erratum">
-  Slide 14 shows … ; the correct value is … (computed in `lib/des.ts`, tested against the worked example).
+  Slide-ul 14 dă … ; valoarea corectă este … (calculată în `lib/des.ts`, testată pe exemplul rezolvat).
   </Callout>
   ```
 
@@ -252,10 +253,11 @@ questions:
     tags: [exam]                # eligible for the practice exam
 ```
 
-- `multiple`: `answer: [0, 2]`; the student must tick exactly those. `order`: `answer` is the correct order as option indexes (a permutation of all options); the student sees the options shuffled and arranges them with up/down buttons. `numeric`: `answer: 42`, optional `tolerance` (absolute, inclusive; default 0); the student may type `3,5` or `−2`. `text`: `answer: "răspuns"` or a list of accepted answers; compared after ignoring case, extra spaces and diacritics, so list real alternatives (`[invers, inversul]`), not spelling variants.
+- `multiple`: `answer: [0, 2]`; the student must tick exactly those. `order`: `answer` is the correct order as option indexes (a permutation of all options); the student sees the options shuffled and arranges them with up/down buttons. `numeric`: `answer: 42`, optional `tolerance` (absolute, inclusive; default 0); the student may type `3,5` or `−2`. `text`: `answer: "răspuns"` or a list of accepted answers; compared after ignoring case, repeated spaces and diacritics, so list real alternatives (`[invers, inversul]`), not spelling variants. Single spaces still count (`0110 1011` ≠ `01101011`): for hex and bit strings, say the format in `q` and list both forms.
 - Grading is all-or-nothing per question. A quiz is passed at **70%**, which marks the quiz item complete for the student; the score of every attempt is stored (best, last, attempts).
 - `q`, `options` and `explain` accept inline Markdown: `$math$`, `` `code` `` and `**bold**` (no paragraphs or lists). In a plain YAML value write LaTeX with single backslashes (`q: Cât este $a \bmod n$?`); inside double quotes the backslash must be doubled (`"$a \\bmod n$"`). Always write an `explain`: it is shown after the student checks, right or wrong.
-- Write `options` so that no single answer is guessable by length or position; keep `explain` to one or two sentences.
+- Every distractor is the answer of a specific common mistake; no "toate/niciuna" options; no answer guessable by length or position; keep `explain` to one or two sentences ([PEDAGOGY §3](PEDAGOGY.md#3-quizzes-and-the-practice-exam)).
+- Every expected answer to a computation comes from the professor's solution or from `lib/` code with a test, never computed by hand.
 - `<Check q="quiz-id#question-id" />` in a lesson uses the same question and engine. Its answer counts toward the quiz's "answered" marks but not toward the quiz score.
 - List the quiz in `module.yaml` `items` under its file slug (`quiz`).
 
@@ -272,7 +274,7 @@ pools:
   - { module: block-ciphers, count: 5 }
 ```
 
-Each attempt draws `count` questions per pool, at random, from the questions tagged `exam` in that module's quizzes, then mixes them. So tag **more** questions `exam` than the pool draws (aim for at least twice), or every attempt is the same exam. `content:check` fails if a pool asks for more than the module has. At the end the student sees a score per module and links back to the lessons to re-read. Problems pages are not drawn.
+Each attempt draws `count` questions per pool, at random, from the questions tagged `exam` in that module's quizzes, then mixes them. So tag **more** questions `exam` than the pool draws (aim for at least twice), or every attempt is the same exam. `content:check` fails if a pool asks for more than the module has. At the end the student sees a score per module and links back to the lessons to re-read. Problems pages are not drawn, so turn each test-paper problem type into ≥ 2 `exam`-tagged `numeric`/`text` questions with new numbers ([PEDAGOGY §3.5](PEDAGOGY.md#35-turning-test-paper-problems-into-exam-questions)).
 
 ## Glossary (`glossary.ro.yaml`)
 
@@ -288,3 +290,4 @@ terms:
 - [ ] The professor and the contributors are credited in `course.yaml`.
 - [ ] No PDFs, slides or extracted text in the diff.
 - [ ] Pages look right at 1280px and 390px wide, in light and dark mode.
+- [ ] For a finished module: the acceptance checklist in [PEDAGOGY §6](PEDAGOGY.md#6-accepting-a-module-as-done) is ticked in the PR description.
