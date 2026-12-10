@@ -12,3 +12,4 @@ export { FrequencyHistogram } from "./FrequencyHistogram";
 export { LfsrStepper } from "./LfsrStepper";
 export { TriviumRegisters, TriviumIterationSteps, SalsaState, QuarterroundSteps, SalsaRounds } from "./TriviumSalsa";
 export { A51Steps, Rc4KsaSteps, Rc4PrgaSteps } from "./StreamSteppers";
+export { AesState, AesRoundSteps, AesCipherRounds, AesKeyExpansionSteps, AesRoundKeys, AesSbox } from "./AesSteppers";

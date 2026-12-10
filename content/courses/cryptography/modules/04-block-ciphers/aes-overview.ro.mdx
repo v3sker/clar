@@ -1,10 +1,271 @@
 ---
 title: "AES: concursul și structura"
-description: "De la finaliștii concursului la Rijndael: starea și rundele."
+description: "De la concursul NIST la Rijndael: tabloul de stare, numărul de runde și schema de criptare."
 overview:
-  - "De la finaliștii concursului la Rijndael: starea și rundele."
-draft: true
-sources: ["Criptografie_Tema_4_prezentare_2026", "Material teoretic - Tema N4 (ro, ru)", "Cifruri_bloc_Probleme_rezolvari_variante_evaluare", "Criptografie_Laborator_3_Cifruri_bloc_2026", "Tema 4. Sarcini pentru lucrul individual"]
+  - "De ce a fost nevoie de un succesor pentru DES și cum a ales NIST cifrul Rijndael."
+  - "Cum se scrie un bloc de 16 octeți în tabloul de stare 4 × 4."
+  - "Câte runde face AES pentru cheile de 128, 192 și 256 de biți."
+  - "Schema generală a criptării și de ce ultima rundă este diferită."
+  - "Cum se inversează rundele la decriptare."
+duration: 20
+draft: false
+sources:
+  - "Material teoretic - Tema N4 (ru), pp. 80–95 și 114–120 (finaliștii, parametrii, tabloul de stare, criptarea, decriptarea)"
+  - "Material teoretic - Tema N4 (ro), pp. 99–178, Fig. 2.3.18 (p. 144) și Fig. 2.3.27 (p. 169)"
+  - "Criptografie_Tema_4_prezentare_2026, slide-urile 3, 33, 127"
+  - "FIPS-197, Anexa C.1 (vectorul AES-128)"
 ---
 
-În pregătire.
+## Introducere
+
+În 1997, DES avea o cheie de 56 de biți, prea scurtă pentru calculatoarele vremii. Triplu DES era sigur, dar lent, mai ales pe dispozitive mici. NIST, institutul american de standarde, nu a scris singur un cifru nou. A lansat un concurs public: oricine putea propune un algoritm, oricine putea ataca propunerile celorlalți. Din 21 de propuneri a rămas unul, Rijndael, scris de doi belgieni. Astăzi îl folosești de fiecare dată când deschizi o pagină prin TLS, te conectezi prin SSH sau la o rețea Wi-Fi IEEE 802.11i. Și nu se cunoaște niciun atac criptanalitic mult mai eficient decât încercarea tuturor cheilor (ru, p. 80).
+
+## Concursul AES
+
+NIST a anunțat concursul pe 2 ianuarie 1997 și a fixat de la început numele noului standard: AES (Advanced Encryption Standard). Criteriile cereau un cifru (ru, p. 82):
+
+- cu cheie simetrică, liber de utilizat;
+- cu bloc de 128 de biți și chei de 128, 192 și 256 de biți;
+- fără chei slabe;
+- rapid pe procesoare de 32 de biți și pe cele de 8 biți din cardurile inteligente;
+- cât mai simplu;
+- mai rapid decât DES și cel puțin la fel de sigur ca 3DES.
+
+Dintre cei 21 de algoritmi primiți, 15 au îndeplinit criteriile. După conferințele AES1 (august 1998) și AES2 (martie 1999), NIST a anunțat în august 1999 cinci finaliști. Voturile participanților (Tabelul 2.3.11):
+
+| Algoritm | Voturi pentru | Voturi împotrivă |
+|---|---|---|
+| Rijndael | 86 | 10 |
+| Serpent | 59 | 7 |
+| Twofish | 31 | 21 |
+| RC6 | 23 | 37 |
+| MARS | 13 | 84 |
+
+Cifrurile au fost comparate după securitate, cost (viteză, memorie, licență liberă) și flexibilitate pe orice platformă. După conferința AES3 (aprilie 2000), pe 2 octombrie 2000 NIST a anunțat câștigătorul: **Rijndael**, de Joan Daemen și Vincent Rijmen. Pe 26 noiembrie 2001 a devenit oficial AES, prin standardul FIPS PUB 197.
+
+<Callout kind="key">
+Spre deosebire de DES, AES a fost ales printr-un concurs deschis și transparent: criteriile, candidații și atacurile au fost publice. Doi finaliști, Serpent și Twofish, au lecția lor: [Serpent și Twofish](/cryptography/block-ciphers/serpent-and-twofish/).
+</Callout>
+
+<Callout kind="warn">
+AES nu este tot Rijndael. Familia Rijndael admite blocuri și chei de 128 până la 256 de biți, în pași de 32. AES păstrează doar blocul de 128 de biți și trei lungimi de cheie (ru, p. 85).
+</Callout>
+
+## Tabloul de stare
+
+<Example title="Blocul din FIPS-197, Anexa C.1">
+Textul clar are 16 octeți: 00 11 22 33 44 55 66 77 88 99 aa bb cc dd ee ff. Primii 4 umplu coloana 0, următorii 4 coloana 1 și așa mai departe:
+
+<AesState hex="00112233445566778899aabbccddeeff" title="Tabloul de stare inițial" marks={[{ col: 0, tone: "accent" }]} />
+
+Coloana 0 este 00 11 22 33, adică primul cuvânt de 4 octeți al blocului. Rândul 0 este 00 44 88 cc: octeții 0, 4, 8 și 12.
+</Example>
+
+<Callout kind="def" title="Tabloul de stare (ru, pp. 86–89)">
+AES lucrează pe octeți. Blocul $in_0, \dots, in_{15}$ se copiază într-un tablou cu 4 rânduri și $N_b = 4$ coloane:
+
+$$
+s_{r,c} = in_{r + 4c}, \qquad r, c \in \{0, 1, 2, 3\}.
+$$
+
+Fiecare coloană este un cuvânt de 32 de biți, $w_c = (s_{0,c}, s_{1,c}, s_{2,c}, s_{3,c})$. La final, rezultatul se citește în aceeași ordine: $out_{r+4c} = s_{r,c}$.
+</Callout>
+
+<Callout kind="warn">
+Blocul se scrie **coloană cu coloană**, nu rând cu rând. Dacă pui 32 43 f6 a8 pe primul rând, ShiftRows și MixColumns lucrează pe alți octeți și tot rezultatul iese greșit.
+</Callout>
+
+## Lungimea cheii și numărul de runde
+
+<Example title="AES-128">
+Cheia de 128 de biți are $N_k = 4$ cuvinte, deci AES face $N_r = 10$ runde. Fiecare rundă consumă o cheie de rundă de 4 cuvinte, iar înainte de prima rundă mai trebuie o cheie, $k_0$. În total: $N_b(N_r + 1) = 4 \cdot 11 = 44$ de cuvinte, adică 11 chei de rundă.
+</Example>
+
+<Callout kind="def" title="Parametrii AES (Tabelul 2.3.14)">
+
+| Varianta | $N_k$ (cuvinte de cheie) | $N_b$ (cuvinte de bloc) | $N_r$ (runde) |
+|---|---|---|---|
+| AES-128 | 4 | 4 | 10 |
+| AES-192 | 6 | 4 | 12 |
+| AES-256 | 8 | 4 | 14 |
+
+</Callout>
+
+<Callout kind="warn">
+Doar cheia se lungește. Blocul AES rămâne de 128 de biți și tabloul de stare de 4 × 4 octeți la toate trei variantele. Tabelul din material are și rânduri cu $N_b = 6$ sau 8: acelea sunt variante Rijndael, nu AES.
+</Callout>
+
+## Schema de criptare
+
+<Figure caption="Schema generală a criptării AES (după Fig. 2.3.18). Ultima rundă nu are MixColumns." description="Coloană verticală de blocuri, de sus în jos: bloc de text clar, AddRoundKey cu k0, apoi o paranteză „runda 1 … Nr − 1” care cuprinde SubBytes, ShiftRows, MixColumns și AddRoundKey cu ki, apoi o a doua paranteză „runda Nr” cu SubBytes, ShiftRows și AddRoundKey cu kNr, iar jos blocul de text criptat. În dreapta, o bandă verticală „extinderea cheii” trimite săgeți spre fiecare AddRoundKey. ShiftRows și MixColumns sunt încadrate împreună ca bloc de difuzie.">
+  <svg viewBox="0 0 520 470" width="520" role="presentation" fontFamily="var(--font-sans)" fontSize="13">
+    <defs>
+      <marker id="aes-ov-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0 0 10 5 0 10z" fill="var(--fg-muted)" />
+      </marker>
+    </defs>
+    <g stroke="var(--fg-muted)" strokeWidth="1.2" markerEnd="url(#aes-ov-arrow)">
+      <line x1="200" y1="44" x2="200" y2="62" />
+      <line x1="200" y1="94" x2="200" y2="120" />
+      <line x1="200" y1="152" x2="200" y2="166" />
+      <line x1="200" y1="198" x2="200" y2="212" />
+      <line x1="200" y1="244" x2="200" y2="258" />
+      <line x1="200" y1="290" x2="200" y2="318" />
+      <line x1="200" y1="350" x2="200" y2="364" />
+      <line x1="200" y1="396" x2="200" y2="410" />
+      <line x1="200" y1="442" x2="200" y2="452" />
+      <line x1="430" y1="78" x2="282" y2="78" />
+      <line x1="430" y1="274" x2="282" y2="274" />
+      <line x1="430" y1="426" x2="282" y2="426" />
+    </g>
+    <g fill="var(--bg-elevated)" stroke="var(--separator)" strokeWidth="1.2">
+      <rect x="118" y="12" width="164" height="32" rx="7" />
+      <rect x="118" y="62" width="164" height="32" rx="7" fill="var(--accent-soft)" />
+      <rect x="118" y="120" width="164" height="32" rx="7" />
+      <rect x="118" y="166" width="164" height="32" rx="7" />
+      <rect x="118" y="212" width="164" height="32" rx="7" />
+      <rect x="118" y="258" width="164" height="32" rx="7" fill="var(--accent-soft)" />
+      <rect x="118" y="318" width="164" height="32" rx="7" />
+      <rect x="118" y="364" width="164" height="32" rx="7" />
+      <rect x="118" y="410" width="164" height="32" rx="7" fill="var(--accent-soft)" />
+      <rect x="410" y="12" width="40" height="440" rx="8" fill="var(--note-soft)" stroke="none" />
+    </g>
+    <rect x="110" y="160" width="180" height="90" rx="9" fill="none" stroke="var(--note)" strokeDasharray="5 4" />
+    <g fill="var(--fg)" textAnchor="middle">
+      <text x="200" y="33">Text clar (16 octeți)</text>
+      <text x="200" y="83">AddRoundKey (k₀)</text>
+      <text x="200" y="141">SubBytes</text>
+      <text x="200" y="187">ShiftRows</text>
+      <text x="200" y="233">MixColumns</text>
+      <text x="200" y="279">AddRoundKey (kᵢ)</text>
+      <text x="200" y="339">SubBytes</text>
+      <text x="200" y="385">ShiftRows</text>
+      <text x="200" y="431">AddRoundKey (k<tspan fontSize="10" dy="3">Nr</tspan><tspan dy="-3">)</tspan></text>
+    </g>
+    <g fill="var(--fg-muted)" fontSize="12">
+      <text x="300" y="200">difuzie</text>
+      <text x="300" y="468">text criptat</text>
+      <text x="430" y="240" textAnchor="middle" transform="rotate(-90 430 240)">extinderea cheii</text>
+    </g>
+    <g stroke="var(--fg-muted)" strokeWidth="1.2" fill="none">
+      <path d="M100 116 h-8 v178 h8" />
+      <path d="M100 314 h-8 v132 h8" />
+    </g>
+    <g fill="var(--fg-muted)" fontSize="12" textAnchor="end">
+      <text x="86" y="200">runda i</text>
+      <text x="86" y="216">i = 1…Nr−1</text>
+      <text x="86" y="384">runda Nr</text>
+    </g>
+  </svg>
+</Figure>
+
+<Example title="Același bloc prin toate cele 10 runde (FIPS-197, Anexa C.1)">
+Cheia este 00 01 02 … 0f. Urmărește cum se schimbă tabloul după XOR-ul inițial și după fiecare rundă. Exemplul vine din standardul FIPS-197, nu din materialul cursului; valorile sunt calculate și verificate de testele cursului.
+
+<AesCipherRounds plaintext="00112233445566778899aabbccddeeff" cipherKey="000102030405060708090a0b0c0d0e0f" title="AES-128: tabloul de stare rundă cu rundă" />
+
+Textul criptat este 69 c4 e0 d8 6a 7b 04 30 d8 cd b7 80 70 b4 c5 5a.
+</Example>
+
+<Callout kind="def" title="Algoritmul de criptare (ru, p. 94)">
+```
+state := in
+AddRoundKey(state, w[0 … Nb−1])
+pentru round = 1 … Nr−1:
+    SubBytes(state)
+    ShiftRows(state)
+    MixColumns(state)
+    AddRoundKey(state, w[round·Nb … (round+1)·Nb − 1])
+SubBytes(state)
+ShiftRows(state)
+AddRoundKey(state, w[Nr·Nb … (Nr+1)·Nb − 1])
+out := state
+```
+</Callout>
+
+Fiecare transformare are rolul ei: SubBytes aduce confuzia (este singura parte neliniară), ShiftRows și MixColumns aduc difuzia, iar AddRoundKey aduce cheia. Le iei pe rând în lecția [AES: o rundă pe tabloul de stare](/cryptography/block-ciphers/aes-round/).
+
+AES nu este o rețea Feistel ca [DES](/cryptography/block-ciphers/des-overview/), ci o [rețea de substituție-permutare](/cryptography/block-ciphers/sp-and-feistel/). O rundă Feistel modifică doar jumătate din bloc, pe când o rundă AES transformă toți cei 128 de biți. De aceea îi ajung mai puține runde. După două runde, fiecare bit al stării depinde de toți biții de la începutul celor două runde (ru, p. 92).
+
+<Callout kind="warn">
+Ultima rundă **nu are MixColumns**, iar AddRoundKey apare de $N_r + 1$ ori: o dată înainte de runde și o dată în fiecare rundă. Lipsa MixColumns din ultima rundă face ca decriptarea să aibă aceeași formă ca criptarea (ru, p. 95).
+</Callout>
+
+## Decriptarea
+
+<Figure caption="Criptarea și decriptarea AES-128 (după Fig. 2.3.27). Decriptarea folosește cheile de rundă în ordine inversă." description="Două coloane de blocuri. Stânga, criptarea, de sus în jos: AddRoundKey cu w0…w3, apoi runda 1 (SubBytes, ShiftRows, MixColumns, AddRoundKey) până la runda 10 (fără MixColumns). Dreapta, decriptarea, de jos în sus: AddRoundKey cu w40…w43, apoi runda 1 a decriptării (InvShiftRows, InvSubBytes, AddRoundKey, InvMixColumns) și așa mai departe, până la runda 10 (InvShiftRows, InvSubBytes, AddRoundKey cu w0…w3). În mijloc, o bandă „extinderea cheii” leagă aceleași cuvinte de cheie de ambele coloane.">
+  <svg viewBox="0 0 560 300" width="560" role="presentation" fontFamily="var(--font-sans)" fontSize="12">
+    <defs>
+      <marker id="aes-dec-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0 0 10 5 0 10z" fill="var(--fg-muted)" />
+      </marker>
+    </defs>
+    <rect x="232" y="20" width="96" height="260" rx="8" fill="var(--note-soft)" />
+    <g fill="var(--fg-muted)" textAnchor="middle">
+      <text x="280" y="44">w₀ … w₃</text>
+      <text x="280" y="150">⋮</text>
+      <text x="280" y="262">w₄₀ … w₄₃</text>
+      <text x="110" y="14" fill="var(--fg)" fontWeight="600">Criptare ↓</text>
+      <text x="450" y="14" fill="var(--fg)" fontWeight="600">Decriptare ↑</text>
+    </g>
+    <g fill="var(--bg-elevated)" stroke="var(--separator)">
+      <rect x="20" y="28" width="180" height="26" rx="6" fill="var(--accent-soft)" />
+      <rect x="20" y="70" width="180" height="62" rx="6" />
+      <rect x="20" y="166" width="180" height="62" rx="6" />
+      <rect x="20" y="246" width="180" height="26" rx="6" fill="var(--accent-soft)" />
+      <rect x="360" y="28" width="180" height="26" rx="6" fill="var(--accent-soft)" />
+      <rect x="360" y="70" width="180" height="62" rx="6" />
+      <rect x="360" y="166" width="180" height="62" rx="6" />
+      <rect x="360" y="246" width="180" height="26" rx="6" fill="var(--accent-soft)" />
+    </g>
+    <g fill="var(--fg)" textAnchor="middle">
+      <text x="110" y="46">AddRoundKey</text>
+      <text x="110" y="88">Runda 1</text>
+      <text x="110" y="106" fill="var(--fg-muted)">SubBytes · ShiftRows</text>
+      <text x="110" y="122" fill="var(--fg-muted)">MixColumns · AddRoundKey</text>
+      <text x="110" y="184">Runda 10</text>
+      <text x="110" y="202" fill="var(--fg-muted)">SubBytes · ShiftRows</text>
+      <text x="110" y="218" fill="var(--fg-muted)">AddRoundKey</text>
+      <text x="110" y="264" fill="var(--fg-muted)">→ text criptat</text>
+      <text x="450" y="46">AddRoundKey</text>
+      <text x="450" y="88">Runda 10</text>
+      <text x="450" y="106" fill="var(--fg-muted)">InvShiftRows · InvSubBytes</text>
+      <text x="450" y="122" fill="var(--fg-muted)">AddRoundKey</text>
+      <text x="450" y="184">Runda 1</text>
+      <text x="450" y="202" fill="var(--fg-muted)">InvShiftRows · InvSubBytes</text>
+      <text x="450" y="218" fill="var(--fg-muted)">AddRoundKey · InvMixColumns</text>
+      <text x="450" y="264" fill="var(--fg-muted)">text criptat ↑</text>
+    </g>
+    <g stroke="var(--fg-muted)" strokeWidth="1.1" markerEnd="url(#aes-dec-arrow)">
+      <line x1="232" y1="41" x2="202" y2="41" />
+      <line x1="328" y1="41" x2="358" y2="41" />
+      <line x1="232" y1="259" x2="202" y2="259" />
+      <line x1="328" y1="259" x2="358" y2="259" />
+      <line x1="110" y1="54" x2="110" y2="68" />
+      <line x1="110" y1="132" x2="110" y2="164" />
+      <line x1="450" y1="246" x2="450" y2="230" />
+      <line x1="450" y1="166" x2="450" y2="134" />
+      <line x1="450" y1="70" x2="450" y2="56" />
+    </g>
+  </svg>
+</Figure>
+
+<Callout kind="def" title="Decriptarea (ru, pp. 114–115)">
+Pornești cu AddRoundKey cu ultima cheie de rundă, $k_{N_r}$. Apoi, pentru $round = N_r - 1, \dots, 1$: InvShiftRows, InvSubBytes, AddRoundKey cu $k_{round}$, InvMixColumns. La final: InvShiftRows, InvSubBytes și AddRoundKey cu $k_0$. InvShiftRows rotește rândurile la dreapta, InvSubBytes folosește S-box-ul invers, iar AddRoundKey este propria inversă, fiindcă XOR-ul se anulează.
+</Callout>
+
+<Callout kind="warn">
+La DES, decriptarea este aceeași schemă cu cheile în ordine inversă. La AES nu ajunge să inversezi cheile: fiecare transformare trebuie înlocuită cu inversa ei, iar InvMixColumns folosește altă matrice (cu coeficienții 0e, 0b, 0d, 09). Rețeaua SP nu are proprietatea de autoinversare a rețelei Feistel.
+</Callout>
+
+## Verifică-te
+
+<Check q="m4-quiz#aes-rounds-192" />
+
+<Check q="m4-quiz#aes-key-words" />
+
+<Check q="m4-quiz#aes-round-order" />
+
+## Sarcină
+
+Sarcina 14 din „Tema 4. Sarcini pentru lucrul individual” cere o formulă pentru numărul de transformări SubBytes, ShiftRows, MixColumns și AddRoundKey din fiecare variantă AES. Pornește de la schema de criptare de mai sus. Vezi și [lucrul individual 4](/cryptography/block-ciphers/individual-4/).

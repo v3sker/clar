@@ -21,5 +21,78 @@ questions:
   # --- 3DES, DES-X and modes (lessons triple-des-and-desx, ecb-and-cbc, cfb-ofb-ctr) ---
 
   # --- AES (lessons aes-overview, aes-round, aes-key-expansion) ---
+  - id: aes-rounds-192
+    type: single
+    q: "Câte runde aplică AES unui bloc când cheia are 192 de biți?"
+    options: ["10", "12", "14", "16"]
+    answer: 1
+    explain: "Cheia de 192 de biți are Nk = 6 cuvinte, iar pentru Nk = 6 AES face Nr = 12 runde (Tabelul 2.3.14). 10 este pentru cheia de 128 de biți, 14 pentru cea de 256, iar 16 sunt rundele DES."
+    tags: [exam]
+
+  - id: aes-key-words
+    type: numeric
+    q: "Câte cuvinte de 32 de biți are cheia expandată la AES-256?"
+    answer: 60
+    explain: "AES-256 are Nr = 14 runde și are nevoie de Nr + 1 = 15 chei de rundă a câte Nb = 4 cuvinte: 4 · 15 = 60. Cine uită cheia k₀ de dinaintea primei runde obține 56."
+    tags: [exam]
+
+  - id: aes-round-order
+    type: order
+    q: "Ordonează transformările unei runde AES obișnuite (nu ultima)."
+    options:
+      - "SubBytes"
+      - "ShiftRows"
+      - "MixColumns"
+      - "AddRoundKey"
+    answer: [0, 1, 2, 3]
+    explain: "Runda începe cu substituția neliniară, continuă cu blocul de difuzie (ShiftRows, apoi MixColumns) și se termină cu cheia de rundă. Ultima rundă sare doar peste MixColumns; AddRoundKey cu cheia k₀ se face o singură dată, înainte de runda 1."
+
+  - id: aes-sbox-lookup
+    type: text
+    format: hex
+    q: "Un octet al tabloului de stare este $\\{\\mathrm{9a}\\}$. Ce octet scrie SubBytes în locul lui? Scrie 2 cifre hexazecimale."
+    answer: "b8"
+    explain: "Prima cifră, 9, alege rândul x, iar a doua, a, coloana y din S-box: la intersecție e b8. Dacă inversezi rândul cu coloana (rândul a, coloana 9) citești d3."
+    tags: [exam]
+
+  - id: aes-xtime
+    type: text
+    format: hex
+    q: "Calculează în GF(2⁸) produsul $\\{02\\} \\cdot \\{\\mathrm{b5}\\}$. Scrie 2 cifre hexazecimale."
+    answer: "71"
+    explain: "b5 = 1011 0101 are bitul cel mai semnificativ 1, deci deplasarea la stânga dă 0110 1010 = 6a cu un bit ieșit din octet, iar atunci adaugi (XOR) 1b: 6a ⊕ 1b = 71. Cine uită reducerea modulo m(x) rămâne la 6a."
+    tags: [exam]
+
+  - id: aes-mixcolumn-byte
+    type: text
+    format: hex
+    q: "O coloană a tabloului de stare este $(01, 02, 03, 04)$ de sus în jos. Calculează primul octet al coloanei după MixColumns, $s'_0 = \\{02\\}s_0 \\oplus \\{03\\}s_1 \\oplus s_2 \\oplus s_3$. Scrie 2 cifre hexazecimale."
+    answer: "03"
+    explain: "{02}·01 = 02, {03}·02 = 02 ⊕ 04 = 06, deci 02 ⊕ 06 ⊕ 03 ⊕ 04 = 03. Dacă aduni ca numere obișnuite (2 + 6 + 3 + 4 = 15 = 0f) folosești adunarea întregilor în loc de XOR."
+    tags: [exam]
+
+  - id: aes-shiftrows
+    type: text
+    format: hex
+    q: "Tabloul de stare conține octeții 00, 01, …, 0f, scriși coloană cu coloană (coloana 0 este 00 01 02 03). Ce conține coloana 0 după ShiftRows, de sus în jos? Scrie 4 octeți în hexazecimal."
+    answer: "00 05 0a 0f"
+    explain: "Rândul r se rotește cu r poziții la stânga, deci în coloana 0 ajunge octetul din coloana r: 00 (rândul 0), 05, 0a, 0f. Rotirea la dreapta (InvShiftRows) ar da 00 0d 0a 07."
+    tags: [exam]
+
+  - id: aes-key-w4
+    type: text
+    format: hex
+    q: "Cheia AES-128 are toți cei 16 octeți egali cu 00, deci $w_0 = w_3 = 00\\,00\\,00\\,00$. Calculează $w_4$. Scrie 4 octeți în hexazecimal."
+    answer: "62 63 63 63"
+    explain: "RotWord(00 00 00 00) nu schimbă nimic, SubWord dă 63 63 63 63 (S-box-ul duce 00 în 63), XOR cu Rcon₁ = 01 00 00 00 dă 62 63 63 63, iar XOR cu w₀ = 0 nu mai schimbă nimic. Cine uită Rcon răspunde 63 63 63 63."
+    tags: [exam]
+
+  - id: aes-rcon-9
+    type: text
+    format: hex
+    q: "$Rcon_i = (x^{i-1}, 00, 00, 00)$. Care este primul octet al lui $Rcon_9$? Scrie 2 cifre hexazecimale."
+    answer: "1b"
+    explain: "$x^7$ = 80, iar $x^8$ = 80 · {02}: bitul ieșit din octet cere XOR cu 1b, deci rezultatul este 1b (Tabelul 2.3.16). Cine continuă dublarea fără reducere scrie 100, care nu mai încape într-un octet."
+
 
   # --- test-paper questions (quiz + problems worker) ---
