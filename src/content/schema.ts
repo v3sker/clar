@@ -51,6 +51,15 @@ export const courseSchema = z
     semester: z.number().int().min(1).max(12).optional(),
     locales: z.array(locale).min(1).default(["ro"]),
     tags: z.array(z.string()).default([]),
+    /**
+     * Cover drawing for the catalog card and the course page: an original SVG
+     * in the course folder (`assets/cover.svg`), drawn with design tokens.
+     * Optional; courses without one get a generated pattern.
+     */
+    cover: z
+      .string()
+      .regex(/^assets\/[a-z0-9-]+\.svg$/, "cover must be an SVG in the course's assets/ folder, e.g. assets/cover.svg")
+      .optional(),
     modules: z.array(slug).min(1),
   })
   .strict()

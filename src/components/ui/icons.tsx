@@ -23,6 +23,11 @@ export const IconArrowRight = (p: P) => (
     <path d="M3 8h10M9 4l4 4-4 4" />
   </svg>
 );
+export const IconArrowUpRight = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M5 11 11 5M6 5h5v5" />
+  </svg>
+);
 export const IconArrowLeft = (p: P) => (
   <svg {...base(p)}>
     <path d="M13 8H3M7 4 3 8l4 4" />

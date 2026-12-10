@@ -16,6 +16,7 @@ year: 1
 semester: 1
 locales: [ro]
 tags: [matematică, exemplu]
+cover: assets/cover.svg
 modules:
   - clock-arithmetic
   - multiplication

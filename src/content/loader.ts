@@ -6,6 +6,7 @@
  * than thrown, so `npm run content:check` can report all of them at once;
  * `getContentIndex()` throws if any error remains, which fails `next build`.
  */
+import { checkCoverSvg, prepareCoverSvg } from "./cover";
 import fs from "node:fs";
 import path from "node:path";
 import matter from "gray-matter";
@@ -78,6 +79,8 @@ export type CourseEntry = {
   /** Every quiz in the course, by quiz id. */
   quizzes: Map<string, Quiz>;
   hasComponents: boolean;
+  /** Inline SVG markup of `cover`, checked by `checkCoverSvg`. */
+  cover?: string;
   /** Practice-exam config from exam.yaml, if the course has one. */
   exam?: ExamConfig;
 };
@@ -304,7 +307,19 @@ export function loadContent(root = defaultContentRoot()): ContentIndex {
       }
     }
 
-    courses.push({ slug: courseSlug, dir, meta, modules, glossary, quizzes, hasComponents, exam });
+    let cover: string | undefined;
+    if (meta.cover) {
+      const cfile = path.join(dir, meta.cover);
+      if (!fs.existsSync(cfile)) error(courseFile, `cover "${meta.cover}" does not exist`);
+      else {
+        const svg = fs.readFileSync(cfile, "utf8");
+        const problems = checkCoverSvg(svg);
+        for (const p of problems) error(cfile, `cover: ${p}`);
+        if (problems.length === 0) cover = prepareCoverSvg(svg);
+      }
+    }
+
+    courses.push({ slug: courseSlug, dir, meta, modules, glossary, quizzes, hasComponents, exam, cover });
   }
 
   let redirects: Redirect[] = [];

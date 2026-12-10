@@ -1,6 +1,6 @@
 # Clar design system
 
-Owner: **Chief Design** (`docs/ORG.md`). Status: **v0.3** (2026-12-10). v0.1 was written from `main`; v0.2 adds the Odin lesson layout, completion on Next, the manual theme choice, BitGrid/LetterGrid, and the Scene start behaviour; v0.3 adds Inter off Apple platforms and the lesson sidebar's static top block.
+Owner: **Chief Design** (`docs/ORG.md`). Status: **v0.4** (2026-12-10). v0.1 was written from `main`; v0.2 adds the Odin lesson layout, completion on Next, the manual theme choice, BitGrid/LetterGrid, and the Scene start behaviour; v0.3 adds Inter off Apple platforms and the lesson sidebar's static top block; v0.4 adds the home hero, course covers and the Despre page.
 
 How Clar looks, moves and lays out pages, and which lesson component to reach for. Follow it without reading code; when it and the code disagree, file a `design` issue. Structure comes from The Odin Project, feel from the `apple-design` skill (load it before UI work).
 
@@ -67,7 +67,13 @@ Motion explains where something came from; it never decorates.
 
 ## 6. Page patterns (Odin structure)
 
-**Catalog / home** — `text-display` title, one-line purpose, filter row (faculty, program, year), grid of course cards (1 col at 390, 2 at `md`, 3 at `lg`). A card shows title, professor, year/semester, module count and the reader's progress bar once started. Whole card is the link.
+**Home (`/`, `/ro/`)** — A short split hero, then the catalog on the same page. Hero: `text-display` title ("Cursuri clare, de la studenți pentru studenți"), one paragraph saying what Clar does and that every course carries its professor's name, one primary button ("Vezi cursurile", jumps to `#cursuri`) and one quiet text button ("Cum lucrăm" → Despre). On the right from `lg` (below the actions, smaller, on phones): `LensOverPage`, a dense lecture page that reads as a clear lesson under a lens. No stats, testimonials or claims we can't check.
+
+**Catalog** — Section title "Cursuri" with the course count, over a hairline; grid of course cards (1 col at 390, 2 at `sm`, 3 at `lg`); real courses first, the sample course last. A card is: the course **cover** (2:1, `bg-bg-sunken`, hairline below), then the sample badge if any, title (`text-headline`), description, attribution (`text-caption text-fg-muted`), module and lesson counts, progress bar. Whole card is the link; hover raises the shadow only, nothing scales. (Filter row by faculty/program/year arrives when there are enough courses to need it.)
+
+**Course cover** — `CourseCover`: the course's own `assets/cover.svg` inlined (so tokens apply), or a slug-seeded cell pattern. Covers are drawn from the subject, muted grey (`currentColor` = `fg-muted`) with the accent reserved for the one idea; the **lens** (an accent ring over the part that becomes clear) is Clar's signature, shared with the logo and the home drawing. Shown on catalog cards and, from `lg`, above the progress card on the course page. Never a photo, slide image, emoji, gradient or glow.
+
+**Despre (`/about/`)** — `text-display` title and a one-paragraph lead; a sunken panel with `MaterialsToLessons` (course materials → guided lessons → progress in the browser, with HTML captions under each stage); then short sections as rows (title left at `md`, text right, hairlines between): De ce, Cine le scrie, Profesorii, Progresul tău; last, a "Contribuie" card linking the GitHub repository. No licence statement and no claim about professors' endorsement until those are decided.
 
 **Course page** — Title (`text-title`), professor credit and attribution (`Attribution`, always visible, not in a footer), "Continue" primary button (next unfinished item) plus overall progress. Then modules as an ordered list ("Tema N"), each expandable to its items with kind icon (lesson, quiz, problems, lab), duration and done state. Practice exam and glossary as the last rows.
 
@@ -124,6 +130,7 @@ Design decisions that someone could re-argue get a record in `docs/decisions/` a
 - 2026-12-10: no "Mark complete" button; the Next card marks a page done, quizzes complete by passing (owner, PR #49).
 - 2026-12-10: Scenes never autoplay; they wait for the reader (owner, PR #53).
 - 2026-12-10: manual theme choice via `data-theme`; dark rules key on both the media query and the attribute (PR #56).
+- 2026-12-10: home gets a short hero above the catalog; courses get original token-drawn covers (`cover` in `course.yaml`, generated fallback); Despre is rebuilt around an illustration; the lens is the visual signature (owner request via CEO).
 - 2026-12-10: SF Pro (system font) on Apple platforms, self-hosted Inter elsewhere; the lesson sidebar's top block is static and only its module list scrolls, with no visible scrollbar (owner).
 
 ## 10. State and open work

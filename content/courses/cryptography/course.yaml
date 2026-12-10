@@ -17,6 +17,7 @@ year: 2
 semester: 1
 locales: [ro]
 tags: [securitate, criptografie]
+cover: assets/cover.svg
 modules:
   - fundamentals
   - classical-ciphers
