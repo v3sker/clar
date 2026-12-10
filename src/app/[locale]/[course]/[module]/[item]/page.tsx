@@ -111,18 +111,18 @@ export default async function ItemPage({ params }: Params) {
             </nav>
 
             <header className="mt-5 max-w-[var(--content-width)] lg:mt-0">
-              <p className="text-caption font-medium text-accent">
-                {s.kind[item.kind]}
-                {item.draft && ` · ${s.inPreparation}`}
-              </p>
-              <h1 className="text-title mt-1.5">{item.title}</h1>
+              <ul className="flex flex-wrap items-center gap-2" aria-label={s.aboutThisItem}>
+                <Badge accent>{s.kind[item.kind]}</Badge>
+                {item.duration && (
+                  <Badge>
+                    <IconClock className="size-3.5" />
+                    <span className="tabular-nums">{s.minutes(item.duration)}</span>
+                  </Badge>
+                )}
+                {item.draft && <Badge>{s.inPreparation}</Badge>}
+              </ul>
+              <h1 className="text-title mt-3">{item.title}</h1>
               <p className="mt-3 text-[1.125rem] leading-relaxed text-fg-muted">{item.description}</p>
-              {item.duration && (
-                <p className="text-caption mt-3 inline-flex items-center gap-1.5 text-fg-subtle tabular-nums">
-                  <IconClock className="size-3.5" />
-                  {s.minutes(item.duration)}
-                </p>
-              )}
             </header>
 
             {(item.draft || item.gap || isFallback) && (
@@ -214,6 +214,18 @@ export default async function ItemPage({ params }: Params) {
 function resolveQuestion(course: CourseEntry, ref: string) {
   const [quizId, qid] = ref.split("#");
   return course.quizzes.get(quizId)?.questions.find((q) => q.id === qid);
+}
+
+function Badge({ children, accent = false }: { children: React.ReactNode; accent?: boolean }) {
+  return (
+    <li
+      className={`text-caption inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-medium ${
+        accent ? "bg-accent-soft text-accent" : "bg-bg-sunken text-fg-muted"
+      }`}
+    >
+      {children}
+    </li>
+  );
 }
 
 function Banner({ children }: { children: React.ReactNode }) {
