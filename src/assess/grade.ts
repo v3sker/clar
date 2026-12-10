@@ -9,7 +9,7 @@
  * - order: the option indexes in the order the student arranged them
  * - numeric / text: the raw text of the input
  */
-import type { Question } from "@/content/schema";
+import type { Question, TextFormat } from "@/content/schema";
 
 export type Answer = number | number[] | string | null;
 
@@ -27,6 +27,18 @@ export function normalizeText(s: string): string {
     .replace(/[‐-―−]/g, "-")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+/**
+ * Normalize a hex or bit string (`format` on `text` questions): drop all
+ * whitespace, a leading `0x`/`0X` for hex, and case. Returns `null` when what
+ * remains is not a valid hex / bit string, so it can never be right.
+ */
+export function normalizeFormatted(s: string, format: TextFormat): string | null {
+  let t = s.replace(/\s+/g, "").toLowerCase();
+  if (format === "hex") t = t.replace(/^0x/, "");
+  const ok = format === "bits" ? /^[01]+$/ : /^[0-9a-f]+$/;
+  return ok.test(t) ? t : null;
 }
 
 /**
@@ -95,8 +107,13 @@ export function gradeQuestion(q: Question, a: Answer | undefined): boolean {
       return Math.abs(n - q.answer) <= tol;
     }
     case "text": {
-      const got = normalizeText(a as string);
       const accepted = Array.isArray(q.answer) ? q.answer : [q.answer];
+      if (q.format) {
+        const format = q.format;
+        const got = normalizeFormatted(a as string, format);
+        return got !== null && accepted.some((x) => normalizeFormatted(x, format) === got);
+      }
+      const got = normalizeText(a as string);
       return accepted.some((x) => normalizeText(x) === got);
     }
   }

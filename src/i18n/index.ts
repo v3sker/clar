@@ -52,6 +52,8 @@ const ro = {
   yourAnswer: "Răspunsul tău",
   typeNumber: "Scrie un număr",
   typeText: "Scrie răspunsul",
+  placeholderHex: "hex, ex. 3A F0",
+  placeholderBits: "biți, ex. 0110 1011",
   chooseOne: "Alege un singur răspuns",
   chooseMany: "Alege toate răspunsurile corecte",
   arrangeOrder: "Așază în ordinea corectă",
