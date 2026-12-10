@@ -1,10 +1,152 @@
 ---
 title: "Salsa20"
-description: "Operații ARX pe un tablou 4×4: quarterround, rowround, columnround."
+description: "Cifrul fluid software al eSTREAM: un tablou 4×4 de cuvinte, amestecat doar cu adunări, rotații și XOR."
 overview:
-  - "Operații ARX pe un tablou 4×4: quarterround, rowround, columnround."
-draft: true
-sources: ["Tema 3 - 2026", "Materialul teoretic - Tema N3 (ro, ru)", "Cifruri_fluide_Probleme_rezolvari_variante_evaluare", "Criptografie_Laborator_2_Cifruri_fluide_2026"]
+  - "Cele trei operații ARX pe cuvinte de 32 de biți și reprezentarea little-endian."
+  - "Cum calculezi quarterround linie cu linie."
+  - "Cum se construiesc din el rowround, columnround, doubleround și Salsa20Hash."
+  - "Cum cheia, nonce-ul și contorul dau blocuri de 64 de octeți de cheie fluidă."
+  - "Ce schimbă Salsa20/12 și ChaCha; cele patru cifruri fluide ale temei, comparate."
+duration: 25
+draft: false
+sources:
+  - "Tema 3 - 2026, slides 74–97 (Salsa20, Salsa20/12 și ChaCha, sinteza)"
+  - "Materialul teoretic - Tema N3 (ro), pp. 52–78 (Definițiile 2.2.6–2.2.13, Exemplul 2.2.3)"
 ---
 
-În pregătire.
+## Introducere
+
+[Trivium](/cryptography/stream-ciphers/trivium/) scoate un bit pe iterație: perfect pentru un circuit, încet pentru un procesor care lucrează cu 32 sau 64 de biți deodată. Daniel J. Bernstein a pus întrebarea inversă: ce se poate construi doar din instrucțiunile pe care orice procesor le execută într-un tact? Răspunsul lui, Salsa20 (2005), folosește trei operații pe cuvinte de 32 de biți și scoate la fiecare apel **64 de octeți** de cheie fluidă. Bonus: blocul 1000 se calculează direct, fără blocurile 0–999, pentru că fiecare bloc are propriul contor. Varianta Salsa20/12 a intrat în portofoliul eSTREAM pentru profilul software.
+
+## Trei operații: ARX
+
+Ia cuvântul $\text{ffffffff}$ (hex) și adună-i $00000002$. Suma exactă are 33 de biți; păstrezi doar ultimii 32: $00000001$. Rotește acum $00000001$ la stânga cu 7 biți: singurul bit 1, de pe poziția 0, ajunge pe poziția 7, deci $00000080$. Un XOR combină apoi rezultatul cu alt cuvânt.
+
+<Callout kind="def">
+Pentru cuvinte $u, v$ de 32 de biți (slide-ul 75):
+
+- $u \oplus v$: XOR bit cu bit;
+- $u \boxplus v = (u + v) \bmod 2^{32}$;
+- $\text{rol}(u, c)$: rotație ciclică la stânga cu $c$ poziții.
+
+ARX (*add–rotate–XOR*) obține difuzia și neliniaritatea fără S-box-uri: adunarea cu transport e neliniară față de XOR, iar rotația mută biții între poziții.
+</Callout>
+
+<Callout kind="warn">
+$\text{rol}$ e o **rotație**, nu o deplasare: biții care ies prin stânga intră prin dreapta, deci $\text{rol}(80000001, 1) = 00000003$. Iar $\boxplus$ pierde transportul de deasupra bitului 31: nu scrie niciodată un rezultat de 9 cifre hexazecimale.
+</Callout>
+
+### Octeți și cuvinte: little-endian
+
+Cheia și nonce-ul sunt șiruri de octeți, dar operațiile lucrează pe cuvinte. Primii patru octeți ai constantei σ sunt $(101, 120, 112, 97)$, adică „expa” în ASCII. Ca cuvânt, primul octet e cel mai puțin semnificativ: $101 = 65_{16}$ ajunge la dreapta, iar cuvântul este $61707865$.
+
+<Callout kind="def">
+$\text{littleendian}(b_0, b_1, b_2, b_3) = b_0 + 2^8 b_1 + 2^{16} b_2 + 2^{24} b_3$ (slide-ul 78). Funcția e inversabilă: din cuvânt recuperezi cei patru octeți.
+</Callout>
+
+## Quarterround, linie cu linie
+
+Inima cifrului transformă 4 cuvinte în 4 cuvinte. Mai jos rulezi quarterround pe prima coloană a stării din Exemplul 2.2.3 al profesorului (o vezi întreagă mai jos, la expansiune): $y_0 = x_0$, $y_1 = x_4$, $y_2 = x_8$, $y_3 = x_{12}$.
+
+<QuarterroundSteps k="1..16 201..216" n="101..116" column={0} />
+
+<Callout kind="def">
+$z = \text{quarterround}(y_0, y_1, y_2, y_3)$ (slide-urile 79–81):
+
+$$
+z_1 = y_1 \oplus \text{rol}(y_0 \boxplus y_3, 7),\quad
+z_2 = y_2 \oplus \text{rol}(z_1 \boxplus y_0, 9),\quad
+z_3 = y_3 \oplus \text{rol}(z_2 \boxplus z_1, 13),\quad
+z_0 = y_0 \oplus \text{rol}(z_3 \boxplus z_2, 18).
+$$
+</Callout>
+
+<Callout kind="warn">
+Ordinea e $z_1, z_2, z_3, z_0$, iar fiecare linie folosește valorile **noi** calculate deja. Dacă la $z_2$ aduni $y_1$ în loc de $z_1$, obții alt rezultat. Transformarea e inversabilă (materialul teoretic, p. 55): din $z$ refaci $y$ parcurgând liniile invers, cu XOR și scădere modulo $2^{32}$.
+</Callout>
+
+## De la quarterround la Salsa20Hash
+
+Cele 16 cuvinte ale stării formează un tablou 4 × 4. **columnround** aplică quarterround pe cele patru coloane, **rowround** pe cele patru linii. Fiecare grup începe cu elementul de pe diagonală: coloana 1 se ia ca $(x_5, x_9, x_{13}, x_1)$, linia 1 ca $(y_5, y_6, y_7, y_4)$.
+
+<LetterGrid
+  title="Grupurile columnround: fiecare începe pe diagonală"
+  cells={[["x0","x1","x2","x3"],["x4","x5","x6","x7"],["x8","x9","x10","x11"],["x12","x13","x14","x15"]]}
+  marks={[{ cells: [[0,0],[1,1],[2,2],[3,3]], tone: "accent" }, { col: 1, tone: "note" }]}
+/>
+
+<Callout kind="def">
+- rowround: $(z_0, z_1, z_2, z_3) = \text{qr}(y_0, y_1, y_2, y_3)$, $(z_5, z_6, z_7, z_4) = \text{qr}(y_5, y_6, y_7, y_4)$, $(z_{10}, z_{11}, z_8, z_9) = \text{qr}(y_{10}, y_{11}, y_8, y_9)$, $(z_{15}, z_{12}, z_{13}, z_{14}) = \text{qr}(y_{15}, y_{12}, y_{13}, y_{14})$ (slide-ul 82);
+- columnround: aceleași formule pe coloane, cu grupurile $(0, 4, 8, 12)$, $(5, 9, 13, 1)$, $(10, 14, 2, 6)$, $(15, 3, 7, 11)$ (slide-ul 85);
+- $\text{doubleround}(x) = \text{rowround}(\text{columnround}(x))$ (slide-ul 86);
+- $\text{Salsa20Hash}(x) = x \boxplus \text{doubleround}^{10}(x)$, cuvânt cu cuvânt (slide-ul 87).
+
+Zece runde duble înseamnă 20 de runde: de aici „20” din nume.
+</Callout>
+
+Urmărește aceeași stare prin cele 10 runde duble și adunarea finală:
+
+<SalsaRounds k="1..16 201..216" n="101..116" />
+
+<Callout kind="warn">
+Adunarea finală cu $x$ nu e un detaliu. Fiecare quarterround e inversabil, deci și $\text{doubleround}^{10}$ e inversabil. Fără $x \boxplus$, oricine are blocul de cheie fluidă ar rula rundele înapoi și ar citi cheia din starea inițială. Cu adunarea, ai nevoie de $x$ ca să o scazi: exact ce nu știi. (Acest argument depășește slide-urile; el decurge din inversabilitatea de la p. 55.)
+</Callout>
+
+## Expansiunea cheii și criptarea
+
+Exemplul 2.2.3 ia $k_0 = (1, 2, \ldots, 16)$, $k_1 = (201, 202, \ldots, 216)$ și $n = (101, 102, \ldots, 116)$. Salsa20Expansion așază constantele σ pe diagonală, cheia în rest și $n$ în mijloc:
+
+<Figure caption="Intrarea lui Salsa20Hash pentru Exemplul 2.2.3, ca 16 cuvinte little-endian. Violet: constantele σ; albastru: cheia; verde: n = nonce ‖ contor." description="Tablou 4 pe 4 de cuvinte hexazecimale. Diagonala conține constantele expand 32-byte k. Cuvintele 1–4 conțin k0, cuvintele 11–14 conțin k1, cuvintele 6–9 conțin n.">
+  <SalsaState k="1..16 201..216" n="101..116" />
+</Figure>
+
+Hash-ul acestei stări începe cu octeții $69, 37, 68, 39, 41, 15, 107, 193$, exact ca în materialul teoretic (p. 69); toți cei 64 de octeți sunt verificați în `lib/stream/salsa20.ts`.
+
+<Callout kind="def">
+Expansiunea (slide-urile 88–90):
+
+- cheie de 32 de octeți $k = (k_0, k_1)$: $\text{Salsa20Hash}(\sigma_0, k_0, \sigma_1, n, \sigma_2, k_1, \sigma_3)$, cu σ = „expand 32-byte k”;
+- cheie de 16 octeți: $\text{Salsa20Hash}(\tau_0, k, \tau_1, n, \tau_2, k, \tau_3)$, cu τ = „expand 16-byte k”.
+
+Criptarea (slide-urile 90–95): $n = v \,\|\, i$, unde $v$ e nonce-ul de 8 octeți și $i$ contorul de bloc pe 8 octeți little-endian. Blocul $B_i = \text{Salsa20Expansion}_k(v \,\|\, i)$, cheia fluidă $Z = B_0 \| B_1 \| B_2 \| \cdots$ tăiată la $l$ octeți, iar $c_r = m_r \oplus Z_r$. Pentru $l$ octeți calculezi $\lceil l / 64 \rceil$ blocuri. Decriptarea e aceeași operație.
+</Callout>
+
+<Callout kind="warn">
+Nonce-ul se folosește **o singură dată** cu aceeași cheie (materialul teoretic, p. 70). Două mesaje criptate cu aceeași pereche $(k, v)$ primesc aceeași cheie fluidă, iar XOR-ul textelor criptate dă XOR-ul textelor clare, ca la un [one-time pad reutilizat](/cryptography/stream-ciphers/one-time-pad/). Contorul nu se scrie la mână: îl incrementează algoritmul, bloc cu bloc.
+</Callout>
+
+## Salsa20/12 și ChaCha
+
+Salsa20/12 face 12 runde în loc de 20 (6 runde duble), cu aceleași transformări: e varianta din portofoliul eSTREAM. În 2008, Bernstein a publicat familia **ChaCha**, cu un quarterround care amestecă mai bine datele la aceeași viteză (slide-ul 96):
+
+$$
+\begin{aligned}
+a &\leftarrow a \boxplus b, & d &\leftarrow d \oplus a, & d &\leftarrow \text{rol}(d, 16),\\
+c &\leftarrow c \boxplus d, & b &\leftarrow b \oplus c, & b &\leftarrow \text{rol}(b, 12),\\
+a &\leftarrow a \boxplus b, & d &\leftarrow d \oplus a, & d &\leftarrow \text{rol}(d, 8),\\
+c &\leftarrow c \boxplus d, & b &\leftarrow b \oplus c, & b &\leftarrow \text{rol}(b, 7).
+\end{aligned}
+$$
+
+Tot ARX, dar fiecare cuvânt e actualizat de două ori, cu rotații 16, 12, 8, 7.
+
+### Cele patru cifruri ale temei
+
+| | A5/1 | RC4 | Trivium | Salsa20 |
+| --- | --- | --- | --- | --- |
+| Unitate | bit | octet | bit | cuvânt de 32 de biți |
+| Stare | 3 LFSR | permutare de 256 de octeți | 288 de biți | 16 cuvinte |
+| Operații | XOR, majoritate | swap, adunare mod 256, XOR | XOR, AND, deplasare | adunare, rotație, XOR |
+| Orientare | GSM, hardware | software clasic | hardware modern | software modern |
+| Inițializare | K + Count + 100 de tacte | KSA | K + IV + 1152 de tacte | cheie + nonce + contor |
+| Ieșire | bit | octet | bit | bloc de 64 de octeți |
+
+Sursa: slide-ul 97.
+
+## Verifică-te
+
+<Check q="m3-quiz#salsa-arx-line" />
+
+<Check q="m3-quiz#salsa-littleendian" />
+
+<Check q="m3-quiz#salsa-blocks" />

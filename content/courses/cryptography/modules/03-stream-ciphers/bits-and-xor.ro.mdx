@@ -1,10 +1,186 @@
 ---
 title: "Biți, octeți și XOR"
-description: "Codificarea ASCII și operația care stă la baza cifrurilor fluide."
+description: "De la literă la cod ASCII și la biți, apoi operația care criptează și decriptează la fel: XOR."
 overview:
-  - "Codificarea ASCII și operația care stă la baza cifrurilor fluide."
-draft: true
-sources: ["Tema 3 - 2026", "Materialul teoretic - Tema N3 (ro, ru)", "Cifruri_fluide_Probleme_rezolvari_variante_evaluare", "Criptografie_Laborator_2_Cifruri_fluide_2026"]
+  - "Cum devine un text un șir de octeți: simbol → cod ASCII → biți."
+  - "Hexazecimalul, o scriere scurtă pentru octeți."
+  - "XOR bit cu bit și de ce aceeași operație și criptează, și decriptează."
+  - "Prin ce se deosebește un cifru fluid de un cifru bloc."
+  - "De ce codificarea nu este criptare."
+duration: 15
+draft: false
+sources:
+  - "Tema 3 - 2026, slides 3–8 (biți și octeți, ASCII, cifru fluid vs. cifru bloc, cheia fluidă, XOR, schema generală)"
+  - "Materialul teoretic - Tema N3 (ro), pp. 3–11 (introducere, codificarea ASCII, Definițiile 2.2.1–2.2.2)"
+  - "Cifruri_fluide_Probleme_rezolvari_variante_evaluare, problema 1"
 ---
 
-În pregătire.
+## Introducere
+
+Trimiți pe telefon cuvântul OK. Rețeaua nu vede literele O și K: vede șaisprezece zerouri și unu, `01001111 01001011`. Aceeași soartă o au pozele, sunetul și videoclipurile: în calculator totul este un șir de biți. Cifrurile din modulul 2 mutau și înlocuiau litere. Un cifru care trebuie să protejeze și o fotografie are nevoie de altceva: să lucreze direct pe biți. Lecția aceasta îți dă cele două unelte pentru tot modulul: scrierea unui text în biți și operația XOR.
+
+## De la literă la biți
+
+<Example title="Mesajul OK (problema 1)">
+Fiecare caracter primește un număr din tabelul ASCII, iar numărul se scrie în binar, pe 8 biți:
+
+| Caracter | Cod zecimal | Cod hexazecimal | 8 biți |
+| --- | --- | --- | --- |
+| O | 79 | 4F | 0100 1111 |
+| K | 75 | 4B | 0100 1011 |
+
+Mesajul OK devine doi octeți, `4F 4B`, adică 16 biți.
+</Example>
+
+Câteva coduri pe care le vei întâlni des (slide-ul 4):
+
+| Caracter | Cod zecimal | 8 biți |
+| --- | --- | --- |
+| A | 65 | 0100 0001 |
+| a | 97 | 0110 0001 |
+| 0 | 48 | 0011 0000 |
+| spațiu | 32 | 0010 0000 |
+
+<Callout kind="def" title="Codificarea ASCII">
+ASCII (*American Standard Code for Information Interchange*) asociază fiecărui caracter un număr. Caracterele imprimabile sunt 95, cu codurile de la 32 la 126. Lanțul este mereu același: **simbol → cod numeric → biți**. Un caracter ocupă 7 sau 8 biți; în practică se lucrează cu octeți (8 biți).
+</Callout>
+
+**Hexazecimalul** (baza 16) este doar o scriere mai scurtă a octeților: fiecare grup de 4 biți devine o cifră de la 0 la F. `0100` = 4 și `1111` = F, deci `0100 1111` = `4F`.
+
+<Callout kind="warn" title="Codificarea nu este criptare">
+ASCII, binarul și hexazecimalul sunt convenții publice. Oricine transformă `4F 4B` înapoi în OK, fără nicio cheie. Ele schimbă doar **forma** datelor, nu le ascund (problema 1 c).
+</Callout>
+
+## Operația XOR
+
+<Example title="Primul octet al mesajului OK, cheia A5">
+Cheia fluidă din problema 1 este `A5 3C`. Pui biții mesajului și ai cheii unii sub alții și compari coloană cu coloană: biți egali dau 0, biți diferiți dau 1.
+
+<BitGrid
+  title="4F ⊕ A5 = EA"
+  rows={[
+    { label: "m = 4F", value: "01001111" },
+    { label: "z = A5", value: "10100101", op: "xor" },
+    { label: "c = EA", value: "11101010", result: true },
+  ]}
+/>
+
+Al doilea octet: `4B` ⊕ `3C` = `77`. Textul criptat este `EA 77`: tot 16 biți, cât mesajul.
+</Example>
+
+<Callout kind="def" title="XOR (sau exclusiv, suma modulo 2)">
+$a \oplus b = 1$ exact când $a \neq b$:
+
+| $m_i$ | $z_i$ | $m_i \oplus z_i$ |
+| --- | --- | --- |
+| 0 | 0 | 0 |
+| 0 | 1 | 1 |
+| 1 | 0 | 1 |
+| 1 | 1 | 0 |
+
+Pe octeți, XOR se aplică fiecărei perechi de biți de pe aceeași poziție.
+</Callout>
+
+Proprietatea care contează: $x \oplus x = 0$ și $x \oplus 0 = x$. De aici
+
+$$
+(m \oplus z) \oplus z = m \oplus (z \oplus z) = m \oplus 0 = m.
+$$
+
+Bob decriptează deci cu **aceeași** operație și **aceeași** cheie fluidă (slide-ul 7):
+
+<BitGrid
+  title="EA ⊕ A5 = 4F: Bob recuperează O"
+  rows={[
+    { label: "c = EA", value: "11101010" },
+    { label: "z = A5", value: "10100101", op: "xor" },
+    { label: "m = 4F", value: "01001111", result: true },
+  ]}
+/>
+
+Un bit 1 în cheie **inversează** bitul mesajului, un bit 0 îl lasă neschimbat. Un octet de cheie `00` lasă octetul mesajului neschimbat, iar unul `FF` îi inversează toți biții.
+
+<Callout kind="warn">
+XOR nu este adunarea obișnuită: $1 \oplus 1 = 0$, fără transport spre bitul următor. Dacă aduni `4F` + `A5` ca numere, obții 244 (`F4`), nu `EA`.
+</Callout>
+
+## Cifrul fluid: o cheie care curge
+
+<Figure caption="Schema generală (slide-ul 8): același generator, cu aceeași cheie K, produce la ambele capete aceeași cheie fluidă." description="În stânga, cheia K intră într-un generator de cheie fluidă; biții z_i ies și se combină prin XOR cu textul clar, dând textul criptat. Textul criptat traversează canalul spre dreapta, unde un al doilea generator, cu aceeași cheie K, produce aceiași biți z_i, iar un al doilea XOR redă textul clar.">
+  <svg viewBox="0 0 640 200" width="640" role="presentation" fontFamily="var(--font-sans)">
+    <defs>
+      <marker id="xor-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0 0 10 5 0 10z" fill="var(--fg-muted)" />
+      </marker>
+    </defs>
+    <g fill="var(--bg-sunken)" stroke="var(--fg)" strokeWidth="1.5">
+      <rect x="120" y="20" width="130" height="44" rx="8" />
+      <rect x="390" y="20" width="130" height="44" rx="8" />
+    </g>
+    <g fill="var(--fg)" fontSize="13" textAnchor="middle">
+      <text x="185" y="40">Generator</text>
+      <text x="185" y="56">cheie fluidă</text>
+      <text x="455" y="40">Generator</text>
+      <text x="455" y="56">cheie fluidă</text>
+      <text x="60" y="46" fontWeight="600">Cheia K</text>
+      <text x="580" y="46" fontWeight="600">Cheia K</text>
+      <text x="50" y="146">text clar m</text>
+      <text x="320" y="132">text criptat c</text>
+      <text x="590" y="146">text clar m</text>
+    </g>
+    <g stroke="var(--fg-muted)" strokeWidth="1.5" fill="none" markerEnd="url(#xor-arrow)">
+      <line x1="95" y1="42" x2="117" y2="42" />
+      <line x1="545" y1="42" x2="523" y2="42" />
+      <line x1="185" y1="64" x2="185" y2="133" />
+      <line x1="455" y1="64" x2="455" y2="133" />
+      <line x1="95" y1="150" x2="170" y2="150" />
+      <line x1="200" y1="150" x2="440" y2="150" />
+      <line x1="470" y1="150" x2="545" y2="150" />
+    </g>
+    <g fill="var(--bg-elevated)" stroke="var(--accent)" strokeWidth="1.5">
+      <circle cx="185" cy="150" r="14" />
+      <circle cx="455" cy="150" r="14" />
+    </g>
+    <path d="M176 150h18M185 141v18M446 150h18M455 141v18" stroke="var(--accent)" strokeWidth="1.5" />
+    <g fill="var(--accent)" fontSize="13" fontWeight="600">
+      <text x="193" y="102">zᵢ</text>
+      <text x="463" y="102">zᵢ</text>
+    </g>
+    <text x="320" y="185" textAnchor="middle" fontSize="12" fill="var(--fg-muted)">canal public</text>
+  </svg>
+</Figure>
+
+<Callout kind="def" title="Cifru fluid (stream cipher)">
+Un generator determinist produce din cheia secretă $K$ un șir de biți sau octeți $z_1 z_2 z_3 \dots$, numit **cheie fluidă** (*keystream*). Criptarea și decriptarea sunt
+
+$$
+c_i = m_i \oplus z_i, \qquad m_i = c_i \oplus z_i.
+$$
+
+Aceeași cheie $K$ (și aceiași parametri de inițializare) dau același flux, de aceea Bob poate decripta.
+</Callout>
+
+Prin ce diferă de un **cifru bloc** (*block cipher*), pe care îl studiezi în modulul 4 (slide-ul 5):
+
+| | Cifru fluid | Cifru bloc |
+| --- | --- | --- |
+| Unitatea prelucrată | bit, octet sau cuvânt, unul după altul | bloc de lungime fixă |
+| Cheia de lucru | un flux $z_1, z_2, \dots$ diferit la fiecare poziție | aceeași transformare pe fiecare bloc |
+| Criptare tipică | $c_i = m_i \oplus z_i$ | transformarea unui bloc întreg |
+| Unde apare | comunicații în timp real, GSM, software rapid | stocare, protocoale generale |
+
+<Callout kind="warn">
+Cheia fluidă nu este cheia secretă. $K$ are, de exemplu, 128 de biți și rămâne aceeași; fluxul $z_1 z_2 \dots$ se calculează din ea și are lungimea mesajului. Dacă același flux criptează două mesaje, apar probleme grave: le vezi în [lecția despre one-time pad](/cryptography/stream-ciphers/one-time-pad/).
+</Callout>
+
+## Verifică-te
+
+<Check q="m3-quiz#ascii-bits" />
+
+<Check q="m3-quiz#vernam-hex" />
+
+<Check q="m3-quiz#xor-self-inverse" />
+
+## Sarcină
+
+Rezolvă problema 1 din [Probleme](/cryptography/stream-ciphers/problems/) și variantele ei V1–V4.

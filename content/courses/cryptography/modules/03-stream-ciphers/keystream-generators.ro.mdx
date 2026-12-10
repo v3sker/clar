@@ -1,10 +1,186 @@
 ---
 title: "Generatoare de cheie fluidă și LFSR"
-description: "Cifrul fluid ca automat finit, perioada, sincronizare, LFSR."
+description: "Cifrul fluid ca automat finit cu stare, de ce fluxul devine periodic, hardware vs. software și registrul de deplasare cu feedback liniar."
 overview:
-  - "Cifrul fluid ca automat finit, perioada, sincronizare, LFSR."
-draft: true
-sources: ["Tema 3 - 2026", "Materialul teoretic - Tema N3 (ro, ru)", "Cifruri_fluide_Probleme_rezolvari_variante_evaluare", "Criptografie_Laborator_2_Cifruri_fluide_2026"]
+  - "Modelul general: cheie și IV → stare inițială → ieșire și actualizare."
+  - "De ce orice generator determinist ajunge să se repete și ce înseamnă perioada."
+  - "Un LFSR pas cu pas: deplasare, feedback prin XOR, bitul de ieșire."
+  - "Cifruri pentru hardware și pentru software."
+  - "Cifruri fluide sincrone și auto-sincronizante."
+duration: 25
+draft: false
+sources:
+  - "Tema 3 - 2026, slides 11–16 (modelul general, automatul finit, periodicitatea stării, hardware și software, LFSR)"
+  - "Materialul teoretic - Tema N3 (ro), pp. 15–18 (modelul general, Figura 2.2.3, implementare hardware și software) și p. 34 (LFSR)"
 ---
 
-În pregătire.
+## Introducere
+
+Un generator de cheie fluidă trebuie să scoată milioane de biți care par aruncați cu banul, dar Bob trebuie să-i poată produce identic. Deci nu poate arunca cu banul: este o mașină deterministă, care pornește dintr-o stare și o tot transformă. O mașină cu un număr finit de stări ajunge însă, mai devreme sau mai târziu, într-o stare prin care a mai trecut. Din acel moment se repetă la nesfârșit. Întrebarea de proiectare nu este „se repetă?”, ci „după cât timp?” și „se poate ghici ce urmează?”.
+
+## Generatorul ca automat finit
+
+<Figure caption="Generarea cheii fluide modelată ca automat finit (slide-ul 13, Figura 2.2.3)." description="Cheia K și vectorul de inițializare IV intră într-un bloc care produce starea inițială S0. Starea curentă Sr are două ieșiri: funcția f_out produce bitul de cheie z_r, iar funcția f_update produce starea următoare S_{r+1}, care se întoarce în blocul stării curente.">
+  <svg viewBox="0 0 620 190" width="620" role="presentation" fontFamily="var(--font-sans)">
+    <defs>
+      <marker id="fsm-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0 0 10 5 0 10z" fill="var(--fg-muted)" />
+      </marker>
+    </defs>
+    <g fill="var(--fg)" fontSize="13" fontWeight="600" textAnchor="middle">
+      <text x="35" y="84">K</text>
+      <text x="35" y="144">IV</text>
+    </g>
+    <g fill="var(--bg-sunken)" stroke="var(--fg)" strokeWidth="1.5">
+      <rect x="80" y="90" width="110" height="44" rx="8" />
+      <rect x="260" y="90" width="110" height="44" rx="8" />
+      <rect x="440" y="90" width="80" height="44" rx="8" />
+    </g>
+    <rect x="270" y="14" width="90" height="36" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" strokeWidth="1.5" />
+    <g fill="var(--fg)" fontSize="13" textAnchor="middle">
+      <text x="135" y="110">Starea inițială</text>
+      <text x="135" y="126">S₀</text>
+      <text x="315" y="110">Starea curentă</text>
+      <text x="315" y="126">Sᵣ</text>
+      <text x="480" y="117">f_out</text>
+    </g>
+    <text x="315" y="37" textAnchor="middle" fontSize="13" fill="var(--accent)">f_update</text>
+    <text x="582" y="117" textAnchor="middle" fontSize="14" fontWeight="600" fill="var(--success)">zᵣ</text>
+    <g stroke="var(--fg-muted)" strokeWidth="1.5" fill="none" markerEnd="url(#fsm-arrow)">
+      <path d="M48 80 H64 V104 H77" />
+      <path d="M48 140 H64 V120 H77" />
+      <line x1="190" y1="112" x2="257" y2="112" />
+      <line x1="370" y1="112" x2="437" y2="112" />
+      <line x1="520" y1="112" x2="565" y2="112" />
+      <path d="M345 90 V53" />
+      <path d="M285 50 V87" />
+    </g>
+    <text x="279" y="74" textAnchor="end" fontSize="12" fill="var(--fg-muted)">Sᵣ₊₁</text>
+    <text x="80" y="170" fontSize="12" fill="var(--fg-muted)">K și IV se folosesc o singură dată, la început</text>
+  </svg>
+</Figure>
+
+Ca exemplu concret, ia un registru de 4 biți. Starea lui este conținutul celor 4 celule. La fiecare tact, bitul din dreapta iese (aceasta este $f_\text{out}$), iar registrul se deplasează și primește în stânga un bit calculat din celule (aceasta este $f_\text{update}$). Îl construiești în detaliu mai jos.
+
+<Callout kind="def" title="Modelul general al cifrului fluid">
+Un cifru fluid este o funcție deterministă
+
+$$
+e : \{0,1\}^l \times \{0,1\}^s \to \{0,1\}^n,
+$$
+
+care transformă cheia secretă $K$ de $l$ biți și vectorul de inițializare $IV$ de $s$ biți într-o cheie fluidă $Z = z_1 \dots z_n$, cu $n$ mult mai mare decât $l$. Intern:
+
+1. din $K$ și $IV$ se calculează **starea inițială** $S_0$;
+2. la fiecare pas, **funcția de ieșire** dă elementul de cheie: $z_r = f_\text{out}(S_r)$;
+3. **funcția de actualizare** dă starea următoare: $S_{r+1} = f_\text{update}(S_r)$.
+
+Fără IV, $e : \{0,1\}^l \to \{0,1\}^n$ este un **generator pseudoaleator** (PRG).
+</Callout>
+
+<Callout kind="warn">
+După $S_0$, cheia și IV-ul nu mai intră în calcul: tot ce urmează depinde numai de stare. Cine află o stare $S_r$ poate calcula restul fluxului fără să cunoască $K$.
+</Callout>
+
+## Perioada
+
+<Example title="Un registru de 4 celule care se repetă după 6 sau 3 tacte">
+Registrul cu 4 celule pornește din starea `0110`, cu feedback-ul $b_0 \oplus b_2$. Primii 14 biți de ieșire sunt:
+
+<Ct block label="Ieșire" group={3}>01101101101101</Ct>
+
+Fluxul este `011` repetat: perioada vizibilă este **3**. Pentru alte stări de pornire, același registru are perioada 6. Cu feedback-ul $b_0 \oplus b_1$, oricare stare nenulă revine abia după **15** tacte.
+</Example>
+
+Un registru de 4 biți are $2^4 = 16$ stări. Starea `0000` rămâne mereu `0000` (XOR de zerouri dă zero), deci perioada cea mai lungă posibilă este $2^4 - 1 = 15$: ciclul trece prin toate celelalte stări. Alegerea celulelor de feedback decide dacă o atingi.
+
+<Callout kind="def" title="Periodicitatea stării">
+Un automat finit cu actualizare deterministă repetă, după destule iterații, o stare. Din acel moment stările, și deci ieșirea $z_r = f_\text{out}(S_r)$, se repetă periodic. Pentru uz criptografic **perioada trebuie să fie foarte mare**.
+</Callout>
+
+<Callout kind="warn">
+O perioadă mare este necesară, dar nu suficientă. Fluxul trebuie să reziste și analizelor statistice și atacurilor structurale: proiectarea lui $f_\text{update}$ și $f_\text{out}$ este partea esențială a securității (slide-ul 14). Registrul de mai jos are perioada maximă și este totuși ușor de spart.
+</Callout>
+
+## Registrul de deplasare cu feedback liniar (LFSR)
+
+<Example title="LFSR cu 4 celule, feedback b₀ ⊕ b₁, starea inițială 1001">
+Celulele se notează $b_3 b_2 b_1 b_0$, ca pe slide-ul 16. La fiecare tact:
+
+1. bitul $b_0$ iese și devine următorul bit de cheie fluidă;
+2. se calculează feedback-ul $f = b_0 \oplus b_1$;
+3. toți biții se mută cu o celulă spre dreapta, iar $f$ intră în $b_3$.
+
+<LfsrStepper state="1001" taps={[0, 1]} count={15} title="LFSR cu 4 celule, feedback b₀ ⊕ b₁" />
+
+După 15 tacte registrul este din nou `1001`. Primii 15 biți de cheie fluidă, o perioadă completă:
+
+<Ct block label="Cheia fluidă" group={5}>100110101111000</Ct>
+</Example>
+
+<Callout kind="def" title="LFSR (Linear Feedback Shift Register)">
+Un registru de deplasare cu feedback liniar are:
+
+- **celule de memorie**, fiecare cu un bit, care la fiecare tact transmit bitul celulei următoare;
+- o **funcție de feedback**: XOR-ul unor celule alese, care dă bitul nou din prima celulă;
+- o **ieșire**: bitul din ultima celulă.
+
+Feedback-ul folosește numai XOR, deci este liniar; de aici numele.
+</Callout>
+
+LFSR-urile sunt foarte ieftine în hardware: câteva bistabile și o poartă XOR. Pentru $n$ celule, perioada maximă este $2^n - 1$.
+
+<Callout kind="warn" title="Liniar înseamnă previzibil">
+Fiecare bit de ieșire este XOR-ul unor biți anteriori. În exemplu, $z_{t+4} = z_t \oplus z_{t+1}$. Dacă Eva află câțiva biți consecutivi din flux (de exemplu dintr-un mesaj cunoscut), află starea registrului și calculează tot restul. De aceea un LFSR singur nu este un cifru. A5/1 combină trei LFSR și le tactează **neregulat**, astfel încât nu toate registrele se deplasează la fiecare tact (slide-ul 16). Îl studiezi în [lecția A5/1](/cryptography/stream-ciphers/a5-1/). Formula de recurență și atacul din această notă depășesc slide-urile; le-am verificat în codul cursului.
+</Callout>
+
+## Hardware și software
+
+Un algoritm admite **implementare hardware** dacă sistemul de calcul conține circuitele care realizează toate operațiile lui. Admite **implementare software** dacă procesorul îl execută ca un set de instrucțiuni dintr-un program (slide-ul 15).
+
+| | Hardware | Software |
+| --- | --- | --- |
+| Realizare | circuite dedicate | instrucțiuni executate de procesor |
+| Unitatea naturală | biți și registre | octeți, cuvinte de 32 sau 64 de biți |
+| Avantaje | consum redus, paralelism, eficiență în dispozitive | flexibilitate, portabilitate, viteză pe CPU |
+| Exemple din modul | A5/1, Trivium | RC4, Salsa20 |
+
+Un LFSR care deplasează câte un bit este natural în hardware; în software, a muta biți unul câte unul pe un procesor de 64 de biți irosește aproape toată lățimea registrului. De aceea RC4 și Salsa20 lucrează pe octeți și cuvinte.
+
+## Sincron și auto-sincronizant
+
+Slide-urile nu tratează această distincție; o adăugăm pentru că face parte din programa cursului.
+
+<Example title="Un bit alterat pe drum (cifru sincron)">
+Folosește octetul de pe slide-ul 9: $c$ = `10101101`, cheia `01100111`. Pe canal, bitul 4 al lui $c$ se inversează: Bob primește `10111101`.
+
+<BitGrid
+  title="Un bit greșit în c, un bit greșit în m"
+  rows={[
+    { label: "c primit", value: "10111101", highlight: "3" },
+    { label: "z", value: "01100111", op: "xor" },
+    { label: "m obținut", value: "11011010", result: true, highlight: "3" },
+    { label: "m corect", value: "11001010" },
+  ]}
+  diff={["m obținut", "m corect"]}
+/>
+
+Greșeala rămâne pe aceeași poziție; restul mesajului iese corect.
+</Example>
+
+<Callout kind="def" title="Cifruri fluide sincrone și auto-sincronizante">
+- **Sincron**: cheia fluidă depinde numai de $K$ și $IV$, nu și de mesaj. Toate cifrurile din acest modul sunt sincrone (Trivium este descris chiar așa în slide-uri). Un bit alterat strică un singur bit, dar dacă se **pierde** sau se **adaugă** un bit, Alice și Bob se desincronizează și tot restul iese greșit, până la o resincronizare (de obicei cu un IV nou).
+- **Auto-sincronizant**: fiecare bit de cheie se calculează din cheia $K$ și din ultimii $N$ biți ai **textului criptat**. După o eroare sau un bit pierdut, Bob se resincronizează singur după $N$ biți corecți; prețul este că o eroare strică până la $N$ biți următori. Un exemplu este modul CFB al cifrurilor bloc, din modulul 4.
+</Callout>
+
+<Callout kind="warn">
+Pentru că XOR-ul păstrează pozițiile, cifrul sincron nu protejează integritatea. Eva poate inversa un bit ales din $c$ și astfel inversează exact același bit din $m$, fără să cunoască cheia. Integritatea se asigură separat, cu un MAC (modulul 6).
+</Callout>
+
+## Verifică-te
+
+<Check q="m3-quiz#lfsr-keystream" />
+
+<Check q="m3-quiz#lfsr-period" />
+
+<Check q="m3-quiz#fsm-periodic" />

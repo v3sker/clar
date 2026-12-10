@@ -16,6 +16,76 @@ questions:
     explain: "XOR este propriul invers: $(m \\oplus k) \\oplus k = m$ (Tema 3, slide-urile 7–8). Varianta $c \\oplus m$ dă cheia, nu mesajul: așa o află Eva când cunoaște textul clar."
     tags: [exam]
 
+  - id: ascii-bits
+    type: text
+    format: bits
+    q: Litera Z are codul ASCII 90. Scrie-o pe 8 biți (cel mai semnificativ bit primul).
+    answer: "0101 1010"
+    explain: "90 = 64 + 16 + 8 + 2, deci biții 6, 4, 3 și 1 sunt 1: 0101 1010 (hex 5A). Cine scrie doar 7 cifre, 1011010, uită bitul 0 din față al octetului."
+    tags: [exam]
+
+  - id: vernam-hex
+    type: text
+    format: hex
+    q: "Mesajul Hi are codurile ASCII hexazecimale 48, 69. Cheia fluidă este (5A, C3). Calculează textul criptat Vernam, 2 octeți în hexazecimal."
+    answer: "12 AA"
+    explain: "0100 1000 ⊕ 0101 1010 = 0001 0010 = 12 și 0110 1001 ⊕ 1100 0011 = 1010 1010 = AA. Dacă aduni octeții ca numere (48 + 5A = A2) faci adunare cu transport, nu XOR."
+    tags: [exam]
+
+  - id: reuse-xor
+    type: text
+    format: bits
+    q: "Două mesaje de 8 biți sunt criptate cu aceeași cheie fluidă Z: c₁ = 1101 1110, c₂ = 1101 0100. Calculează m₁ ⊕ m₂ (8 biți)."
+    answer: "0000 1010"
+    explain: "c₁ ⊕ c₂ = (m₁ ⊕ Z) ⊕ (m₂ ⊕ Z) = m₁ ⊕ m₂, pentru că Z ⊕ Z = 0. Rezultatul nu depinde de Z, de aceea refolosirea cheii e periculoasă oricât de lungă ar fi ea."
+    tags: [exam]
+
+  - id: reuse-recover
+    type: text
+    format: bits
+    q: "Aceleași texte criptate, c₁ = 1101 1110 și c₂ = 1101 0100. Eva știe că m₁ = 0100 0100 (litera D). Află m₂ (8 biți)."
+    answer: "0100 1110"
+    explain: "Z = c₁ ⊕ m₁ = 1001 1010, apoi m₂ = c₂ ⊕ Z = 0100 1110 (litera N). Mai scurt: m₂ = (c₁ ⊕ c₂) ⊕ m₁. Răspunsul 1001 1010 este cheia, nu mesajul."
+    tags: [exam]
+
+  - id: otp-pad-conditions
+    type: multiple
+    q: Alice criptează cu Vernam. Care dintre aceste practici o fac să piardă secretul perfect al one-time pad?
+    options:
+      - Fluxul de cheie îl produce un generator pseudoaleator dintr-o cheie de 128 de biți
+      - Cheia, aleatoare și cât mesajul, i-a fost dusă lui Bob de un curier de încredere
+      - Aceeași porțiune de cheie criptează mesajul de luni și pe cel de marți
+      - Cheia de 16 octeți se repetă până acoperă mesajul
+      - Cheia este aleatoare, cât mesajul, secretă și folosită o singură dată
+    answer: [0, 2, 3]
+    explain: "Generatorul dă securitate doar computațională, refolosirea anulează cheia prin XOR, iar o cheie repetată este mai scurtă decât mesajul. Curierul este exact modul (scump) în care one-time pad își distribuie cheile."
+
+  - id: lfsr-keystream
+    type: text
+    format: bits
+    q: "Un LFSR are 4 celule b₃b₂b₁b₀, starea inițială 0011 și feedback-ul b₀ ⊕ b₁. La fiecare tact iese b₀, registrul se deplasează spre dreapta și feedback-ul intră în b₃. Scrie primii 8 biți de cheie fluidă."
+    answer: "1100 0100"
+    explain: "Stările sunt 0011, 0001, 1000, 0100, 0010, 1001, 1100, 0110, iar ieșirea este b₀ al fiecăreia: 1, 1, 0, 0, 0, 1, 0, 0. Cine citește bitul din stânga (b₃) obține alt șir."
+    tags: [exam]
+
+  - id: lfsr-period
+    type: numeric
+    q: "Același tip de registru cu 4 celule, dar cu feedback-ul b₀ ⊕ b₂, pornește din starea 0001. După câte tacte revine prima dată în 0001?"
+    answer: 6
+    explain: "Stările sunt 0001, 1000, 0100, 1010, 0101, 0010, apoi din nou 0001: perioada 6. Valoarea 15 = 2⁴ − 1 este doar maximul posibil; cu acest feedback registrul nu îl atinge."
+    tags: [exam]
+
+  - id: fsm-periodic
+    type: single
+    q: De ce cheia fluidă a oricărui generator determinist devine, până la urmă, periodică?
+    options:
+      - Pentru că XOR-ul cu textul clar repetă tiparele mesajului
+      - Pentru că generatorul are un număr finit de stări și o actualizare deterministă, deci o stare se repetă
+      - Pentru că vectorul de inițializare se refolosește la fiecare tact
+      - Pentru că cheia secretă K este mai scurtă decât mesajul și se repetă ca la Vigenère
+    answer: 1
+    explain: "După cel mult atâtea pași câte stări există, o stare revine, iar de acolo actualizarea și ieșirea se repetă identic. K nu se repetă ca la Vigenère: ea intră o singură dată, în starea inițială S₀."
+
   # --- A5/1 and RC4 (lessons a5-1, rc4) ---
   - id: a51-majority
     type: single
@@ -72,5 +142,65 @@ questions:
 
 
   # --- Trivium and Salsa20 (lessons trivium, salsa20) ---
+  - id: trivium-z
+    type: numeric
+    q: "Într-o stare Trivium, $(s_{66}, s_{93}) = (0, 1)$, $(s_{162}, s_{177}) = (1, 1)$ și $(s_{243}, s_{288}) = (0, 0)$. Cât este bitul de ieșire $z$?"
+    answer: 1
+    explain: "$t_1 = 0 \\oplus 1 = 1$, $t_2 = 1 \\oplus 1 = 0$, $t_3 = 0 \\oplus 0 = 0$, deci $z = 1 \\oplus 0 \\oplus 0 = 1$. Răspunsul 0 vine din XOR-ul tuturor celor șase biți greșit grupați sau din uitarea lui $t_1$."
+    tags: [exam]
+
+  - id: trivium-feedback
+    type: text
+    format: bits
+    q: "Continuă starea de mai sus: $(s_{91}, s_{92}, s_{171}) = (0, 1, 1)$, $(s_{175}, s_{176}, s_{264}) = (1, 1, 0)$, $(s_{286}, s_{287}, s_{69}) = (1, 1, 1)$, iar $t_1 = 1$, $t_2 = 0$, $t_3 = 0$. Scrie noii biți $(s'_1, s'_{94}, s'_{178})$, 3 biți fără spații."
+    answer: "001"
+    explain: "$u_1 = 1 \\oplus 0 \\cdot 1 \\oplus 1 = 0$, $u_2 = 0 \\oplus 1 \\cdot 1 \\oplus 0 = 1$, $u_3 = 0 \\oplus 1 \\cdot 1 \\oplus 1 = 0$; $(s'_1, s'_{94}, s'_{178}) = (u_3, u_1, u_2) = (0, 0, 1)$. Cine scrie $(u_1, u_2, u_3) = 010$ pune fiecare bit în propriul registru, nu în următorul."
+    tags: [exam]
+
+  - id: trivium-iv-position
+    type: numeric
+    q: "La inițializarea Trivium, ce poziție globală $s_j$ primește bitul $IV_{10}$?"
+    answer: 103
+    explain: "IV-ul se încarcă începând cu $s_{94}$, deci $IV_i$ ajunge în $s_{93 + i}$: $93 + 10 = 103$. 94 + 10 = 104 este greșeala de numărare de la 1."
+    tags: [exam]
+
+  - id: trivium-output-order
+    type: single
+    q: "De ce, în Trivium, bitul $z$ se calculează înainte de a adăuga termenii AND și XOR de feedback?"
+    options:
+      - "Așa definește algoritmul ieșirea; după feedback, $u_1 \\oplus u_2 \\oplus u_3$ este alt bit, care coincide cu $z$ doar uneori."
+      - "Ordinea nu contează: $u_1 \\oplus u_2 \\oplus u_3$ este mereu egal cu $z$."
+      - "Pentru că termenii AND fac ieșirea neliniară, iar ieșirea trebuie să fie liniară."
+    answer: 0
+    explain: "$u_1 \\oplus u_2 \\oplus u_3 = z \\oplus s_{91}s_{92} \\oplus s_{171} \\oplus \\ldots$, deci diferă de $z$ ori de câte ori termenii adăugați au XOR 1 (problema 7c). O egalitate într-un exemplu nu dovedește că ordinea se poate schimba."
+
+  - id: salsa-littleendian
+    type: text
+    format: hex
+    q: "Cât este $\\text{littleendian}(16, 32, 48, 64)$? Scrie cuvântul pe 32 de biți cu 8 cifre hexazecimale."
+    answer: "40302010"
+    explain: "$b_0 = 16 = 10_{16}$ este octetul cel mai puțin semnificativ, deci ajunge la dreapta: $40\\,30\\,20\\,10_{16}$. 10203040 este citirea big-endian."
+    tags: [exam]
+
+  - id: salsa-arx-line
+    type: text
+    format: hex
+    q: "În quarterround, $y_0 = \\text{ffffffff}$, $y_3 = 00000002$, $y_1 = 000000\\text{ff}$ (hex). Cât este $z_1 = y_1 \\oplus \\text{rol}(y_0 \\boxplus y_3, 7)$? Scrie 8 cifre hexazecimale."
+    answer: "0000007f"
+    explain: "$y_0 \\boxplus y_3 = 1$ (adunarea modulo $2^{32}$ pierde transportul), rotit cu 7 biți dă $00000080$, iar $000000\\text{ff} \\oplus 00000080 = 0000007\\text{f}$. Cine adună fără modulo obține $1\\,00000001$ și nu mai are un cuvânt de 32 de biți."
+    tags: [exam]
+
+  - id: salsa-blocks
+    type: numeric
+    q: "Criptezi cu Salsa20 un mesaj de 200 de octeți. Câte blocuri Salsa20Expansion calculezi?"
+    answer: 4
+    explain: "Fiecare bloc dă 64 de octeți: $\\lceil 200 / 64 \\rceil = 4$, cu contoarele 0, 1, 2, 3; din ultimul bloc folosești doar 8 octeți. 3 este rezultatul împărțirii întregi fără rotunjire în sus."
+    tags: [exam]
+
+  - id: salsa12-doublerounds
+    type: numeric
+    q: "Câte aplicări ale lui doubleround face Salsa20/12?"
+    answer: 6
+    explain: "Un doubleround are două runde (columnround și rowround), deci 12 runde înseamnă 6 doubleround-uri; Salsa20/20 face 10. Răspunsul 12 confundă rundele cu rundele duble."
 
   # --- test-paper questions (quiz + problems worker) ---
