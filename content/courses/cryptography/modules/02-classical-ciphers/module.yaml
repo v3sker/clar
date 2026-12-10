@@ -1,0 +1,24 @@
+id: classical-ciphers
+number: 2
+title:
+  ro: "Cifruri clasice"
+description:
+  ro: "Transpoziții, substituții și cifruri mixte, de la Caesar la ADFGVX, și cum se sparg."
+goals:
+  - "Criptezi și decriptezi manual cu cifrurile de transpoziție, substituție și mixte din curs."
+  - "Calculezi inversul modular cu algoritmul lui Euclid extins și îl folosești în cifrul afin."
+  - "Explici de ce cifrurile clasice cedează la analiza frecvențelor."
+items:
+  - transposition
+  - cardano-grille
+  - multiple-transposition
+  - monoalphabetic
+  - affine-cipher
+  - fractionation
+  - homophonic-and-book
+  - playfair-and-four-square
+  - vigenere
+  - adfgvx
+  - frequency-analysis
+  - problems
+  - lab-1

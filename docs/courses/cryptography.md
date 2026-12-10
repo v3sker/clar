@@ -1,0 +1,121 @@
+# Course: Criptografie și securitatea informației (`cryptography`)
+
+Owned by the Cryptography Course Lead (`docs/ORG.md`). This is the module plan, the sources list (names only), slide errata and the status per module. The course itself lives in `content/courses/cryptography/`.
+
+- **Professor:** Dr., conf. univ. Titu Capcelea, Departamentul de Informatică, FMI, USM
+- **Moodle:** https://elearning.usm.md/course/view.php?id=1519
+- **Curriculum:** F.03.O.24, semester III (year 2), 6 credits, 30 h lectures + 45 h lab, exam. Programs 0613.4 Informatică and 0613.5 Informatică Aplicată.
+- **Locale:** Romanian first; Russian sources exist for Teme 1–6 and are used to cross-check facts.
+
+## How Moodle maps to modules
+
+Moodle groups the 12 curriculum topics into 6 "Teme", plus a separate block on user authentication. Modules follow the Moodle numbering (`number` in `module.yaml`), so a student who sees "Tema 4" on Moodle finds "Modulul 4" here.
+
+| # | Module slug | Moodle | Curriculum topics |
+|---|---|---|---|
+| 1 | `fundamentals` | Tema 1 | T1 |
+| 2 | `classical-ciphers` | Tema 2 + Laborator 1 | T2 |
+| 3 | `stream-ciphers` | Tema 3 + Laborator 2 | T3 |
+| 4 | `block-ciphers` | Tema 4 + Laborator 3 | T4, T5 (AES, Serpent, Twofish), T6 (modes) |
+| 5 | `public-key` | Tema 5 + Laborator 4 | T7, T8; T9 and T10 as `gap` lessons |
+| 6 | `hash-functions` | Tema 6 + Laborator 5 | T11, T12 |
+| 7 | `user-authentication` | "Protocoale de autentificare" block (no Tema number) | not in the curriculum |
+
+## Sources (by name; never committed)
+
+| Module | Moodle materials |
+|---|---|
+| all | Curriculum la disciplina Criptografie și Securitatea Informației |
+| 1 | Tema 1 - 2026 CrSI; Materialul teoretic - Tema N1 (ro, ru) |
+| 2 | Tema 2 -2026 + Laborator N1; Materialul teoretic - Tema N2 (ro, ru); Cifruri_clasice_Probleme_rezolvari_variante_evaluare; Criptografie_Laborator_1_Cifruri_clasice_2026; Exemplu de interfață pentru Laborator N1 |
+| 3 | Tema 3 - 2026; Materialul teoretic - Tema N3 (ro, ru); Cifruri_fluide_Probleme_rezolvari_variante_evaluare; Criptografie_Laborator_2_Cifruri_fluide_2026 |
+| 4 | Criptografie_Tema_4_prezentare_2026 (block-cipher concept, DES, 3DES/DES-X, modes); Material teoretic - Tema N4 (ro, ru) (AES, finalists); Cifruri_bloc_Probleme_rezolvari_variante_evaluare; Criptografie_Laborator_3_Cifruri_bloc_2026; Tema 4. Sarcini pentru lucrul individual |
+| 5 | Criptografie_Tema5_2026_Prezentare_Revizuita; Materialul teoretic - Tema N5 (ro, ru); Sisteme_cheie_publica_Probleme_rezolvari_variante_evaluare_v2; Criptografie_Laborator_4_Cheie_publica_Merkle_Hellman_RSA_2026; Tema 5. Sarcini pentru lucrul individual; Tema 5. Întrebări pentru autoevaluare |
+| 6 | Criptografie_Tema6_Functii_hash_criptografice; Material teoretic Tema N6 (ro, ru); Material teoretic Tema N6 - Material suplimentar despre MAC-uri ro; Funcții hash criptografice - Probleme practice pentru evaluare; Criptografie_Laborator_5_Functii_hash_criptografice_2026; Tema 6. Sarcini pentru lucru individual; Tema 6. Întrebări pentru autoevaluare |
+| 7 | Protocoale de autentificare a utilizatorilor; Probleme practice la Autentificarea utilizatorilor |
+
+Workers get the PDFs from the Course Lead's scratch folder (or the owner), never from the repo.
+
+## Modules
+
+Lesson slugs are listed in course order. All are `draft: true` stubs until their module PR lands. Each module also gets `quiz` (≥ 2 exam-tagged questions per test-paper problem type, PEDAGOGY §3.5) added by its worker.
+
+### 1. `fundamentals`: Concepte fundamentale ale criptografiei
+
+Lessons: `why-cryptography`, `security-services`, `history`, `cryptosystem`, `symmetric-and-asymmetric`, `attacks-and-kerckhoffs`, `confusion-and-diffusion`, `primitives-map`, `problems` (from the exercises at the end of the Tema 1 slides; there is no separate problem set).
+
+Visuals and instruments: `Scene` with Alice/Bob/Eva for passive vs. active adversaries and the four security services; a key-space and brute-force-time calculator (`lib/keyspace.ts`); a diagram of the symmetric and asymmetric models; an avalanche toggle (flip one input bit, watch the output) previewing confusion and diffusion.
+
+### 2. `classical-ciphers`: Cifruri clasice
+
+Lessons: `transposition`, `cardano-grille`, `multiple-transposition`, `monoalphabetic`, `affine-cipher`, `fractionation`, `homophonic-and-book`, `playfair-and-four-square`, `vigenere`, `adfgvx`, `frequency-analysis`, `problems` (15 problem types), `lab-1` (3 variants: transposition, affine, Vigenère/Playfair, ADFGX/ADFGVX).
+
+Visuals and instruments: a letter grid (transposition tables, Polybius, Playfair and four-square keys, tabula recta) with cell highlighting; a rotating Cardano grille; a Caesar/affine wheel; extended Euclid as a `Stepper` table; a Playfair bigram stepper; an ADFGVX two-stage stepper; a letter-frequency histogram with a crack-the-shift demo. Logic and tests in `lib/classical/*.ts` against every worked example and problem.
+
+Possible gap: Kasiski/index of coincidence. The slides only ask why a repeated key can be broken; decide in the module PR whether a short `gap` section is needed.
+
+### 3. `stream-ciphers`: Cifruri fluide
+
+Lessons: `bits-and-xor`, `one-time-pad`, `keystream-generators`, `a5-1`, `rc4`, `trivium`, `salsa20`, `problems` (8 problem types), `lab-2`.
+
+Visuals and instruments: a bit/byte grid with XOR rows (plaintext ⊕ keystream = ciphertext; key reuse shown as C1 ⊕ C2); an LFSR stepper; an A5/1 three-register stepper with majority clocking; RC4 KSA/PRGA on a small S array; a Trivium register view; a Salsa20 4×4 state with quarterround as ARX steps. Test against the slides' worked examples and the official test vectors (RC4, Salsa20, Trivium).
+
+### 4. `block-ciphers`: Cifruri bloc
+
+Lessons: `block-cipher-concept`, `sp-and-feistel`, `des-overview`, `des-round-function`, `des-key-schedule`, `triple-des-and-desx`, `aes-overview`, `aes-round`, `aes-key-expansion`, `serpent-and-twofish`, `ecb-and-cbc`, `cfb-ofb-ctr`, `problems` (8 problem types), `lab-3` (DES + 3DES-EDE3 + two modes per variant), `individual-4`.
+
+Visuals and instruments: a Feistel network diagram you can run forward and backward; a DES round stepper (E, S-box lookup, P) and a key-schedule view (PC-1, shifts, PC-2); an AES 4×4 state with SubBytes/ShiftRows/MixColumns/AddRoundKey; a mode-of-operation diagram set; an ECB vs. CBC image demo (original SVG/bitmap, not the classic penguin). DES and AES tested against FIPS test vectors and the professor's examples.
+
+Largest module (three curriculum topics). If the worker finds it over ~4 h of study, split the AES lessons into their own PR, not a new module.
+
+### 5. `public-key`: Criptografie cu cheie publică
+
+Lessons: `key-distribution`, `trapdoor-functions`, `knapsack`, `merkle-hellman`, `rsa`, `modular-exponentiation`, `rsa-oaep`, `miller-rabin` (gap), `elgamal` (gap), `elliptic-curves` (gap), `elliptic-curve-cryptosystems` (gap), `problems` (10 problem types), `lab-4` (Merkle–Hellman, RSA, RSA-OAEP), `individual-5`.
+
+Visuals and instruments: an n(n−1)/2 key-count graph; a knapsack greedy stepper; a Merkle–Hellman key-generation and decryption stepper; square-and-multiply as a bit table; an extended-Euclid stepper (shared with module 2); an OAEP data-flow diagram; an elliptic curve over a small field as a dot grid with point addition. Everything in `lib/pk/*.ts` with BigInt and tests.
+
+Gap lessons: the curriculum's T9 (Elgamal) and T10 (elliptic curves, Menezes–Vanstone) and Miller–Rabin (T8) have no Moodle slides. The Tema 5 individual tasks and self-assessment questions do ask about them, so the gap lessons take their exercises from there and their theory from standard references, marked `gap: true`. Rabin appears only in the self-assessment questions; it is left out unless the owner asks for it.
+
+### 6. `hash-functions`: Funcții hash și MAC
+
+Lessons: `integrity-and-hashing`, `hash-security-properties`, `merkle-damgard`, `block-cipher-hashing`, `md4-and-md5`, `sha-1`, `sha-2`, `sponge-and-sha-3` (gap), `mac`, `problems` (12 problem types), `lab-5`, `individual-6`.
+
+Visuals and instruments: an avalanche demo (change one character, see the digest bits flip); a padding calculator for MD5/SHA-256 (bytes, the 1 bit, zeros, length field) on a byte grid; a Merkle–Damgård chain diagram; an MD5/SHA-256 step view on one block; a birthday-paradox calculator; an HMAC data-flow diagram. Tested against the RFC/FIPS vectors in the slides.
+
+Gap: the sponge construction and SHA-3 (curriculum T11/T12, Tema 6 self-assessment questions 15–16) are not in the slides. MD6 is named in the curriculum only and is left out.
+
+### 7. `user-authentication`: Autentificarea utilizatorilor
+
+Lessons: `authentication-basics`, `passwords-and-salt`, `one-time-passwords`, `challenge-response-symmetric`, `challenge-response-public-key`, `zero-knowledge`, `problems` (11 problem types).
+
+Visuals and instruments: protocol sequence diagrams (A ↔ B messages, with an attacker interleaving, e.g. Lowe's attack on Needham–Schroeder); a password-entropy calculator; a Lamport hash-chain stepper; the Ali Baba cave as a `Scene`; a Fiat–Shamir round with small numbers.
+
+No Moodle Tema number; it is module 7 so the Moodle numbering of 1–6 stays intact. There is no lab.
+
+## Shared components requested
+
+Filed as `design` issues; course-specific instruments stay in `content/courses/cryptography/components/` with logic in `lib/`.
+
+- **Bit/byte grid:** bits or hex bytes in rows, highlighting, XOR between rows, grouping (4/8/32/64). Modules 3, 4, 6.
+- **Letter grid:** square or rectangular grid of letters with headers, highlighting of cells, rows and columns. Modules 2, 4 (AES state could reuse it).
+- **Block/data-flow diagram:** boxes, arrows, ⊕ nodes, labelled wires, with an optional step-by-step highlight. Feistel, modes, Merkle–Damgård, HMAC, OAEP. Modules 1, 4, 5, 6.
+- **Protocol sequence diagram:** two or three parties, ordered messages, an optional attacker lane. Module 7, and the hybrid-encryption flow in module 5.
+
+## Slide errata
+
+None recorded yet. Workers add rows here, with the correct value computed and tested in `lib/` and shown in a `slide-erratum` callout.
+
+| Module | Source, location | What the slide says | Correct | Test |
+|---|---|---|---|---|
+
+## Status
+
+| # | Module | Status | Issue | PR |
+|---|---|---|---|---|
+| 1 | fundamentals | skeleton | | |
+| 2 | classical-ciphers | skeleton | | |
+| 3 | stream-ciphers | skeleton | | |
+| 4 | block-ciphers | skeleton | | |
+| 5 | public-key | skeleton | | |
+| 6 | hash-functions | skeleton | | |
+| 7 | user-authentication | skeleton | | |

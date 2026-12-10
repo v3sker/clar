@@ -1,0 +1,23 @@
+id: hash-functions
+number: 6
+title:
+  ro: "Funcții hash și MAC"
+description:
+  ro: "Amprenta unui mesaj: proprietăți, construcția Merkle–Damgård, MD5, SHA și coduri MAC."
+goals:
+  - "Explici rezistența la preimagine, la a doua preimagine și la coliziuni și costul atacurilor generice."
+  - "Calculezi completarea (padding) pentru MD5 și SHA-256."
+  - "Alegi între hash, MAC și semnătură digitală pentru un scenariu dat."
+items:
+  - integrity-and-hashing
+  - hash-security-properties
+  - merkle-damgard
+  - block-cipher-hashing
+  - md4-and-md5
+  - sha-1
+  - sha-2
+  - sponge-and-sha-3
+  - mac
+  - problems
+  - lab-5
+  - individual-6

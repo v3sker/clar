@@ -1,0 +1,20 @@
+id: stream-ciphers
+number: 3
+title:
+  ro: "Cifruri fluide"
+description:
+  ro: "XOR, one-time pad și generatoarele reale de cheie fluidă: A5/1, RC4, Trivium și Salsa20."
+goals:
+  - "Criptezi un mesaj la nivel de biți cu XOR și explici de ce cheia fluidă nu se reutilizează."
+  - "Urmărești pas cu pas generarea cheii fluide în A5/1, RC4, Trivium și Salsa20."
+  - "Compari cifrurile fluide orientate pe hardware și pe software."
+items:
+  - bits-and-xor
+  - one-time-pad
+  - keystream-generators
+  - a5-1
+  - rc4
+  - trivium
+  - salsa20
+  - problems
+  - lab-2
