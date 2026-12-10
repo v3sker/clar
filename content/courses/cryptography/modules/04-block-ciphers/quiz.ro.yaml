@@ -9,6 +9,96 @@ draft: true
 questions:
   # --- concept, SP and Feistel, Serpent and Twofish (lessons block-cipher-concept, sp-and-feistel, serpent-and-twofish) ---
 
+  - id: block-pad-bytes
+    type: numeric
+    q: "Un mesaj de 21 de octeți se criptează cu AES-128 (bloc de 16 octeți). Completezi cu zerouri doar ultimul bloc incomplet. Câți octeți de completare adaugi?"
+    answer: 11
+    explain: "Sunt ⌈21/16⌉ = 2 blocuri, deci 2 · 16 − 21 = 11 octeți. Răspunsul 5 este numărul de octeți de mesaj din ultimul bloc, nu al celor adăugați; 3 ar fi completarea pentru blocurile de 8 octeți ale DES."
+    tags: [exam]
+
+  - id: block-pad-one-zeros
+    type: text
+    format: bits
+    q: "Blocurile au 8 biți. Completează mesajul 110 cu regula „un bit 1, apoi zerouri”. Scrie blocul rezultat (8 biți)."
+    answer: "1101 0000"
+    explain: "Adaugi un 1 după mesaj, apoi patru zerouri până la 8 biți: 110 · 1 · 0000. Blocul 1100 0000 este completarea cu zerouri, ambiguă: îl dau și 11, și 110."
+    tags: [exam]
+
+  - id: block-avalanche-hamming
+    type: numeric
+    q: "Două mesaje de 8 biți care diferă printr-un singur bit dau, cu aceeași cheie, criptotextele 5D și E8 (hexazecimal). Care este distanța Hamming dintre criptotexte?"
+    answer: 5
+    explain: "5D ⊕ E8 = 0101 1101 ⊕ 1110 1000 = 1011 0101, care are 5 biți egali cu 1. Cine scade valorile (E8 − 5D = 8B) nu face XOR."
+    tags: [exam]
+
+  - id: block-ideal-avalanche
+    type: numeric
+    q: "Un cifru are blocuri de 128 de biți. În medie, câți biți ai criptotextului ar trebui să se schimbe când schimbi un singur bit al textului clar?"
+    answer: 64
+    explain: "Avalanșa ideală schimbă în medie aproximativ jumătate din biți: 128 / 2 = 64 (slide-ul 14). 128 ar însemna că ieșirea se complementează mereu, ceea ce e la fel de previzibil ca nicio schimbare."
+
+  - id: sp-round-ciphertext
+    type: text
+    format: bits
+    q: "Runda SP este C = π(S(P ⊕ K)), cu S pe grupuri de 3 biți dată de (6, 5, 0, 3, 7, 2, 1, 4) pentru intrările 0, …, 7 și π(b₁…b₆) = (b₁, b₄, b₂, b₅, b₃, b₆). Pentru P = 110100 și K = 011010, calculează C (6 biți)."
+    answer: "001001"
+    explain: "P ⊕ K = 101 110, adică 5 și 6; S(5) = 2 = 010 și S(6) = 1 = 001, deci 010 001. Permutarea ia biții b₁, b₄, b₂, b₅, b₃, b₆: 001001. Rezultatul 010001 a sărit peste permutare."
+    tags: [exam]
+
+  - id: sp-sbox-bijective
+    type: single
+    q: "Într-o rundă SP, S-boxa dă aceeași ieșire pentru două intrări diferite. Ce se întâmplă?"
+    options:
+      - "Runda rămâne inversabilă, pentru că XOR-ul cu cheia este bijectiv."
+      - "Permutarea care urmează desparte cele două ieșiri egale."
+      - "Două mesaje diferite dau același criptotext, iar Bob nu mai poate decripta univoc."
+      - "Nimic, ca în rețeaua Feistel, unde f nu trebuie să fie inversabilă."
+    answer: 2
+    explain: "Decriptarea SP aplică S⁻¹, care nu există dacă S nu e bijectivă (problema 3c). Ultima variantă amestecă rețeaua SP cu Feistel: la Feistel S-boxele din f pot fi neinversabile, la SP nu."
+
+  - id: feistel-ciphertext
+    type: text
+    format: hex
+    q: "Rețea Feistel cu două runde pe jumătăți de 4 biți: L₀ = 5, R₀ = C, K₁ = 7, K₂ = 3, f(R, K) = R AND K, Lᵢ = Rᵢ₋₁, Rᵢ = Lᵢ₋₁ ⊕ f(Rᵢ₋₁, Kᵢ). Calculează C = R₂ ∥ L₂ (2 cifre hexazecimale)."
+    answer: "D1"
+    explain: "f(C, 7) = 4, deci L₁ = C și R₁ = 5 ⊕ 4 = 1. Apoi f(1, 3) = 1, deci L₂ = 1 și R₂ = C ⊕ 1 = D: C = D1. Răspunsul 1D uită interschimbarea finală (L₂ ∥ R₂)."
+    tags: [exam]
+
+  - id: feistel-why-invertible
+    type: single
+    q: "De ce poți decripta o rețea Feistel chiar dacă funcția de rundă f nu este inversabilă?"
+    options:
+      - "Pentru că decriptarea calculează f⁻¹ cu subcheile în ordine inversă."
+      - "Pentru că la inversarea rundei intrarea lui f este deja cunoscută (Rᵢ₋₁ = Lᵢ), deci f doar se recalculează."
+      - "Pentru că f se aplică de două ori și se anulează singură."
+      - "Pentru că rețeaua Feistel cere totuși ca S-boxele din f să fie bijective."
+    answer: 1
+    explain: "Lᵢ₋₁ = Rᵢ ⊕ f(Lᵢ, Kᵢ): f se evaluează pe o valoare cunoscută, nu se inversează (slide-ul 28). Prima variantă descrie decriptarea SP, care chiar cere inverse."
+
+  - id: serpent-sbox-rounds
+    type: numeric
+    q: "Serpent are 32 de runde și 8 S-boxe diferite, folosite pe rând. În câte runde este folosită fiecare S-box?"
+    answer: 4
+    explain: "Runda i folosește S-boxa S(i mod 8), deci fiecare apare de 32 / 8 = 4 ori. 32 este numărul de copii ale S-boxei dintr-o singură rundă (128 / 4), nu numărul de runde."
+
+  - id: finalists-structure
+    type: single
+    q: "Ce construcție folosesc finaliștii AES Serpent și Twofish?"
+    options:
+      - "Serpent: rețea Feistel; Twofish: rețea SP."
+      - "Amândoi: rețele SP, ca AES."
+      - "Serpent: rețea SP; Twofish: rețea Feistel."
+      - "Amândoi: rețele Feistel, ca DES."
+    answer: 2
+    explain: "Serpent repetă XOR cu subcheia, S-boxe în paralel și o transformare liniară, adică o rețea SP. Twofish are 16 runde Feistel cu funcția F din S-boxe dependente de cheie, MDS și PHT."
+
+  - id: twofish-pht
+    type: numeric
+    q: "Transformarea pseudo-Hadamard din Twofish este a′ = a + b, b′ = a + 2b (mod 2³²). Pentru a = 5 și b = 2³² − 2, calculează b′ (în zecimal)."
+    answer: 1
+    explain: "5 + 2(2³² − 2) = 2 · 2³² + 1, iar modulo 2³² rămâne 1. Cine uită reducerea modulo 2³² obține un număr de 34 de biți, care nu încape într-un cuvânt."
+
+
   # --- DES (lessons des-overview, des-round-function, des-key-schedule) ---
   - id: des-rounds
     type: single
