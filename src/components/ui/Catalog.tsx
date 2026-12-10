@@ -9,16 +9,23 @@ import { ProgressBar } from "./progress";
 const MOODLE_HOSTS: Record<string, string> = { "elearning.usm.md": "USM" };
 
 /** Context badges for a catalog card, all read from course.yaml: university, Moodle, study year. */
-export function courseBadges(meta: CourseEntry["meta"], locale: string): string[] {
+type Badge = { label: string; tone: string };
+const TONE = {
+  school: "bg-success-soft text-success",
+  moodle: "bg-accent-soft text-accent",
+  neutral: "bg-bg-sunken text-fg-muted",
+};
+
+export function courseBadges(meta: CourseEntry["meta"], locale: string): Badge[] {
   const s = strings(locale);
-  const badges: string[] = [];
+  const badges: Badge[] = [];
   if (meta.moodle) {
     const school = MOODLE_HOSTS[new URL(meta.moodle.url).hostname];
-    if (school) badges.push(school);
-    badges.push("Moodle");
+    if (school) badges.push({ label: school, tone: TONE.school });
+    badges.push({ label: "Moodle", tone: TONE.moodle });
   }
   // The sample course's year is a placeholder, not a fact.
-  if (meta.year && !meta.sample) badges.push(s.studyYear(meta.year));
+  if (meta.year && !meta.sample) badges.push({ label: s.studyYear(meta.year), tone: TONE.neutral });
   return badges;
 }
 
@@ -58,8 +65,8 @@ export function Catalog({ locale }: { locale: string }) {
                     <ul aria-label={s.courseContext} className="mb-3 flex flex-wrap gap-1.5">
                       {c.meta.sample && <li className="text-caption rounded-full bg-note-soft px-2.5 py-0.5 font-medium text-note">{s.sampleBadge}</li>}
                       {badges.map((b) => (
-                        <li key={b} className="text-caption rounded-full bg-bg-sunken px-2.5 py-0.5 font-medium text-fg-muted">
-                          {b}
+                        <li key={b.label} className={`text-caption rounded-full px-2.5 py-0.5 font-medium ${b.tone}`}>
+                          {b.label}
                         </li>
                       ))}
                     </ul>
