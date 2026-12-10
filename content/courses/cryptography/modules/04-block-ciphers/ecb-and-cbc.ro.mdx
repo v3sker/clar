@@ -1,10 +1,144 @@
 ---
 title: "Moduri de operare: ECB și CBC"
-description: "De ce blocurile identice trădează mesajul și cum ajută înlănțuirea."
+description: "De ce blocurile identice trădează mesajul în ECB și cum le ascunde înlănțuirea din CBC."
 overview:
-  - "De ce blocurile identice trădează mesajul și cum ajută înlănțuirea."
-draft: true
-sources: ["Criptografie_Tema_4_prezentare_2026", "Material teoretic - Tema N4 (ro, ru)", "Cifruri_bloc_Probleme_rezolvari_variante_evaluare", "Criptografie_Laborator_3_Cifruri_bloc_2026", "Tema 4. Sarcini pentru lucrul individual"]
+  - "De ce un cifru bloc are nevoie de un mod de operare pentru mesaje mai lungi de un bloc."
+  - "ECB: fiecare bloc separat, și ce vede atacatorul când blocurile se repetă."
+  - "CBC: înlănțuirea cu blocul anterior și rolul vectorului de inițializare."
+  - "De ce decriptarea CBC inversează criptarea, în trei rânduri."
+  - "Ce se strică la decriptare când un bit al criptotextului se inversează."
+duration: 25
+draft: false
+sources:
+  - "Criptografie_Tema_4_prezentare_2026, slides 99–111 (moduri de operare, determinism, IV, ECB, CBC, Fig. 2.3.42, demonstrația de pe slide-ul 111)"
+  - "Criptografie_Laborator_3_Cifruri_bloc_2026 (variantele I și III, padding pentru ECB și CBC)"
+  - "NIST SP 800-38A, Appendix F.1–F.2 (vectorii de test AES-128 pentru ECB și CBC)"
 ---
 
-În pregătire.
+## Introducere
+
+Desenezi un lacăt de 64 × 48 de pixeli, un octet pe pixel, și îl criptezi cu DES. Cheia e bună, cifrul e DES întreg, cu toate cele 16 runde. Al doilea desen de mai jos este rezultatul criptării bloc cu bloc, în modul ECB:
+
+<EcbCbcPicture />
+
+Lacătul se vede în continuare. DES nu a greșit nimic: a criptat fiecare bloc de 8 pixeli corect. Problema e felul în care ai legat blocurile între ele. Un bloc de fond alb dă mereu același criptobloc, deci fondul rămâne fond, iar conturul rămâne contur. În al treilea desen, același DES și aceeași cheie, dar cu blocurile înlănțuite (CBC): nu mai rămâne nimic din desen.
+
+## De ce ai nevoie de un mod de operare
+
+Un cifru bloc transformă un singur bloc de text clar într-un singur bloc de criptotext. Mesajele reale au însă lungimi variabile și sunt mai mari decât un bloc (slide-ul 99). Un **mod de operare** este algoritmul care folosește cifrul bloc în mod repetat ca să prelucreze mesaje mai lungi și stabilește cum se combină blocurile și parametrii suplimentari între ele.
+
+Cifrul bloc este **determinist**: cu aceeași cheie, același bloc clar dă mereu același criptobloc. Asta poate dezvălui structura sau repetițiile mesajului, chiar fără să afli cheia (slide-ul 100). Modurile de operare maschează aceste regularități combinând blocurile cu criptoblocuri anterioare, cu stări, cu vectori de inițializare sau cu contoare.
+
+<Callout kind="def" title="Vectorul de inițializare (slide-ul 101)">
+Multe moduri pornesc de la o valoare de inițializare **IV** (initialization vector). IV-ul nu este, în general, secret. Cerințele de unicitate sau de aleatorism depind de mod și fac parte din specificația lui. Reutilizarea aceluiași IV cu aceeași cheie poate compromite confidențialitatea.
+</Callout>
+
+Înainte de mod, mesajul se împarte în blocuri, iar ultimul bloc se completează (padding) până la lungimea blocului, cu o regulă pe care decriptarea o poate anula. Ai văzut regulile de completare în [lecția despre cifrul bloc](/cryptography/block-ciphers/block-cipher-concept/).
+
+<Callout kind="note" title="Un cifru de jucărie pentru exemple">
+Ca să poți urmări fiecare mod cu creionul, exemplele din această lecție și din cea următoare folosesc un cifru de jucărie pe blocuri de 8 biți, construit de noi (nu apare pe slide-uri): $E_K(x) = (x \oplus K) \lll 3$, adică XOR cu cheia, apoi rotire cu 3 poziții la stânga. Decriptarea rotește la dreapta și face XOR cu cheia. Cheia este $K$ = `5A`. Cifrul e liniar și are doar 256 de chei: nu are nicio securitate, arată doar mecanica modurilor. Același cod rulează și cu DES sau AES.
+</Callout>
+
+## ECB: fiecare bloc pe cont propriu
+
+<Example title="Un mesaj cu un bloc repetat">
+Mesajul are trei blocuri de câte un octet: `A7`, `3C`, `A7`. Primul și al treilea sunt egali.
+
+<ModeSteps mode="ecb" message="A73CA7" />
+
+Criptotextul este `EF 33 EF`. Primul și ultimul criptobloc sunt egali, la fel ca blocurile clare. Un atacator nu află ce conțin, dar află că sunt identice.
+</Example>
+
+<Figure caption="Modul ECB: fiecare bloc clar trece separat prin cifru (după slide-ul 105)." description="Trei coloane. În fiecare, blocul clar x1, x2, respectiv x3 intră de sus într-o casetă E_K, iar dedesubt iese blocul de criptotext c1, c2, respectiv c3. Între coloane nu există nicio legătură.">
+  <ModeDiagram mode="ecb" />
+</Figure>
+
+<Callout kind="def" title="Modul ECB (Electronic Codebook, slide-urile 102–104)">
+Cu cheia $K$ și blocurile clare $x_1, x_2, \dots, x_\ell$:
+
+$$
+c_i = E_K(x_i), \qquad x_i = D_K(c_i),
+$$
+
+pentru $i = 1, \dots, \ell$, iar criptotextul este $C = c_1 \| c_2 \| \cdots \| c_\ell$. Blocurile se pot cripta și decripta în paralel.
+</Callout>
+
+<Callout kind="warn">
+În ECB, două blocuri clare identice dau criptoblocuri identice, deci repetițiile rămân vizibile (slide-ul 104). Mai mult, blocurile sunt independente: dacă atacatorul schimbă ordinea criptoblocurilor, se schimbă ordinea blocurilor clare; poate înlocui un bloc cu altul fără să cunoască cheia (slide-ul 106). De aceea ECB nu este recomandat pentru mesaje mai lungi de un bloc.
+</Callout>
+
+## CBC: fiecare bloc depinde de cel dinainte
+
+<Example title="Același mesaj, cu înlănțuire">
+Iei același mesaj, `A7 3C A7`, aceeași cheie, și un IV = `C4`. Înainte de cifru, fiecare bloc clar se combină prin XOR cu criptoblocul precedent; primul, cu IV-ul.
+
+<ModeSteps mode="cbc" message="A73CA7" />
+
+Criptotextul este `C9 7D 04`. Al treilea bloc clar este tot `A7`, dar în cifru intră `A7` ⊕ `7D` = `DA`, nu `A7` ⊕ `C4` = `63` ca la primul bloc. Repetiția a dispărut.
+</Example>
+
+<Figure caption="Modul CBC, criptarea: fiecare criptobloc intră prin XOR în blocul următor (după Fig. 2.3.42, slide-ul 110)." description="Trei coloane. În fiecare, blocul clar xi coboară într-un cerc XOR, apoi într-o casetă E_K, apoi iese ci. În stânga, caseta IV = c0 trimite o săgeată în XOR-ul primei coloane. De la fiecare ci pleacă o săgeată spre dreapta și în sus, în XOR-ul coloanei următoare.">
+  <ModeDiagram mode="cbc" />
+</Figure>
+
+<Callout kind="def" title="Modul CBC (Cipher Block Chaining, slide-urile 107–109)">
+Se fixează $c_0 = IV$. Pentru $i = 1, \dots, \ell$:
+
+$$
+c_i = E_K(x_i \oplus c_{i-1}) \quad\text{(criptare)},
+$$
+
+$$
+x_i = D_K(c_i) \oplus c_{i-1} \quad\text{(decriptare)}.
+$$
+
+Fiecare criptobloc depinde, prin lanțul de feedback, de toate blocurile clare de dinaintea lui.
+</Callout>
+
+<Figure caption="Modul CBC, decriptarea: fiecare criptobloc trece prin D_K, iar criptoblocul anterior anulează XOR-ul (după Fig. 2.3.42, slide-ul 110)." description="Trei coloane. În fiecare, blocul de criptotext ci coboară într-o casetă D_K, apoi într-un cerc XOR, din care iese blocul clar xi. În stânga, IV = c0 intră în XOR-ul primei coloane. De la fiecare ci, sus, pleacă o săgeată spre XOR-ul coloanei următoare.">
+  <ModeDiagram mode="cbc-dec" />
+</Figure>
+
+Decriptarea pe exemplul de mai sus refolosește aceleași valori în sens invers:
+
+<ModeSteps mode="cbc" message="C97D04" decrypt />
+
+<Solution title="Demonstrație: decriptarea CBC inversează criptarea (slide-ul 111)">
+Din criptare, $c_i = E_K(x_i \oplus c_{i-1})$. Aplici $D_K$ ambilor membri: $D_K(c_i) = x_i \oplus c_{i-1}$. Faci încă un XOR cu $c_{i-1}$, iar $c_{i-1} \oplus c_{i-1} = 0$:
+
+$$
+D_K(c_i) \oplus c_{i-1} = x_i.
+$$
+
+Pentru $i = 1$ ai nevoie de $c_0 = IV$, deci decriptarea folosește același IV ca și criptarea.
+</Solution>
+
+<Example title="La dimensiune reală: AES-128 în CBC">
+Același calcul, pe blocuri de 128 de biți, este primul bloc din vectorul de test oficial NIST SP 800-38A (F.2.1). Cheia AES este `2b7e151628aed2a6abf7158809cf4f3c`.
+
+<BitGrid format="hex" rows={[{ label: "x₁", value: "6bc1bee22e409f96e93d7e117393172a" }, { label: "IV", value: "000102030405060708090a0b0c0d0e0f", op: "xor", tone: "note" }, { label: "x₁ ⊕ IV", value: "6bc0bce12a459991e134741a7f9e1925", result: true }, { label: "c₁ = E_K", value: "7649abac8119b246cee98e9b12e9197d", tone: "accent", highlight: "0-15" }]} />
+
+Biblioteca cursului reproduce toți cei patru criptoblocuri din vector, la criptare și la decriptare. La fel și pentru ECB (F.1.1).
+</Example>
+
+<Callout kind="warn">
+CBC schimbă și costul. Criptarea este secvențială: nu poți calcula $c_i$ înainte de $c_{i-1}$. Decriptarea, în schimb, se poate face în paralel, pentru că $x_i$ are nevoie doar de $c_i$ și $c_{i-1}$, pe care le ai deja. Iar CBC ascunde repetițiile numai dacă IV-ul se schimbă: cu aceeași cheie și același IV, două mesaje care încep cu același bloc au și același $c_1$.
+</Callout>
+
+## Ce strică un bit greșit
+
+Un bit al lui $c_1$ se inversează pe canal. În ECB, la decriptare se strică doar $x_1$, dar complet: $D_K$ răspândește bitul greșit în tot blocul. În CBC eroarea ajunge și în blocul următor: $x_2 = D_K(c_2) \oplus c_1$ folosește $c_1$ greșit doar în XOR, deci în $x_2$ se inversează exact același bit. De la $x_3$ încolo, totul e corect. Numărătoarea de mai jos e făcută pe cele patru blocuri AES din NIST SP 800-38A:
+
+<ErrorTable modes={["ecb", "cbc"]} />
+
+## Verifică-te
+
+<Check q="m4-quiz#ecb-identical" />
+
+<Check q="m4-quiz#cbc-toy-c1" />
+
+<Check q="m4-quiz#cbc-error" />
+
+## Sarcină
+
+În [Laboratorul 3](/cryptography/block-ciphers/lab-3/), varianta I compară ECB cu CBC, iar varianta III compară CBC cu CTR. Pentru ECB și CBC alegi și documentezi o regulă de padding. Experimentul cu imaginea de mai sus îl poți repeta pe orice desen cu suprafețe uniforme.

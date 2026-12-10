@@ -179,6 +179,108 @@ questions:
 
   # --- 3DES, DES-X and modes (lessons triple-des-and-desx, ecb-and-cbc, cfb-ofb-ctr) ---
 
+  - id: tdes-decrypt-order
+    type: order
+    q: "3DES de tip EDE3 criptează cu $C = E_{K_3}(D_{K_2}(E_{K_1}(M)))$. Ordonează transformările pe care le aplici lui $C$ ca să obții $M$."
+    options:
+      - "$D_{K_3}$"
+      - "$E_{K_2}$"
+      - "$D_{K_1}$"
+    answer: [0, 1, 2]
+    explain: "Desfaci întâi ultima etapă aplicată, cu transformarea inversă: $D_{K_3}$, apoi $E_{K_2}$ anulează $D_{K_2}$, la urmă $D_{K_1}$. Cine pornește de la $K_1$ aplică inversele în ordinea criptării și nu mai obține $M$."
+    tags: [exam]
+
+  - id: tdes-equal-keys
+    type: single
+    q: "În 3DES de tip EDE, $C = E_{K_3}(D_{K_2}(E_{K_1}(M)))$, iar $K_1 = K_2$. La ce se reduce criptarea?"
+    options:
+      - "$C = E_{K_1}(M)$"
+      - "$C = M$: cele trei etape se anulează"
+      - "$C = E_{K_3}(M)$"
+      - "$C = E_{K_3}(E_{K_1}(M))$"
+    answer: 2
+    explain: "$D_{K_1}(E_{K_1}(M)) = M$, deci rămâne doar ultima etapă, $E_{K_3}(M)$: un singur DES. Răspunsul $E_{K_1}(M)$ ar fi corect numai dacă și $K_3 = K_1$."
+    tags: [exam]
+
+  - id: tdes-ede2-bits
+    type: numeric
+    q: "Câți biți efectivi are cheia 3DES în varianta cu două chei independente ($K_3 = K_1$)?"
+    answer: 112
+    explain: "Două chei DES independente, câte 56 de biți efectivi: 2 · 56 = 112. Cine numără și biții de paritate obține 2 · 64 = 128, iar 168 este varianta cu trei chei."
+
+  - id: desx-key-bits
+    type: numeric
+    q: "DES-X folosește cheia DES $K$ și două chei de albire $K_1, K_2$ de câte 64 de biți. Câți biți are în total materialul de cheie?"
+    answer: 184
+    explain: "56 de biți efectivi ai cheii DES plus 2 · 64 de biți de albire: 56 + 128 = 184. Cine ia cheia DES cu tot cu paritatea obține 192; rezistența reală e mult sub 184 de biți."
+
+  - id: ecb-identical
+    type: single
+    q: "Un mesaj are blocurile $x_1 = x_3$ și $x_2 \\ne x_1$. Ce vede un atacator în criptotextul ECB, cu aceeași cheie?"
+    options:
+      - "$c_1 = c_3$, deci știe că primul și al treilea bloc clar sunt egale"
+      - "Nimic: un cifru bloc bun ascunde orice repetiție"
+      - "$c_1 = c_2$, pentru că blocurile se înlănțuie"
+      - "$c_1 \\ne c_3$, pentru că pozițiile diferă"
+    answer: 0
+    explain: "În ECB, $c_i = E_K(x_i)$ nu depinde de poziție sau de vecini, deci blocuri clare egale dau criptoblocuri egale. Un cifru bloc bun ascunde conținutul blocului, nu și faptul că două blocuri sunt egale."
+    tags: [exam]
+
+  - id: cbc-toy-c1
+    type: text
+    format: hex
+    q: "Cifrul de jucărie pe 8 biți este $E_K(x) = (x \\oplus K) \\lll 3$, cu $K = \\mathrm{5A}$. În CBC, cu $IV = \\mathrm{C4}$ și $x_1 = \\mathrm{3C}$, calculează $c_1$. Scrie 2 cifre hexazecimale."
+    answer: "15"
+    explain: "Întâi XOR cu IV: 3C ⊕ C4 = F8. Apoi cifrul: F8 ⊕ 5A = A2 = 1010 0010, rotit cu 3 la stânga dă 0001 0101 = 15. Cine sare peste XOR-ul cu IV face ECB: (3C ⊕ 5A) ⋘ 3 = 33."
+    tags: [exam]
+
+  - id: cbc-error
+    type: multiple
+    q: "În CBC, un singur bit al lui $c_2$ se inversează pe canal. Care blocuri clare ies greșit la decriptare?"
+    options:
+      - "$x_1$"
+      - "$x_2$, complet amestecat"
+      - "$x_3$, exact în bitul inversat"
+      - "$x_4$ și toate cele de după"
+    answer: [1, 2]
+    explain: "$x_2 = D_K(c_2) \\oplus c_1$ trece blocul greșit prin $D_K$, deci se strică tot. $x_3 = D_K(c_3) \\oplus c_2$ folosește $c_2$ doar în XOR, deci se inversează un singur bit. $x_4$ nu mai depinde de $c_2$: eroarea nu merge mai departe."
+    tags: [exam]
+
+  - id: cfb-register
+    type: text
+    format: hex
+    q: "CFB pe un cifru cu bloc de 8 biți, cu segmente de $s = 4$ biți. $I_1 = IV = \\mathrm{9B}$, iar primul segment de criptotext este $c_1 = 1110$. Cât este $I_2$? Scrie 2 cifre hexazecimale."
+    answer: "be"
+    explain: "Registrul se deplasează cu 4 biți la stânga, păstrând ultimii 4 biți ai lui $I_1$ (B), și primește în dreapta $c_1$ = E: $I_2$ = BE. Cine introduce segmentul de text clar sau ieșirea cifrului în loc de $c_1$ confundă CFB cu altceva."
+    tags: [exam]
+
+  - id: ofb-reuse
+    type: text
+    format: hex
+    q: "Același $(K, IV)$ a fost folosit în OFB pentru două mesaje de câte un octet. Știi că $x = \\mathrm{4D}$ a dat $c = \\mathrm{B9}$, iar al doilea criptotext este $c' = \\mathrm{86}$. Află $x'$. Scrie 2 cifre hexazecimale."
+    answer: "72"
+    explain: "Fluxul este același, deci $z = x \\oplus c$ = 4D ⊕ B9 = F4 și $x' = c' \\oplus z$ = 86 ⊕ F4 = 72. Nu ai nevoie de cheie: e greșeala de la reutilizarea cheii fluide."
+    tags: [exam]
+
+  - id: ctr-counter
+    type: text
+    format: hex
+    q: "În CTR, pe un bloc de 16 biți, primul bloc contor este $T_1 = \\mathrm{3FFE}$. Care este $T_3$? Scrie 4 cifre hexazecimale."
+    answer: "4000"
+    explain: "Contorul crește cu 1 de la un bloc la altul: $T_2$ = 3FFF, $T_3$ = 4000, cu transport peste toți biții. Cine crește doar ultimul octet modulo 256 obține 3F00."
+
+  - id: modes-encrypt-only
+    type: multiple
+    q: "În care moduri folosești numai criptarea $E_K$ a cifrului bloc, atât la criptare, cât și la decriptare?"
+    options:
+      - "ECB"
+      - "CBC"
+      - "CFB"
+      - "OFB"
+      - "CTR"
+    answer: [2, 3, 4]
+    explain: "CFB, OFB și CTR folosesc $E_K$ doar ca să producă un flux care se adună prin XOR cu datele, așa că decriptarea refolosește același flux. ECB și CBC trec criptotextul prin $D_K$."
+
   # --- AES (lessons aes-overview, aes-round, aes-key-expansion) ---
   - id: aes-rounds-192
     type: single

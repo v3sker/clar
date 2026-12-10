@@ -1,10 +1,155 @@
 ---
 title: "3DES și DES-X"
-description: "Cum a fost prelungită viața lui DES."
+description: "Cum obții o cheie mai lungă din același DES: trei treceri prin cifru sau două chei de albire."
 overview:
-  - "Cum a fost prelungită viața lui DES."
-draft: true
-sources: ["Criptografie_Tema_4_prezentare_2026", "Material teoretic - Tema N4 (ro, ru)", "Cifruri_bloc_Probleme_rezolvari_variante_evaluare", "Criptografie_Laborator_3_Cifruri_bloc_2026", "Tema 4. Sarcini pentru lucrul individual"]
+  - "Cum funcționează 3DES: trei treceri DES prin același bloc, pe exemplul profesorului."
+  - "Variantele DES-EEE3, DES-EDE3 și DES-EDE2 și cum se decriptează fiecare."
+  - "De ce E–D–E: cu chei egale, 3DES devine DES simplu."
+  - "Câți biți are cheia în fiecare variantă: 168, 112, 56."
+  - "DES-X: albirea cheii cu două XOR-uri și de ce 184 de biți nu înseamnă securitate de 184 de biți."
+duration: 20
+draft: false
+sources:
+  - "Criptografie_Tema_4_prezentare_2026, slides 92–98 (3DES, Fig. 2.3.14, variantele EEE3/EDE3/EDE2, alegerea cheilor, DES-X)"
+  - "Material teoretic - Tema N4 (ru), pp. 73–79 (3DES, lungimile cheii, DES-X)"
+  - "Cifruri_bloc_Probleme_rezolvari_variante_evaluare, problema 8 (inversarea EDE, chei care coincid)"
+  - "Criptografie_Laborator_3_Cifruri_bloc_2026 (3DES-EDE3 cu trei chei)"
 ---
 
-În pregătire.
+## Introducere
+
+Ai un terminal de plată care are DES gravat în cip. Cheia lui are 56 de biți efectivi, iar o căutare exhaustivă printre $2^{56}$ chei se face azi într-un timp realist ([DES: structura generală](/cryptography/block-ciphers/des-overview/)). Nu poți schimba cipul în mii de terminale peste noapte. Poți însă să-l chemi de mai multe ori pe același bloc, cu chei diferite. Asta e ideea lui Triple DES: același algoritm, dar o cheie totală mai lungă (slide-urile 92–93). DES-X face altceva, la fel de ieftin: amestecă blocul cu încă două chei, înainte și după DES.
+
+## Trei treceri prin DES
+
+<Example title="DES-EDE3 pe blocul din exemplul profesorului">
+Iei blocul și cheia din Tabelul 2.3.5, $M$ = `123456ABCD132536` și $K_1$ = `AABB09182736CCDD`. A doua cheie este cea din Exemplul 2.3.1, $K_2$ = `22234512987ABB23`. A treia, $K_3$ = `133457799BBCDFF1`, o alegem noi. Blocul trece prin trei etape: criptare cu $K_1$, **decriptare** cu $K_2$, criptare cu $K_3$.
+
+<TripleSteps block="123456ABCD132536" keys={["AABB09182736CCDD", "22234512987ABB23", "133457799BBCDFF1"]} title="DES-EDE3, pas cu pas" />
+
+Prima etapă dă `C0B7A8D05F3A829C`, exact criptotextul DES din Tabelul 2.3.5. Etapa a doua decriptează acest bloc cu o cheie greșită, deci nu se întoarce la $M$: dă un bloc nou, `3C80091678A48F4D`. A treia îl criptează cu $K_3$. Criptotextul 3DES este `A26D97354F3FDAA6`.
+</Example>
+
+<Figure caption="DES-EDE3: criptarea (sus) și decriptarea (jos). Decriptarea parcurge etapele în ordine inversă, fiecare cu transformarea inversă." description="Două lanțuri orizontale. Sus: M intră în E cu K1, apoi în D cu K2, apoi în E cu K3, iar la ieșire este C. Jos, de la dreapta la stânga: C intră în D cu K3, apoi în E cu K2, apoi în D cu K1, iar la ieșire este M. Cheile K1, K2, K3 sunt aliniate pe verticală între cele două lanțuri.">
+  <svg viewBox="0 0 620 200" width="620" role="presentation" fontFamily="var(--font-sans)">
+    <defs>
+      <marker id="tdes-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0 0 10 5 0 10z" fill="var(--fg-muted)" />
+      </marker>
+    </defs>
+    <g fontSize="14" fill="var(--fg)" textAnchor="middle" fontWeight="600">
+      <text x="40" y="45">M</text>
+      <text x="580" y="45">C</text>
+      <text x="580" y="165">C</text>
+      <text x="40" y="165">M</text>
+    </g>
+    <g stroke="var(--fg-muted)" strokeWidth="1.3" fill="none" markerEnd="url(#tdes-arrow)">
+      <path d="M55 40H118" />
+      <path d="M202 40H258" />
+      <path d="M342 40H398" />
+      <path d="M482 40H562" />
+      <path d="M562 160H484" />
+      <path d="M398 160H344" />
+      <path d="M258 160H204" />
+      <path d="M118 160H58" />
+    </g>
+    <g fontSize="14" textAnchor="middle" fontWeight="600">
+      <rect x="120" y="22" width="80" height="36" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" strokeWidth="1.5" />
+      <text x="160" y="45" fill="var(--accent)">E</text>
+      <rect x="260" y="22" width="80" height="36" rx="8" fill="var(--note-soft)" stroke="var(--note)" strokeWidth="1.5" />
+      <text x="300" y="45" fill="var(--note)">D</text>
+      <rect x="400" y="22" width="80" height="36" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" strokeWidth="1.5" />
+      <text x="440" y="45" fill="var(--accent)">E</text>
+      <rect x="120" y="142" width="80" height="36" rx="8" fill="var(--note-soft)" stroke="var(--note)" strokeWidth="1.5" />
+      <text x="160" y="165" fill="var(--note)">D</text>
+      <rect x="260" y="142" width="80" height="36" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" strokeWidth="1.5" />
+      <text x="300" y="165" fill="var(--accent)">E</text>
+      <rect x="400" y="142" width="80" height="36" rx="8" fill="var(--note-soft)" stroke="var(--note)" strokeWidth="1.5" />
+      <text x="440" y="165" fill="var(--note)">D</text>
+    </g>
+    <g fontSize="14" fill="var(--success)" textAnchor="middle" fontWeight="600">
+      <text x="160" y="105">K₁</text>
+      <text x="300" y="105">K₂</text>
+      <text x="440" y="105">K₃</text>
+    </g>
+    <g stroke="var(--success)" strokeWidth="1.2" strokeDasharray="4 3" fill="none" markerEnd="url(#tdes-arrow)">
+      <path d="M160 90V60" />
+      <path d="M160 112V140" />
+      <path d="M300 90V60" />
+      <path d="M300 112V140" />
+      <path d="M440 90V60" />
+      <path d="M440 112V140" />
+    </g>
+  </svg>
+</Figure>
+
+<Callout kind="def" title="Variantele 3DES (slide-urile 94–96)">
+Schema generică aplică DES de trei ori: $C = E_{K_3}(E_{K_2}(E_{K_1}(M)))$, cu $K_1, K_2, K_3$ chei DES și $M, C$ blocuri de 64 de biți. În practică apar trei variante:
+
+- **DES-EEE3**: $C = E_{K_3}(E_{K_2}(E_{K_1}(M)))$, iar $M = D_{K_1}(D_{K_2}(D_{K_3}(C)))$.
+- **DES-EDE3**: $C = E_{K_3}(D_{K_2}(E_{K_1}(M)))$, iar $M = D_{K_1}(E_{K_2}(D_{K_3}(C)))$.
+- **DES-EDE2**, cu $K_3 = K_1$: $C = E_{K_1}(D_{K_2}(E_{K_1}(M)))$.
+
+Viteza este de trei ori mai mică decât la DES, pentru că fiecare bloc trece de trei ori prin cifru (Material teoretic ru, p. 75).
+</Callout>
+
+<Callout kind="warn">
+La decriptare inversezi **și ordinea, și operațiile**: ultima etapă aplicată se desface prima. Pentru EDE3 pornești cu $D_{K_3}$, nu cu $D_{K_1}$ (problema 8a). Dacă aplici $D_{K_3}(E_{K_2}(D_{K_1}(C)))$, cu cheile în ordinea criptării, nu obții $M$ decât în cazul $K_1 = K_3$. Pe datele de mai sus, decriptarea corectă trece prin `3C80091678A48F4D` și `C0B7A8D05F3A829C` și se termină în `123456ABCD132536`:
+
+<TripleSteps block="A26D97354F3FDAA6" keys={["AABB09182736CCDD", "22234512987ABB23", "133457799BBCDFF1"]} decrypt title="DES-EDE3, decriptare" />
+</Callout>
+
+## De ce E–D–E și nu E–E–E
+
+<Example title="Trei chei egale">
+Pune $K_1 = K_2 = K_3 = K$ = `AABB09182736CCDD`. Prima etapă dă `C0B7A8D05F3A829C`. A doua îl decriptează cu **aceeași** cheie, deci întoarce `123456ABCD132536`. A treia îl criptează din nou: `C0B7A8D05F3A829C`. Rezultatul este exact DES simplu cu cheia $K$.
+
+<TripleSteps block="123456ABCD132536" keys={["AABB09182736CCDD", "AABB09182736CCDD", "AABB09182736CCDD"]} title="DES-EDE cu trei chei egale" />
+</Example>
+
+Așa o instalație 3DES poate vorbi cu un echipament vechi care știe doar DES: îi dai trei chei egale. Varianta EDE a fost apreciată tocmai pentru această compatibilitate (slide-ul 97). Același raționament arată ce se întâmplă când doar primele două chei coincid: dacă $K_1 = K_2$, primele două etape se anulează și $C = E_{K_3}(M)$, un singur DES (problema 8b).
+
+<Callout kind="key" title="Alegerea cheilor la DES-EDE (slide-ul 97; Material teoretic ru, p. 77)">
+| Chei | Lungimea cheii | Comentariu |
+|---|---|---|
+| $K_1, K_2, K_3$ independente | 3 · 56 = 168 de biți | varianta cea mai sigură |
+| $K_1, K_2$ independente, $K_3 = K_1$ | 2 · 56 = 112 biți | DES-EDE2 |
+| $K_1 = K_2 = K_3$ | 56 de biți | echivalentă cu DES, nerecomandată |
+</Callout>
+
+<Callout kind="warn">
+Trei aplicări ale DES nu garantează singure mai multă securitate. Contează relațiile dintre chei și ordinea operațiilor: cu $K_1 = K_2$ sau cu toate cheile egale, 3DES este doar DES (problema 8b). Iar două treceri nu ajung: criptarea dublă cu DES cade la atacul „întâlnire la mijloc” (meet-in-the-middle), pe care îl vei studia la criptanaliză. De aceea DES se aplică de trei ori (Material teoretic ru, p. 74).
+</Callout>
+
+## DES-X: albirea cheii
+
+<Example title="DES-X pe același bloc">
+DES-X păstrează un singur DES, dar adaugă două chei de 64 de biți, $K_1$ și $K_2$, combinate prin XOR cu blocul înainte și după cifru. Cu cheia DES $K$ = `AABB09182736CCDD` și cheile de albire alese de noi, $K_1$ = `0F1E2D3C4B5A6978` și $K_2$ = `8796A5B4C3D2E1F0`:
+
+<DesxGrid block="123456ABCD132536" keyHex="AABB09182736CCDD" k1="0F1E2D3C4B5A6978" k2="8796A5B4C3D2E1F0" />
+
+DES nu mai vede blocul $M$, ci $M \oplus K_1$ = `1D2A7B9786494C4E`. Ieșirea lui, `8CE464159F490A00`, nu ajunge nici ea direct la atacator: se ascunde sub $K_2$. Cu $K_1 = K_2 = 0$ obții din nou DES simplu, `C0B7A8D05F3A829C`.
+</Example>
+
+<Callout kind="def" title="DES-X (slide-ul 98)">
+$$
+C = K_2 \oplus DES_K(M \oplus K_1),
+$$
+unde $K$ este cheia DES, iar $K_1, K_2$ sunt chei de albire (key whitening) de câte 64 de biți. Decriptarea face pașii în ordine inversă: $M = K_1 \oplus DES^{-1}_K(C \oplus K_2)$. Materialul total de cheie are $56 + 64 + 64 = 184$ de biți, iar viteza e practic cea a lui DES (Material teoretic ru, p. 79).
+</Callout>
+
+<Callout kind="warn">
+184 de biți de cheie nu înseamnă o căutare prin $2^{184}$ chei. Din cauza atacurilor structurale cunoscute rezistența efectivă este mult mai mică (slide-ul 98); Material teoretic (ru, p. 79) o estimează experimental la circa 119 biți. DES-X rezistă totuși mai bine decât DES la criptanaliza diferențială (circa $2^{61}$ perechi text clar–criptotext, față de $2^{47}$ la DES) și la cea liniară ($2^{60}$, față de $2^{43}$).
+</Callout>
+
+## Verifică-te
+
+<Check q="m4-quiz#tdes-decrypt-order" />
+
+<Check q="m4-quiz#tdes-equal-keys" />
+
+<Check q="m4-quiz#desx-key-bits" />
+
+## Sarcină
+
+Laboratorul 3 cere 3DES-EDE3 cu trei chei independente, construit peste DES-ul tău, cu cele trei rezultate intermediare afișate și cu experimentul $K_1 = K_2 = K_3$. Valorile din exemplul de mai sus îți servesc ca test: [Laboratorul 3](/cryptography/block-ciphers/lab-3/). Problema 8 din [problemele rezolvate](/cryptography/block-ciphers/problems/) deduce pas cu pas decriptarea EDE și cazurile în care cheile coincid.
