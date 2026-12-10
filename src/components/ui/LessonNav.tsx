@@ -42,7 +42,7 @@ export function LessonNav({
   };
 
   return (
-    <nav aria-label={s.lessonNavigation} className="mt-14 grid gap-4 border-t border-separator pt-8 sm:grid-cols-2">
+    <nav aria-label={s.lessonNavigation} className="mt-14 grid gap-3 border-t border-separator pt-8 sm:grid-cols-2">
       {prev && (
         <Card href={prev.href} caption={s.previousLesson} title={prev.title} dir="prev" />
       )}
@@ -81,16 +81,16 @@ function Card({
       onClick={onClick}
       rel={dir}
       data-testid={`lesson-${dir}`}
-      className={`pressable group flex min-h-24 items-center gap-4 rounded-[var(--radius-lg)] border border-separator bg-bg-elevated px-5 py-5 transition-[border-color,background-color] hover:border-separator-strong ${
+      className={`pressable group flex min-h-11 items-center gap-3 rounded-[var(--radius-lg)] border border-separator bg-bg-elevated px-4 py-3 transition-[border-color,background-color] hover:border-separator-strong ${
         next ? "flex-row-reverse text-right" : ""
       } ${className}`}
     >
-      <span className="grid size-11 shrink-0 place-items-center rounded-full bg-bg-sunken text-fg-muted transition-colors group-hover:text-fg">
-        <Icon className="size-[18px]" />
+      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-bg-sunken text-fg-muted transition-colors group-hover:text-fg">
+        <Icon className="size-4" />
       </span>
       <span className="min-w-0 flex-1">
         <span className="text-caption block text-fg-muted">{caption}</span>
-        <span className="mt-0.5 block text-[1.0625rem] leading-snug font-medium text-fg">{title}</span>
+        <span className="block text-[1rem] leading-snug font-medium text-fg">{title}</span>
       </span>
     </Link>
   );

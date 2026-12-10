@@ -44,7 +44,7 @@ export function ProgressBar({ course, ids, locale, className = "" }: { course: s
       >
         <div className="h-full rounded-full bg-success transition-[width] duration-700 ease-[var(--ease-spring)]" style={{ width: `${pct}%` }} />
       </div>
-      <p className="text-caption mt-2 text-fg-muted tabular-nums">{c ? s.progressOf(c.done, c.total) : " "}</p>
+      <p className="text-caption mt-2 text-fg-muted tabular-nums">{c ? s.percentDone(pct) : " "}</p>
     </div>
   );
 }

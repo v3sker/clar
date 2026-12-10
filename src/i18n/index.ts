@@ -16,6 +16,9 @@ const ro = {
   /** Total course time: "45 min", "1 h", "1 h 20 min". */
   duration: (n: number) => (n < 60 ? `${n} min` : n % 60 === 0 ? `${n / 60} h` : `${Math.floor(n / 60)} h ${n % 60} min`),
   progressOf: (done: number, total: number) => `${done} din ${total} finalizate`,
+  /** Compact progress caption under a bar: "9% finalizat". */
+  percentDone: (pct: number) => `${pct}% finalizat`,
+  aboutThisItem: "Despre această pagină",
   start: "Începe",
   resume: "Continuă",
   review: "Recapitulează",
