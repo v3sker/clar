@@ -39,8 +39,21 @@ When paths overlap (for example a course instrument that needs a new shared comp
 1. **Queue: GitHub Issues** on `v3sker/clar`, labeled by domain: `platform`, `design`, `academic`, `course:<id>`. The CEO sets priority with `p1` / `p2` / `p3`.
 2. **Direct requests across the tree are allowed.** A Course Lead that needs a component files a `design` issue itself; it doesn't route through Chief Academic.
 3. **Workers:** a fresh session in its own worktree, with a brief that names the issue, the files, and what done looks like. It opens one PR that closes the issue.
-4. **Merge:** the owning chief or Course Lead reviews and merges. A PR touching another chief's paths needs that chief's review too.
+4. **Merge: one reviewer.** The owning chief or Course Lead reviews and merges once CI passes (`main` is protected: nothing merges without green CI). Another chief reviews only when the PR changes that chief's owned doc or code paths; content-only PRs never need the CTO.
 5. **Decisions:** anything that changes a contract or that someone could reasonably re-argue gets a short record in `docs/decisions/NNNN-title.md` (context, decision, consequences) and a line in the owning doc.
+
+## Lean mode (default)
+
+Tokens are the budget. These rules override anything above that would cost more.
+
+- **Chiefs sleep by default.** The CTO, Chief Design and Chief Academic are archived when they have no running work. The CEO (or the owner) starts a fresh one from its owned doc when its labels have priority work. Only Course Leads in production stay awake.
+- **No acknowledgement-only messages.** A session messages another only to hand over work, ask a question it can't answer itself, or report something done or blocked. "Noted", "thanks", "already done" are never sent.
+- **Report on GitHub, not in chat.** Results go on the issue or PR. Up the tree: one line plus a link, only when done or blocked. The CEO isn't notified of routine merges.
+- **Small workers.** A worker's task fits in a short session: at most 2–3 lessons, or one quiz/problems page, or one component. Big deliverables (a whole module) are split into several issues.
+- **Read only what the task needs.** Workers read `CLAUDE.md` and the one-page brief for their kind of work (for course content: `docs/courses/WORKER_BRIEF.md`), not every doc. They open other docs only for the section they need.
+- **Source digests.** A Course Lead extracts, once per module, the slide ranges, problems and numbers that matter into a digest in its scratch space (never committed, like the PDFs) and hands each worker only its part.
+- **Verify cheaply.** Check pages with text/accessibility reads while working; take screenshots only for a final check, one per page and width.
+- **Model per task.** Opus for course content and instruments (accuracy); Sonnet for fixes, refactors, components, tests and docs.
 
 ## Escalation to the CEO
 
@@ -54,12 +67,12 @@ Everything else is decided by the owner and reported.
 
 ## Reporting
 
-- Up the tree: **one line plus a link** (PR, issue or decision record). The CEO doesn't read code.
+- Up the tree: **one line plus a link** (PR, issue or decision record), only when done or blocked. The CEO doesn't read code.
 - A chief's status lives in its doc and in its open issues, not in chat.
 
 ## Lifecycle
 
-- **Chiefs** are long-lived. When context gets heavy, update the owned doc, then start a fresh chief session from it.
+- **Chiefs** are started when their labels have priority work and archived when they have none (see Lean mode). Before archiving, a chief makes sure its owned doc is current, so a fresh session can take over from it.
 - **Course Leads** live as long as their course is in production. Source PDFs are given to the Course Lead by the owner, kept in its scratch space, and never committed (`CLAUDE.md`).
 - **Workers** are archived after their PR merges.
 
