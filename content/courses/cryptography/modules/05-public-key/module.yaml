@@ -1,0 +1,25 @@
+id: public-key
+number: 5
+title:
+  ro: "Criptografie cu cheie publică"
+description:
+  ro: "Funcții cu trapă, Merkle–Hellman, RSA și OAEP, plus Elgamal și curbele eliptice."
+goals:
+  - "Explici de ce cheia publică rezolvă problema distribuirii cheilor și ce este criptarea hibridă."
+  - "Generezi chei, criptezi și decriptezi cu Merkle–Hellman și RSA pe numere mici."
+  - "Calculezi puteri modulare cu square-and-multiply și inverse cu Euclid extins."
+items:
+  - key-distribution
+  - trapdoor-functions
+  - knapsack
+  - merkle-hellman
+  - rsa
+  - modular-exponentiation
+  - rsa-oaep
+  - miller-rabin
+  - elgamal
+  - elliptic-curves
+  - elliptic-curve-cryptosystems
+  - problems
+  - lab-4
+  - individual-5

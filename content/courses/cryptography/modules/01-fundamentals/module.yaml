@@ -1,0 +1,20 @@
+id: fundamentals
+number: 1
+title:
+  ro: "Concepte fundamentale ale criptografiei"
+description:
+  ro: "Alice, Bob și Eva: ce protejează criptografia, cum arată un sistem de criptare și cum este atacat."
+goals:
+  - "Numești serviciul de securitate (confidențialitate, integritate, autentificare, non-repudiere) care lipsește într-un scenariu."
+  - "Descrii un sistem de criptare prin spațiul cheilor și funcțiile de criptare și decriptare."
+  - "Clasifici un atac după informația pe care o are adversarul și estimezi costul forței brute."
+items:
+  - why-cryptography
+  - security-services
+  - history
+  - cryptosystem
+  - symmetric-and-asymmetric
+  - attacks-and-kerckhoffs
+  - confusion-and-diffusion
+  - primitives-map
+  - problems

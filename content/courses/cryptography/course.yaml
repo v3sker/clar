@@ -1,0 +1,27 @@
+title:
+  ro: "Criptografie și securitatea informației"
+description:
+  ro: "Cum protejăm mesajele: de la cifrurile clasice la DES, AES, RSA, funcțiile hash și autentificarea utilizatorilor, cu exemple pas cu pas și instrumente interactive."
+attribution: ported-with-tweaks
+professor:
+  name: "Dr., conf. univ. Titu Capcelea"
+  department: "Departamentul de Informatică, FMI"
+moodle:
+  url: "https://elearning.usm.md/course/view.php?id=1519"
+  title: "Criptografie și securitatea informației"
+contributors:
+  - { name: "Dr., conf. univ. Titu Capcelea" }
+faculty: "Matematică și Informatică"
+program: "Informatică Aplicată"
+year: 2
+semester: 1
+locales: [ro]
+tags: [securitate, criptografie]
+modules:
+  - fundamentals
+  - classical-ciphers
+  - stream-ciphers
+  - block-ciphers
+  - public-key
+  - hash-functions
+  - user-authentication

@@ -1,0 +1,26 @@
+id: block-ciphers
+number: 4
+title:
+  ro: "Cifruri bloc"
+description:
+  ro: "Rețele SP și Feistel, DES, 3DES, AES și modurile de operare."
+goals:
+  - "Urmărești o rundă DES și generarea subcheilor pe un exemplu concret."
+  - "Explici transformările unei runde AES pe matricea de stare."
+  - "Alegi un mod de operare și explici ce se întâmplă cu blocurile identice și cu erorile."
+items:
+  - block-cipher-concept
+  - sp-and-feistel
+  - des-overview
+  - des-round-function
+  - des-key-schedule
+  - triple-des-and-desx
+  - aes-overview
+  - aes-round
+  - aes-key-expansion
+  - serpent-and-twofish
+  - ecb-and-cbc
+  - cfb-ofb-ctr
+  - problems
+  - lab-3
+  - individual-4

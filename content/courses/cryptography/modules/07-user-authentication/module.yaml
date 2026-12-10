@@ -1,0 +1,18 @@
+id: user-authentication
+number: 7
+title:
+  ro: "Autentificarea utilizatorilor"
+description:
+  ro: "Parole, sare, parole de unică folosință, protocoale interogare–răspuns și demonstrații cu dezvăluire zero."
+goals:
+  - "Explici de ce parolele se stochează cu hash și sare și estimezi entropia unui spațiu de parole."
+  - "Urmărești protocolul Lamport și protocoalele interogare–răspuns cu cheie simetrică și publică."
+  - "Găsești atacul într-un protocol de autentificare greșit construit."
+items:
+  - authentication-basics
+  - passwords-and-salt
+  - one-time-passwords
+  - challenge-response-symmetric
+  - challenge-response-public-key
+  - zero-knowledge
+  - problems
