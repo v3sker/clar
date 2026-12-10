@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { euclid } from "../demo/euclid";
 import { parseRanges, segmentCt } from "./ct";
-import { beatsOutsideCast, bubbleBox, castOf, layout, resolveNames } from "./scene";
+import { beatMs, beatsOutsideCast, bubbleBox, castOf, catchUpSteps, envelopeSpan, FAST, FAST_HOLD_MS, fastBeatMs, layout, resolveNames } from "./scene";
 import { clampIndex, columnsOf, playTick, stepBy } from "./stepper";
 
 describe("stepper", () => {
@@ -78,6 +78,37 @@ describe("scene", () => {
     expect(right.left + right.width).toBeLessThanOrEqual(98);
     const mid = bubbleBox(50);
     expect(mid.tail).toBeCloseTo(50);
+  });
+  it("routes the envelope beside people, pausing above a watcher in between", () => {
+    const xs = layout(["alice", "eva", "bob"]);
+    expect(envelopeSpan(xs, { from: "alice", to: "bob" })).toEqual({ from: 25, to: 75, mid: 50, via: null });
+    expect(envelopeSpan(xs, { from: "alice", to: "bob", seenBy: "eva" })).toMatchObject({ from: 25, to: 75, via: 50, mid: 50 });
+    expect(envelopeSpan(xs, { from: "bob", to: "alice", seenBy: "eva" })).toMatchObject({ from: 75, to: 25, via: 50 });
+    // Eva intercepting: the envelope stops beside her, and she is not "between".
+    const toEva = envelopeSpan(xs, { from: "alice", to: "eva", seenBy: "eva" });
+    expect(toEva).toMatchObject({ from: 25, via: null });
+    expect(toEva.to).toBe(39); // stops 11 points before Eva
+    // Close neighbours: the gap shrinks to a third of the distance.
+    expect(envelopeSpan({ alice: 40, eva: 50, bob: 52 }, { from: "alice", to: "eva" })).toMatchObject({ from: 40 + 10 / 3, to: 50 - 10 / 3 });
+    const two = layout(["alice", "bob"]);
+    expect(envelopeSpan(two, { from: "alice", to: "bob" })).toEqual({ from: 29, to: 71, mid: 50, via: null });
+  });
+  it("lists the skipped steps to replay quickly before a jump", () => {
+    expect(catchUpSteps(-1, 1)).toEqual([0]); // Next on an unplayed scene plays step 1 first
+    expect(catchUpSteps(-1, 3)).toEqual([0, 1, 2]);
+    expect(catchUpSteps(1, 4)).toEqual([2, 3]);
+    expect(catchUpSteps(2, 3)).toEqual([]); // the next step: nothing skipped
+    expect(catchUpSteps(4, 1)).toEqual([]); // going back
+    expect(catchUpSteps(-1, 0)).toEqual([]);
+  });
+  it("times beats, and fast catch-up is shorter", () => {
+    const cast = ["alice", "eva", "bob"] as const;
+    const watched = { caption: "x", send: { from: "alice", to: "bob", seenBy: "eva" } } as const;
+    expect(beatMs(watched, [...cast])).toBe(2200);
+    expect(beatMs({ caption: "x", send: { from: "alice", to: "eva" } }, [...cast])).toBe(1100);
+    expect(beatMs({ caption: "x", say: { who: "bob", text: "hi" } }, [...cast])).toBe(320);
+    expect(fastBeatMs(watched, [...cast])).toBe(Math.round(2200 * FAST) + FAST_HOLD_MS);
+    expect(fastBeatMs(watched, [...cast])).toBeLessThan(beatMs(watched, [...cast]));
   });
   it("flags beats that use actors outside an explicit cast", () => {
     expect(beatsOutsideCast([{ caption: "a" }, { caption: "b", say: { who: "eva", text: "hi" } }], ["alice", "bob"])).toEqual([1]);

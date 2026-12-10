@@ -45,7 +45,7 @@ Then present it *after* the example, in full, with each step justified. Put long
 - One lesson = one idea a student can explain to a friend afterwards. `duration` 10–25 minutes; **split above 30**.
 - Roughly 600–1500 words of prose, not counting examples and solutions.
 - If the overview needs more than 5 bullets, it is two lessons.
-- A module has 3–8 lessons, then its `quiz`, `problems`, `exercises` (if split, §3.1) and lab (if any).
+- A module has 3–12 lessons (one module per Moodle Tema; never split a Tema across modules, but group related algorithms into one lesson before going above 8), then its `quiz`, `problems`, `exercises` (if split, §3.1) and lab (if any).
 
 ### 2.5 Text, visual, Stepper or Scene
 
@@ -110,7 +110,7 @@ Not allowed: joke options, "toate variantele de mai sus" / "niciuna", options th
 The professor's test papers (lucrări de evaluare, bilete, problems at the end of a Tema) are the best predictor of the exam, but `problems` pages are not drawn into the practice exam. So for **every problem type** on a test paper:
 
 1. Put the original problem, solved, on the module's `problems` page (the professor's numbers, full solution in `Solution`).
-2. Add **at least two** quiz questions of the same type to the module quiz, with **different numbers** (so memorizing the problems page does not answer them), computed in `lib/` and tested. Split a multi-part problem into one question per final value the student must produce ("Calculează $d$", "Calculează $c$").
+2. Add **at least two** quiz questions of the same type to the module quiz, with **different numbers** (so memorizing the problems page does not answer them), computed in `lib/` and tested. The new numbers are **our own**: never publish an answer key for the professor's *unsolved* evaluation variants ("variante de evaluare", test or exam papers without solutions), since the professor may reuse them in graded work. Link those variants as unsolved practice from the problems page instead (by name, as in `sources:`). Using them with answers needs the professor's consent, which only the CEO can ask for. Split a multi-part problem into one question per final value the student must produce ("Calculează $d$", "Calculează $c$").
 3. Tag them `exam`. In `explain`, link the method: "Aceeași metodă ca problema 3 din [Probleme](/cryptography/…/problems/)."
 
 A problem whose answer is a proof or an essay stays on the problems page only; cover its *ingredients* with concept questions instead.

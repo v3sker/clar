@@ -19,11 +19,13 @@ Trimiți un mesaj de pe telefon, conectat la rețeaua Wi-Fi a unei cafenele. Pâ
 
 <Scene
   title="Un mesaj pe un canal pe care nu-l controlezi"
+  cast={["alice", "eva", "bob"]}
   beats={[
-    { caption: "Alice vrea să-i trimită lui Bob codul de acces la sala de lectură.", say: { who: "alice", text: "Codul este 4821." }, focus: ["alice"] },
-    { caption: "Mesajul trece prin canal în clar. Eva, care are acces la canal, îl citește pe drum.", send: { from: "alice", to: "bob", label: "Codul este 4821", seenBy: "eva" } },
-    { caption: "Alice criptează mesajul înainte să-l trimită. Eva vede tot traficul, dar numai caractere fără sens.", send: { from: "alice", to: "bob", label: "Q7#vL0x!", sealed: true, seenBy: "eva" } },
-    { caption: "Bob are cheia și citește mesajul. Canalul a rămas la fel de nesigur; mesajul este acum protejat.", say: { who: "bob", text: "Am primit: 4821." }, focus: ["bob"] },
+    { caption: "Alice vrea să-i trimită lui Bob codul de la sala de lectură. Mesajul va trece printr-o rețea la care are acces și Eva.", say: { who: "alice", text: "Codul sălii este 4821." }, focus: ["alice"] },
+    { caption: "Alice trimite mesajul în clar. Pe drum, Eva îl citește.", send: { from: "alice", to: "bob", label: "Codul: 4821", seenBy: "eva" } },
+    { caption: "Bob primește mesajul, dar Eva știe acum codul. Nici Alice, nici Bob nu au observat nimic.", say: { who: "eva", text: "4821. Am notat." }, focus: ["eva"] },
+    { caption: "A doua zi Alice criptează mesajul cu o cheie pe care o au doar ea și Bob. Eva vede din nou mesajul, dar numai caractere fără sens.", send: { from: "alice", to: "bob", label: "Q7#vL0x!", sealed: true, seenBy: "eva" } },
+    { caption: "Bob decriptează cu cheia și citește codul. Canalul a rămas la fel de nesigur; mesajul este acum protejat.", say: { who: "bob", text: "Am decriptat: 4821." }, focus: ["bob"] },
   ]}
 />
 
@@ -51,18 +53,25 @@ Nu toți adversarii fac același lucru. Uită-te la două variante ale aceleiaș
 
 <Scene
   title="Pasiv: Eva doar ascultă"
+  names={{ bob: "Banca" }}
+  cast={["alice", "eva", "bob"]}
   beats={[
-    { caption: "Alice îi trimite lui Bob un ordin de plată. Eva stă pe canal.", send: { from: "alice", to: "bob", label: "Plătește 200 lei lui Ion", seenBy: "eva" } },
-    { caption: "Eva copiază mesajul pentru o analiză ulterioară. Mesajul ajunge la Bob neschimbat.", say: { who: "eva", text: "Notez tot." }, focus: ["eva"] },
+    { caption: "Alice îi trimite băncii un ordin de plată. Între ele stă Eva, care are acces la canal.", say: { who: "alice", text: "Plătiți 200 lei lui Ion." }, focus: ["alice"] },
+    { caption: "Ordinul trece pe lângă Eva. Ea îl citește și își face o copie, dar nu schimbă nimic.", send: { from: "alice", to: "bob", label: "200 lei → Ion", seenBy: "eva" } },
+    { caption: "Banca primește exact ce a scris Alice. Eva doar a aflat ceva: este un adversar pasiv.", say: { who: "bob", text: "Plătesc 200 lei lui Ion." }, focus: ["bob"] },
   ]}
 />
 
 <Scene
-  title="Activ: Eva schimbă traficul"
+  title="Activ: Eva schimbă ordinul"
+  names={{ bob: "Banca" }}
+  cast={["alice", "eva", "bob"]}
   beats={[
-    { caption: "Alice trimite același ordin. De data aceasta Eva îl oprește pe drum.", send: { from: "alice", to: "eva", label: "Plătește 200 lei lui Ion" } },
-    { caption: "Eva schimbă suma și beneficiarul, apoi trimite mesajul mai departe ca și cum ar veni de la Alice.", send: { from: "eva", to: "bob", label: "Plătește 900 lei Evei" } },
-    { caption: "Bob primește un ordin pe care Alice nu l-a scris niciodată.", say: { who: "bob", text: "Execut ordinul." }, focus: ["bob"] },
+    { caption: "Aceeași situație: Alice îi trimite băncii un ordin de plată. De data aceasta Eva nu se mulțumește să asculte.", say: { who: "alice", text: "Plătiți 200 lei lui Ion." }, focus: ["alice"] },
+    { caption: "Eva oprește ordinul pe drum. El nu mai ajunge la bancă așa cum l-a scris Alice.", send: { from: "alice", to: "eva", label: "200 lei → Ion" } },
+    { caption: "Eva schimbă suma și destinatarul.", say: { who: "eva", text: "Fac din el: 900 lei → Eva." }, focus: ["eva"] },
+    { caption: "Eva trimite mai departe ordinul modificat, ca și cum ar veni de la Alice.", send: { from: "eva", to: "bob", label: "900 lei → Eva" } },
+    { caption: "Banca execută un ordin pe care Alice nu l-a scris niciodată. Eva a modificat traficul: este un adversar activ.", say: { who: "bob", text: "Plătesc 900 lei Evei." }, focus: ["bob"] },
   ]}
 />
 
