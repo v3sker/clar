@@ -20,6 +20,7 @@ import {
   pageFrontmatterSchema,
   quizSchema,
   redirectsSchema,
+  upcomingSchema,
   slug as slugSchema,
   type CourseMeta,
   type ExamConfig,
@@ -31,6 +32,7 @@ import {
   type Question,
   type Quiz,
   type Redirect,
+  type UpcomingCourse,
 } from "./schema";
 
 export type ContentIssue = { file: string; message: string; level: "error" | "warning" };
@@ -89,6 +91,8 @@ export type ContentIndex = {
   root: string;
   courses: CourseEntry[];
   redirects: Redirect[];
+  /** Courses announced in the catalog before they have content (content/upcoming.yaml). */
+  upcoming: UpcomingCourse[];
   issues: ContentIssue[];
 };
 
@@ -328,7 +332,18 @@ export function loadContent(root = defaultContentRoot()): ContentIndex {
     redirects = parse(redirectsSchema, readYaml(rfile) ?? {}, rfile)?.redirects ?? [];
   }
 
-  return { root, courses, redirects, issues };
+  let upcoming: UpcomingCourse[] = [];
+  const ufile = path.join(root, "upcoming.yaml");
+  if (fs.existsSync(ufile)) {
+    upcoming = parse(upcomingSchema, readYaml(ufile) ?? {}, ufile)?.upcoming ?? [];
+    const taken = new Set(courses.map((c) => c.slug));
+    for (const u of upcoming) {
+      if (taken.has(u.id)) error(ufile, `upcoming course "${u.id}" already exists in content/courses or is listed twice; remove it from upcoming.yaml`);
+      taken.add(u.id);
+    }
+  }
+
+  return { root, courses, redirects, upcoming, issues };
 }
 
 /** Questions of a module that the practice exam may draw (`tags: [exam]`, quiz not a draft). */

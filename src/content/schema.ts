@@ -248,3 +248,17 @@ export const redirectsSchema = z.object({
     .default([]),
 });
 export type Redirect = z.infer<typeof redirectsSchema>["redirects"][number];
+
+/* ---------------------------------------------------------------- upcoming */
+
+/**
+ * content/upcoming.yaml: courses announced in the catalog before they have
+ * content. Title only (no invented facts); the card is not a link. `id` is the
+ * slug the course will get, so it must not clash with an existing course.
+ */
+export const upcomingSchema = z.object({
+  upcoming: z
+    .array(z.object({ id: slug, title: localized, locales: z.array(locale).min(1).default(["ro"]) }).strict())
+    .default([]),
+});
+export type UpcomingCourse = z.infer<typeof upcomingSchema>["upcoming"][number];

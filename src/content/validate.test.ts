@@ -81,4 +81,11 @@ describe("validateContent", () => {
     expect(e.some((m) => m.includes("still exists"))).toBe(true);
     expect(e.some((m) => m.includes("no such item"))).toBe(true);
   });
+
+  it("checks upcoming courses", async () => {
+    const ok = validCourse({ "upcoming.yaml": 'upcoming:\n  - { id: next-course, title: { ro: "Curs nou" } }\n' });
+    expect(await errors(ok)).toEqual([]);
+    const clash = validCourse({ "upcoming.yaml": 'upcoming:\n  - { id: test, title: { ro: "Dublură" } }\n' });
+    expect((await errors(clash)).some((m) => m.includes("already exists"))).toBe(true);
+  });
 });

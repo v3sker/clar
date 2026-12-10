@@ -50,6 +50,8 @@ Mapping from Odin:
 
 ```
 content/
+  redirects.yaml                   # renamed slugs (below)
+  upcoming.yaml                    # courses announced before they have content: id (future slug) + title only
   courses/
     cryptography/
       course.yaml                  # titles per locale, professor, Moodle URL, faculty, program, year, semester,
@@ -75,6 +77,7 @@ content/
 - **Item IDs are `module/item`** (e.g. `block-ciphers/des-round-function`): item slugs are unique per module, not per course, so this is the key used in progress.
 - **IDs are slugs and are permanent.** Progress is keyed by them. Renaming a published slug requires an entry in `content/redirects.yaml`, which the build turns into redirect pages and a progress migration.
 - **No source materials in the repo.** See §8.
+- **Upcoming courses:** `content/upcoming.yaml` lists courses being written (`id`, localized `title`, optional `locales`). The catalog shows them as cards that are not links; `content:check` rejects an `id` that already exists under `courses/`. When the course lands, remove its entry.
 - **Cover (optional):** `cover: assets/cover.svg` in `course.yaml` names an original 2:1 SVG drawn with design tokens. It is inlined on the catalog card and the course page, so `content:check` rejects scripts, links, `id`s and hard-coded colours (`src/content/cover.ts`). Courses without one get a pattern generated from the slug.
 - **Locales:** one file per locale (`*.ro.mdx`, later `*.ru.mdx`). Same slug across locales; progress is locale-independent. Missing translation falls back to Romanian with a banner (*planned*, with Russian; today only `ro` exists and UI strings in `src/i18n` already fall back key by key).
 

@@ -17,6 +17,9 @@ const ro = {
   catalogLead: "Toate cursurile de pe Clar, fiecare cu numele profesorului care l-a predat. Progresul tău se vede pe fiecare card.",
   allCourses: "Toate cursurile",
   courseContext: "Despre curs",
+  upcomingBadge: "În pregătire",
+  upcomingNote: "Cursul se scrie acum. Îl poți deschide când e gata.",
+  upcomingCount: (n: number) => `${n} în pregătire`,
   studyYear: (n: number) => `Anul ${n}`,
   homePointsTitle: "Cum arată un curs pe Clar",
   homePoints: [
