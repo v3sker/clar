@@ -1,9 +1,170 @@
 ---
 title: "Laboratorul 2: cifruri fluide"
-description: "Implementarea și testarea cifrurilor fluide din curs."
+description: "O aplicație care implementează două cifruri fluide, arată cum se generează cheia fluidă și demonstrează experimental pericolul reutilizării ei."
 kind: lab
-draft: true
-sources: ["Tema 3 - 2026", "Materialul teoretic - Tema N3 (ro, ru)", "Cifruri_fluide_Probleme_rezolvari_variante_evaluare", "Criptografie_Laborator_2_Cifruri_fluide_2026"]
+duration: 30
+draft: false
+grading:
+  - "Criteriul minim de acceptare: aplicația rulează la susținere, demonstrează corectitudinea criptării și decriptării pentru ambii algoritmi și permite verificarea pe date noi, indicate de profesor."
+  - "Accentul cade pe înțelegerea generării cheii fluide, pe corectitudinea implementării și pe interpretarea experimentelor, nu doar pe obținerea unui text criptat."
+  - "Ambii algoritmi sunt implementați de tine, după mecanismele și pseudocodul din curs; apelul unei funcții criptografice gata făcute nu este acceptat."
+  - "Reversibilitatea este necesară, dar nu suficientă: cheia fluidă se verifică și pe vectori de test cunoscuți."
+checklist:
+  - { id: variant, text: "Am aflat varianta mea (I, II sau III) și cei doi algoritmi obligatorii." }
+  - { id: own-code, text: "Ambii algoritmi sunt implementați de mine; bibliotecile servesc doar pentru interfață, conversii, fișiere și teste." }
+  - { id: params, text: "Aplicația validează lungimea și formatul cheii și al fiecărui parametru (Count, IV, nonce, contor) și afișează mesaje clare la date nevalide." }
+  - { id: encoding, text: "Am declarat codificarea textului (de exemplu UTF-8), afișez primii octeți numeric și în binar, iar textul criptat în hexazecimal." }
+  - { id: states, text: "Pentru primele 5–10 iterații aplicația arată stările intermediare cerute pentru algoritmul meu, cu un mod Step / Next iteration." }
+  - { id: xor-view, text: "Aplicația arată operația C = M ⊕ Z pe primii biți sau octeți și verifică refacerea mesajului la decriptare." }
+  - { id: a51-frame, text: "La A5/1 (variantele I, II) am documentat limita de 114 biți pe direcție într-un cadru GSM: prelucrez pe cadre sau limitez lungimea." }
+  - { id: experiment-reuse, text: "Experimentul I rulează în aplicație: C₁ ⊕ C₂ = M₁ ⊕ M₂ și recuperarea M₂ = C₁ ⊕ C₂ ⊕ M₁, pentru ambii algoritmi." }
+  - { id: experiment-params, text: "Experimentul II rulează în aplicație: schimb un singur parametru, compar prefixele fluxurilor și verific C₁ ⊕ C₂ = M₁ ⊕ M₂ ⊕ Z₁ ⊕ Z₂." }
+  - { id: tests, text: "Am teste automate: D(E(M)) = M, un vector de test cunoscut pe algoritm (cu sursa), mesajul vid, un mesaj scurt, limitele de lungime și intrările nevalide." }
+  - { id: docs, text: "Am câte un PDF pe algoritm: starea internă, cheia și parametrii, inițializarea, generarea cheii fluide, pseudocod și un exemplu verificat." }
+  - { id: defense, text: "Am exersat susținerea de 9–10 minute: arhitectura, algoritmul ales de profesor complet, al doilea algoritm, experimentele, întrebările." }
+sources:
+  - "Criptografie_Laborator_2_Cifruri_fluide_2026, paginile 2–13"
 ---
 
-În pregătire.
+## Ce construiești
+
+O aplicație desktop sau web, în Python, Java, JavaScript, C, C++ sau C#, care implementează **două cifruri fluide**, după varianta atribuită. Pentru fiecare algoritm, aplicația:
+
+- criptează și decriptează;
+- primește și validează cheia și parametrii de inițializare;
+- generează și afișează cheia fluidă și stările intermediare relevante;
+- demonstrează experimental pericolul reutilizării aceleiași chei fluide.
+
+Gândește-o ca pe un mic laborator în care se vede cum lucrează generatorul, nu ca pe un formular „Encrypt/Decrypt”. La susținere explici inițializarea, actualizarea stării interne și generarea unui bit, octet sau bloc de cheie fluidă.
+
+## Variantele
+
+| Varianta | Algoritmul 1 | Algoritmul 2 | Ce compari |
+|---|---|---|---|
+| I | [A5/1](/cryptography/stream-ciphers/a5-1/) | [RC4](/cryptography/stream-ciphers/rc4/) | construcții istorice: generare pe biți și pe octeți |
+| II | [A5/1](/cryptography/stream-ciphers/a5-1/) | [Trivium](/cryptography/stream-ciphers/trivium/) | registre de deplasare; implementare orientată spre hardware |
+| III | [RC4](/cryptography/stream-ciphers/rc4/) | [Salsa20](/cryptography/stream-ciphers/salsa20/) | implementare software: permutări și operații ARX |
+
+Implementezi tu ambii algoritmi. Bibliotecile sunt permise pentru interfață, conversii, fișiere, testare și alte operații auxiliare, dar nu pentru cifrul însuși.
+
+## Datele și operația XOR
+
+Cu $M$ mesajul, $Z$ cheia fluidă și $C$ textul criptat:
+
+$$
+C = M \oplus Z, \qquad M = C \oplus Z.
+$$
+
+- În modul text, declari codificarea (de exemplu UTF-8) și afișezi primii octeți ai mesajului numeric și în binar, ca în [problema 1](/cryptography/stream-ciphers/problems/).
+- Textul criptat se afișează într-o formă potrivită datelor binare, de exemplu hexazecimal, și se poate introduce în aceeași formă pentru decriptare.
+- Folosești exact atâția biți de cheie fluidă câți are mesajul. Dacă generatorul produce blocuri întregi (Salsa20), din ultimul bloc iei doar prefixul necesar. Nu ai nevoie de completare (padding).
+
+La decriptare repornești generatorul cu aceeași cheie, aceiași parametri și din aceeași poziție a fluxului, ca să obții exact cheia fluidă de la criptare.
+
+## Cheia și parametrii
+
+| Algoritm | Cheia secretă | Parametri și convenții |
+|---|---|---|
+| A5/1 | 64 de biți | $Count$ de 22 de biți; direcția și ordinea biților în fluxul cadrului |
+| RC4 | lungime variabilă | lungimile acceptate, documentate; RC4 clasic nu are IV |
+| Trivium | 80 de biți | IV de 80 de biți; ordinea de încărcare a biților și inițializarea completă |
+| Salsa20 | 128 sau 256 de biți | nonce de 64 de biți, contor de bloc de 64 de biți; varianta Salsa20/20; ajung cheile de 256 de biți |
+
+Validezi lungimea și formatul cheii și ale fiecărui parametru. Pentru A5/1 documentezi limita de **114 biți pe direcție** într-un cadru GSM: fie prelucrezi mesajul pe cadre, fie limitezi explicit lungimea acceptată.
+
+<Callout kind="warn">
+A5/1 și RC4 se studiază în scop didactic: sunt algoritmi istorici, nesiguri pentru protejarea datelor reale.
+</Callout>
+
+## Ce afișează aplicația
+
+Pentru fiecare algoritm: datele de intrare cu reprezentarea lor numerică și binară; cheia și IV-ul, nonce-ul, $Count$ sau contorul; rezultatul validării și starea generatorului după inițializare; cheia fluidă și detaliile generării primelor elemente; operația $C = M \oplus Z$ pe primii biți sau octeți; textul criptat, decriptarea și verificarea refacerii mesajului; mesaje clare pentru date nevalide.
+
+Ajunge să examinezi în detaliu primele 5–10 iterații și rezultatele finale. Un mod **Step / Next iteration** sau o listă din care alegi iterația ajută mult la susținere.
+
+| Algoritm | Stările intermediare de afișat |
+|---|---|
+| A5/1 | cele trei registre, biții de tact $u_1, u_2, u_3$ și majoritatea $F$; registrele care se deplasează, biții de feedback, stările obținute; bitul $z_i = \text{R1}_{18} \oplus \text{R2}_{21} \oplus \text{R3}_{22}$ |
+| RC4 | separat, **KSA**: $i$, $j$, elementele interschimbate în primii pași, permutarea finală; și **PRGA**: $i$, $j$, interschimbarea, $t = (S_i + S_j) \bmod 256$ și octetul $z_r = S_t$ |
+| Trivium | registrele și $t_1, t_2, t_3$ înainte de feedback; $z_i = t_1 \oplus t_2 \oplus t_3$; termenii AND, biții de feedback introduși și stările actualizate |
+| Salsa20 | pentru primul bloc: starea 4 × 4 inițială și cel puțin un quarterround; starea după primul doubleround, apoi după 10; adunarea cu starea inițială și primul bloc de 64 de octeți, little-endian |
+
+La susținere explici rolul majorității în A5/1 și diferența dintre KSA și PRGA în RC4, respectiv rolul feedback-ului neliniar în Trivium și al operațiilor ARX în Salsa20.
+
+## Experimentul I: reutilizarea cheii fluide
+
+Alegi două mesaje diferite, $M_1$ și $M_2$, de aceeași lungime. Le criptezi cu aceeași cheie fluidă $Z$, din aceeași stare inițială a generatorului: $C_1 = M_1 \oplus Z$, $C_2 = M_2 \oplus Z$.
+
+1. Afișezi mesajele, cheia fluidă și textele criptate.
+2. Calculezi separat $C_1 \oplus C_2$ și $M_1 \oplus M_2$ și verifici că sunt egale.
+3. Presupui că atacatorul cunoaște $M_1$, $C_1$, $C_2$ și recuperezi $M_2 = C_1 \oplus C_2 \oplus M_1$, fără cheie și fără generator.
+
+Experimentul rulează în aplicație, nu doar ca formule sau rezultate pregătite dinainte. Este [problema 2](/cryptography/stream-ciphers/problems/) pe date reale.
+
+## Experimentul II: schimbarea unui parametru
+
+Repeți experimentul cu fluxuri $Z_1$ și $Z_2$ generate în condiții diferite, schimbând **un singur** parametru:
+
+| Algoritm | Ce păstrezi | Ce schimbi |
+|---|---|---|
+| A5/1 | cheia secretă și direcția | $Count$ |
+| RC4 | | cheia secretă |
+| Trivium | cheia secretă | IV-ul |
+| Salsa20 | cheia secretă și contorul inițial | nonce-ul |
+
+Afișezi și compari prefixele celor două fluxuri și verifici:
+
+$$
+C_1 \oplus C_2 = M_1 \oplus M_2 \oplus Z_1 \oplus Z_2.
+$$
+
+Explici de ce formula din experimentul I nu mai dă $M_2$ când $Z_1 \neq Z_2$ pe porțiunea folosită. Atenție: faptul că două fluxuri diferă nu demonstrează, singur, că algoritmul e sigur.
+
+## Testarea
+
+Pentru ambii algoritmi, verifici automat reversibilitatea pe toate cazurile valide:
+
+$$
+D_{K,P}(E_{K,P}(M)) = M,
+$$
+
+unde $K$ este cheia secretă, iar $P$ reunește parametrii de inițializare și convențiile necesare ca fluxul să se poată reproduce.
+
+- Cel puțin un **vector de test cunoscut** pe algoritm, cu sursa și convențiile de reprezentare.
+- Mesaje de lungimi diferite: mesajul vid, un mesaj scurt, limitele de lungime acceptate.
+- Intrări nevalide: chei de lungime neacceptată, caractere hexazecimale nevalide, parametri în afara domeniului.
+- Ambele experimente, pentru fiecare algoritm al variantei.
+
+Un generator implementat greșit poate totuși să decripteze corect, pentru că greșeala se repetă identic la criptare și la decriptare. De aceea compari și cheia fluidă cu vectori cunoscuți.
+
+## Vectori de test
+
+Valorile de mai jos sunt verificate de testele cursului (`lib/stream/`). Primele trei vin din surse publice; ultimul este exemplul profesorului.
+
+| Algoritm | Intrare | Ieșire așteptată | Sursa |
+|---|---|---|---|
+| RC4 | cheia `01 02 03 04 05` | primii 16 octeți: `b2 39 63 05 f0 3d c0 27 cc c3 52 4a 0a 11 18 a8` | RFC 6229, secțiunea 2 |
+| A5/1 | cheia `12 23 45 67 89 AB CD EF`, cadrul `0x134` | primii 114 biți A→B, împachetați: `53 4E AA 58 2F E8 15 1A B6 E1 85 5A 72 8C 00` | implementarea de referință Briceno, Goldberg, Wagner (1999) |
+| Salsa20/8 (nucleul) | intrarea din RFC 7914, secțiunea 8 | ieșirea din aceeași secțiune | RFC 7914 |
+| Salsa20 | $k_0 = (1, \dots, 16)$, $k_1 = (201, \dots, 216)$, $n = (101, \dots, 116)$ | primii octeți ai expansiunii: 69, 37, 68, 39, 41, 15, 107, 193 | Exemplul 2.2.3, materialul teoretic, p. 69 |
+
+<Callout kind="note">
+Implementarea de referință A5/1 ordonează pașii puțin diferit de slide-uri (întâi deplasează, apoi face XOR la încărcare; întâi execută tactul, apoi citește bitul). Dacă vrei să reproduci vectorul ei, urmezi convenția ei și o documentezi; detaliile sunt în lecția [A5/1](/cryptography/stream-ciphers/a5-1/). Pentru Trivium folosești vectorii de test publicați cu propunerea eSTREAM a algoritmului și precizezi ordinea biților din sursă.
+</Callout>
+
+## Ce predai
+
+1. Codul-sursă complet, organizat și comentat rezonabil.
+2. Instrucțiuni de instalare și rulare, cu lista dependențelor.
+3. Aplicația executabilă sau o metodă reproductibilă de pornire.
+4. Câte un PDF pe algoritm: structura stării interne, cheia și parametrii, inițializarea, generarea cheii fluide, pseudocodul și un exemplu verificat.
+5. Setul de teste și rezultatele lui, inclusiv cazurile-limită și intrările nevalide.
+6. Rezultatele celor două experimente, cu interpretarea lor.
+
+## Susținerea
+
+1. **1 minut:** varianta, tehnologia și arhitectura aplicației.
+2. **3 minute:** algoritmul ales de profesor, complet: cheia și parametrii, inițializarea, generarea cheii fluide, XOR, criptarea și decriptarea.
+3. **2 minute:** al doilea algoritm și particularitatea lui: LFSR și majoritate, KSA/PRGA, feedback neliniar sau construcția ARX.
+4. **2 minute:** reutilizarea cheii fluide și efectul schimbării parametrilor, cu interpretarea rezultatelor.
+5. **1–2 minute:** întrebări despre inițializare, starea internă, XOR și corectitudinea decriptării; explici fragmentele de cod indicate de profesor.
