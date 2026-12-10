@@ -1,6 +1,8 @@
 /**
  * npm run content:check — ARCHITECTURE.md §6.
- * Validates content/ and runs the courses' lib/ tests. Exit code 1 on any error.
+ * Validates content/ and runs the courses' lib/ tests. Exit code 1 on any error;
+ * warnings (including the assessment lints in src/content/lint-assess.ts) are
+ * printed but never change the exit code.
  */
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";

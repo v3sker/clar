@@ -188,6 +188,13 @@ type ProgressDoc = {
 - Course `lib/` tests pass (the professor's worked examples and official test vectors).
 - Also enforced: every MDX file compiles; only registered components are used; no PDF/PPT(X)/DOC(X) anywhere under `content/` (§8); course components are registered; redirects point from a removed item to an existing one.
 - Lesson layout rules, concretely: the first `##` is `Introducere`; `Verifică-te` exists with at least one `<Check>` (warning above 3); only `Sarcină` and `Resurse suplimentare` follow it; `Resurse suplimentare` is last. Headings are matched per locale (`src/i18n`). Drafts are exempt.
+- Assessment lints (PEDAGOGY §3; warnings only, exit code unchanged; draft quizzes exempt; code in `src/content/lint-assess.ts`). Each names the file and the question, quiz or module:
+  - a question without `explain`;
+  - duplicate options in a question (after trim and case-fold), or a catch-all option (`toate variantele (de mai sus)`, `niciuna (dintre variante)` and similar);
+  - a quiz whose correct `single` answer sits at one index in more than 60% of its `single` questions (only with at least 4 of them);
+  - a quiz with fewer than 8 or more than 15 questions;
+  - a module with fewer than 2× its `exam.yaml` pool `count` in `exam`-tagged questions;
+  - cedilla ş ţ Ş Ţ (U+015F, U+0163, U+015E, U+0162) in any MDX or YAML under `content/`, with file and line (use ș ț Ș Ț).
 
 ## 7. Repo layout
 
