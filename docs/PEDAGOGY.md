@@ -95,7 +95,7 @@ Not allowed: joke options, "toate variantele de mai sus" / "niciuna", options th
 ### 3.4 Numeric and text answers
 
 - `numeric` for integers and decimals. Give `tolerance` only for genuinely approximate values (probabilities, entropy), and say the rounding in `q` ("rotunjit la 2 zecimale").
-- `text` for letters, words, hex and bit strings. State the expected format in `q` ("scrie textul cifrat cu majuscule, fără spații"). Grading ignores case, diacritics and repeated spaces but **not** single spaces between characters, so `0110 1011` and `01101011` differ: until the grader learns formats, ask for no spaces and list both forms in `answer`.
+- `text` for letters, words, hex and bit strings. State the expected format in `q` ("scrie textul cifrat cu majuscule"). For hex and bit strings add `format: hex` or `format: bits`: spaces, a `0x` prefix and case then don't matter, so one form in `answer` is enough.
 - The expected answer is computed in `lib/` and checked by a test, or copied from the professor's solution (§4). Never computed by hand in the YAML.
 
 ### 3.5 Turning test-paper problems into exam questions

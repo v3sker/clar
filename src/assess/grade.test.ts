@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Question } from "@/content/schema";
-import { formatAnswer, gradeQuestion, hashSeed, initialOrder, isAnswered, normalizeText, parseNumber, rng, scoreQuestions, shuffle } from "./grade";
+import { formatAnswer, gradeQuestion, hashSeed, initialOrder, isAnswered, normalizeFormatted, normalizeText, parseNumber, rng, scoreQuestions, shuffle } from "./grade";
 
 const base = { id: "q", q: "?", tags: [] as string[] };
 const single: Question = { ...base, type: "single", options: ["a", "b", "c"], answer: 1 };
@@ -74,6 +74,42 @@ describe("text", () => {
   });
   it("unifies dashes", () => {
     expect(gradeQuestion({ ...base, type: "text", answer: "man-in-the-middle" }, "man–in–the–middle")).toBe(true);
+  });
+});
+
+describe("text with format", () => {
+  const hex: Question = { ...base, type: "text", format: "hex", answer: "3A F0" };
+  const bits: Question = { ...base, type: "text", format: "bits", answer: "01101011" };
+
+  it("hex: ignores all whitespace, an optional 0x and case", () => {
+    for (const a of ["3AF0", "3a f0", "3 A F 0", "0x3AF0", "0X3af0", " 0x 3A F0 ", "3A\tF0"]) expect(gradeQuestion(hex, a)).toBe(true);
+    expect(gradeQuestion({ ...hex, answer: "0x3af0" }, "3A F0")).toBe(true);
+  });
+  it("hex: different digits, leading zeros or invalid characters are wrong", () => {
+    for (const a of ["3AF1", "03AF0", "3AF", "3AG0", "0x", "x3AF0", "3AF0h", "3A-F0", "00x3AF0"]) expect(gradeQuestion(hex, a)).toBe(false);
+  });
+  it("bits: ignores all whitespace", () => {
+    for (const a of ["01101011", "0110 1011", " 0 1 1 0 1 0 1 1 ", "0110\n1011"]) expect(gradeQuestion(bits, a)).toBe(true);
+    expect(gradeQuestion({ ...bits, answer: "0110 1011" }, "01101011")).toBe(true);
+  });
+  it("bits: anything other than 0/1 is wrong, never a crash", () => {
+    for (const a of ["01101010", "1101011", "0110 1012", "0b01101011", "0x6B", "6B", "0110-1011", "o1101011"]) expect(gradeQuestion(bits, a)).toBe(false);
+  });
+  it("accepts any of several answers", () => {
+    expect(gradeQuestion({ ...base, type: "text", format: "bits", answer: ["0110", "1001"] }, "10 01")).toBe(true);
+  });
+  it("normalizeFormatted returns null for invalid input", () => {
+    expect(normalizeFormatted(" 0x3A f0 ", "hex")).toBe("3af0");
+    expect(normalizeFormatted("0110 1011", "bits")).toBe("01101011");
+    expect(normalizeFormatted("0x", "hex")).toBeNull();
+    expect(normalizeFormatted("012", "bits")).toBeNull();
+    expect(normalizeFormatted("   ", "bits")).toBeNull();
+  });
+  it("without format, single spaces and 0x still count (unchanged)", () => {
+    const plain: Question = { ...base, type: "text", answer: "01101011" };
+    expect(gradeQuestion(plain, "0110 1011")).toBe(false);
+    expect(gradeQuestion({ ...base, type: "text", answer: "3AF0" }, "0x3AF0")).toBe(false);
+    expect(gradeQuestion({ ...base, type: "text", answer: "3AF0" }, "3af0")).toBe(true);
   });
 });
 
