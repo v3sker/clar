@@ -8,7 +8,7 @@ import { expect, test } from "@playwright/test";
  * Reads the static export directly; runs once (desktop project).
  */
 const OUT = path.join(process.cwd(), "out");
-const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://clar.example";
+const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://clar.v3.md";
 
 function htmlPages(dir: string): string[] {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {

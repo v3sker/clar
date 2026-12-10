@@ -10,12 +10,12 @@ import { strings } from "@/i18n";
 import { OG_CONTENT_TYPE, OG_SIZE } from "./size";
 
 /**
- * Absolute origin of the deployed site. Previews need absolute image URLs, so
- * the deploy MUST set NEXT_PUBLIC_SITE_URL (ARCHITECTURE.md §10). The default is
- * a placeholder that resolves nowhere.
+ * Absolute origin of the deployed site. Previews need absolute image URLs.
+ * Defaults to production; preview deploys override it with NEXT_PUBLIC_SITE_URL
+ * (ARCHITECTURE.md §10).
  */
-export const SITE_URL_PLACEHOLDER = "https://clar.example";
-export const SITE_URL = new URL(process.env.NEXT_PUBLIC_SITE_URL || SITE_URL_PLACEHOLDER);
+export const SITE_URL_DEFAULT = "https://clar.v3.md";
+export const SITE_URL = new URL(process.env.NEXT_PUBLIC_SITE_URL || SITE_URL_DEFAULT);
 
 export const SITE_NAME = "Clar";
 export const SITE_IMAGE_FILE = "clar.png";
