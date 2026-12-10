@@ -1,10 +1,92 @@
 ---
-title: "Transpoziție multiplă"
-description: "Dubla transpoziție și permutarea liniilor și coloanelor."
+title: "Transpoziții multiple"
+description: "Dubla transpoziție pe verticală și transpoziția pe coloane și linii, cu toate tablourile intermediare."
 overview:
-  - "Dubla transpoziție și permutarea liniilor și coloanelor."
-draft: true
-sources: ["Tema 2 -2026 + Laborator N1", "Materialul teoretic - Tema N2 (ro, ru)", "Cifruri_clasice_Probleme_rezolvari_variante_evaluare", "Criptografie_Laborator_1_Cifruri_clasice_2026", "Exemplu de interfață pentru Laborator N1"]
+  - "Dubla transpoziție: ZEBRAS, apoi STRIPE."
+  - "De ce decriptarea anulează etapele în ordine inversă."
+  - "Transpoziția pe coloane și linii, cu cele trei tablouri."
+  - "Câte chei are o transpoziție pe coloane și linii."
+duration: 20
+draft: false
+sources:
+  - "Tema 2 -2026 + Laborator N1, slides 10, 25–29 (transpoziție simplă și multiplă, dubla transpoziție, coloane și linii, lucru individual)"
+  - "Materialul teoretic - Tema N2 (ro), slides 25–28 (Exemplele 2.1.8 și 2.1.9)"
 ---
 
-În pregătire.
+## Introducere
+
+O transpoziție pe coloană amestecă literele, dar lasă urme: literele care stăteau una lângă alta în aceeași coloană rămân vecine în textul criptat. Ce-ar fi să amesteci încă o dată rezultatul, cu altă cheie? Vecinii se despart, iar atacul manual devine mult mai greu. Aceasta este **transpoziția multiplă**. Două dintre variantele ei sunt cerute în laborator: dubla transpoziție pe verticală (varianta I) și transpoziția pe coloane și linii (varianta II).
+
+## Dubla transpoziție pe verticală
+
+Etapa 1 este transpoziția pe coloană neregulată din [lecția anterioară](/cryptography/classical-ciphers/transposition/), cu cheia ZEBRAS:
+
+<Ct block label="Etapa 1 (ZEBRAS)" group={5}>EVLNACDTESEAROFODEECWIREE</Ct>
+
+Etapa 2 scrie acest rezultat pe linii sub a doua cheie, STRIPE, și îl citește pe coloane. Ordinea alfabetică a literelor STRIPE (E, I, P, R, S, T) dă rangurile 5, 6, 4, 2, 3, 1:
+
+<TranspositionTable title="Etapa 2, cheia STRIPE" text="EVLNACDTESEAROFODEECWIREE" keyword="STRIPE" highlightRank={1} />
+
+Citești coloana 1 (sub E): CAEE, apoi coloana 2 (sub I): NSOI și așa mai departe:
+
+<Ct block label="Etapa 2 (STRIPE)" group={5}>CAEENSOIAEDRLEFWEDREEVTOC</Ct>
+
+<Callout kind="key">
+La decriptare se anulează întâi **a doua** transpoziție (STRIPE), apoi prima (ZEBRAS). Fiecare etapă are propriul tablou neregulat, cu lungimile coloanelor date de $N = qm + r$. În laborator, afișează și rezultatul intermediar al primei etape: fără el nu poți verifica unde a apărut o greșeală.
+</Callout>
+
+<Callout kind="note">
+Compunerea a două permutări este tot o permutare (slide-ul 25). Dubla transpoziție nu aduce un tip nou de transformare; aduce o permutare mult mai greu de ghicit din structura textului criptat. Mărește difuzia pozițională, dar nu face cifrul sigur față de criptanaliza modernă (slide-ul 10).
+</Callout>
+
+## Transpoziția pe coloane și linii
+
+Aici cheia are două permutări: una a **coloanelor** și una a **liniilor** unui tablou. Scrii textul pe un traseu, permuți coloanele, apoi liniile, și citești pe alt traseu.
+
+<Example title="nu lasa pe maine ce poti face azi">
+Cheia: scriere pe linii, citire pe coloane (de sus în jos), permutarea coloanelor 3, 1, 4, 2, 5 și a liniilor 6, 2, 4, 1, 5, 3. Textul fără spații are 26 de litere, tabloul are 6 × 5 = 30 de celule; celulele goale apar ca „_”.
+
+<LetterGrid
+  title="1. Textul scris pe linii, cu etichetele"
+  cells={["nulas", "apema", "inece", "potif", "aceaz", "i____"]}
+  colHeaders={["3", "1", "4", "2", "5"]}
+  rowHeaders={["6", "2", "4", "1", "5", "3"]}
+/>
+
+<LetterGrid
+  title="2. Coloanele în ordinea etichetelor"
+  cells={["uanls", "pmaea", "nciee", "oiptf", "caaez", "__i__"]}
+  colHeaders={["1", "2", "3", "4", "5"]}
+  rowHeaders={["6", "2", "4", "1", "5", "3"]}
+/>
+
+<LetterGrid
+  title="3. Liniile în ordinea etichetelor"
+  cells={["oiptf", "pmaea", "__i__", "nciee", "caaez", "uanls"]}
+  colHeaders={["1", "2", "3", "4", "5"]}
+  rowHeaders={["1", "2", "3", "4", "5", "6"]}
+  marks={[{ col: 0 }]}
+/>
+
+Citești pe coloane, de sus în jos: op_ncu, im_caa, paiian, te_eel, fa_ezs. Textul criptat:
+
+<Ct block label="Text criptat">op_ncuim_caapaiiante_eelfa_ezs</Ct>
+</Example>
+
+Observă că litera „i” din ultima linie a sărit din coloana 1 în coloana 3: coloana în care stătea avea eticheta 3.
+
+<Callout kind="def" title="Spațiul cheilor">
+Dacă traseele de scriere și de citire sunt fixate și secrete sunt doar permutările, un tablou cu $n$ linii și $m$ coloane are $n! \cdot m!$ perechi de permutări. Pentru exemplul de mai sus, $6! \cdot 5! = 720 \cdot 120 = 86\,400$. Dacă și dimensiunile sau traseele fac parte din cheie, spațiul efectiv e mai mare (slide-ul 27).
+</Callout>
+
+Decriptarea parcurge drumul înapoi: pui textul criptat pe coloane în tabloul 3, readuci liniile în ordinea etichetelor 6, 2, 4, 1, 5, 3, apoi coloanele în ordinea 3, 1, 4, 2, 5, și citești pe linii.
+
+## Verifică-te
+
+<Check q="m2-quiz#double-decrypt-order" />
+
+<Check q="m2-quiz#row-column-keys" />
+
+## Sarcină
+
+Implementează una dintre transpozițiile de pe slide-ul 29 și verifică automat $D_K(E_K(M)) = M$: este exact prima parte a [laboratorului 1](/cryptography/classical-ciphers/lab-1/).

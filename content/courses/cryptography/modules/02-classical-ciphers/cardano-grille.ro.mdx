@@ -1,10 +1,77 @@
 ---
-title: "Grila lui Cardano"
-description: "Grila rotativă: cum ascunde mesajul și când funcționează corect."
+title: "Grila Cardano"
+description: "Un carton cu găuri care se rotește: de la mascarea mesajului la o transpoziție, cu exemplul Richelieu pas cu pas."
 overview:
-  - "Grila rotativă: cum ascunde mesajul și când funcționează corect."
-draft: true
-sources: ["Tema 2 -2026 + Laborator N1", "Materialul teoretic - Tema N2 (ro, ru)", "Cifruri_clasice_Probleme_rezolvari_variante_evaluare", "Criptografie_Laborator_1_Cifruri_clasice_2026", "Exemplu de interfață pentru Laborator N1"]
+  - "Diferența dintre grila de mascare și grila rotativă."
+  - "Condiția ca o grilă să fie validă: fiecare celulă, exact o dată."
+  - "Criptarea și decriptarea cu grila Richelieu 6×6."
+  - "Ce trebuie fixat într-o implementare: orientarea, sensul, ordinea de citire."
+duration: 15
+draft: false
+sources:
+  - "Tema 2 -2026 + Laborator N1, slides 20–24 (cartonul lui Cardano, condiția de corectitudine, grila Richelieu)"
+  - "Materialul teoretic - Tema N2 (ro), slides 20–24 (Exemplul 2.1.7)"
 ---
 
-În pregătire.
+## Introducere
+
+Ai o foaie cu un text banal și un carton cu nouă ferestre decupate. Pui cartonul peste foaie: prin ferestre se văd câteva litere care, citite la rând, spun altceva decât textul banal. Aceasta este forma timpurie a **cartonului lui Cardano**: mesajul se scria prin ferestre, iar spațiile rămase se umpleau cu un text de acoperire. E mai aproape de steganografie decât de criptare: ascunde existența mesajului.
+
+Forma care ne interesează este **grila rotativă**: același carton, rotit de patru ori cu câte 90°, deschide pe rând toate celulele unui tablou. Ordinea în care le deschide este cheia. Grila devine astfel o transpoziție.
+
+## Grila Richelieu pe un exemplu
+
+Profesorul folosește cartonul 6×6 al sistemului Richelieu (prezentat de Jules Verne în romanul *Mathias Sandorf*). Cartonul are 9 găuri, un sfert din cele 36 de celule.
+
+Textul EMINESCU A FOST UN MARE POET NATIONAL se scrie pe linii în tablou, cu spațiul ca simbol (aici ␣). Spațiul dintre UN și MARE cade la capăt de linie și nu se mai scrie, așa că textul umple exact cele 36 de celule.
+
+<LetterGrid
+  title="Tabloul și găurile cartonului în prima poziție"
+  cells={["EMINES", "CU␣A␣F", "OST␣UN", "MARE␣P", "OET␣NA", "TIONAL"]}
+  marks={[{ cells: [[0, 1], [0, 3], [0, 5], [1, 4], [2, 2], [3, 1], [3, 4], [4, 5], [5, 3]] }]}
+/>
+
+Încearcă singur: rotește cartonul și urmărește ce litere apar.
+
+<CardanoGrille />
+
+1. **Poziția 1.** Prin găuri, de la stânga la dreapta și de sus în jos: M N S ␣ T A ␣ A N.
+2. **Poziția 2**, după o rotație de 90° în sensul acelor de ceasornic: ␣ F ␣ M P T N I L.
+3. **Poziția 3:** I C S U E E T O A.
+4. **Poziția 4:** E E U A O N R O ␣.
+
+Textul criptat este concatenarea celor patru grupuri: <Ct>MNS␣TA␣AN␣F␣MPTNILICSUEETOAEEUAONRO␣</Ct>.
+
+<Callout kind="slide-erratum">
+Materialul teoretic (slide-ul 24) dă al patrulea grup EEUAOURO_. A șasea gaură din poziția 4 cade pe linia 3, coloana 6 a tabloului, unde stă **N** (din UN), nu U. Se vede și din numărare: tabloul are 4 litere N și 2 litere U, iar textul criptat tipărit are 3 N și 3 U. Grupul corect este **EEUAONRO_** (calculat și testat în `lib/classical/cardano.ts`).
+</Callout>
+
+## Condiția de corectitudine
+
+De ce 9 găuri și nu 10? Pentru că după patru rotații fiecare celulă trebuie descoperită **exact o dată**:
+
+<Callout kind="def" title="Grila validă">
+O grilă $n \times n$ ($n$ par) este validă dacă cele patru orientări ale ei (rotații cu 0°, 90°, 180°, 270°) acoperă fiecare celulă a tabloului exact o dată. Atunci are $n^2/4$ găuri, iar criptarea este o permutare a celor $n^2$ poziții.
+</Callout>
+
+Dacă o celulă e descoperită de două ori, ea apare de două ori în textul criptat, iar alta nu apare deloc: transformarea nu mai e bijectivă și decriptarea eșuează. În modul „Grila ta” al instrumentului de mai sus poți face găuri și vezi imediat câte celule rămân neacoperite sau sunt acoperite de mai multe ori.
+
+O rotație cu 90° în sensul acelor de ceasornic duce celula de pe linia $r$, coloana $c$ în linia $c$, coloana $n - 1 - r$ (numărând de la 0). Patru celule care se rotesc una în alta formează un „orbit”; o grilă validă are exact o gaură în fiecare orbit.
+
+## Decriptarea
+
+Bob are același carton. Pune primele 9 litere ale textului criptat în găurile poziției 1 (pe linii), rotește, pune următoarele 9 și tot așa. După patru poziții tabloul e plin, iar textul clar se citește pe linii.
+
+<Callout kind="key">
+Cheia grilei rotative este formată din structura cartonului (unde sunt găurile), orientarea inițială, sensul rotației și ordinea de citire a ferestrelor. Într-un program, toate trebuie declarate explicit.
+</Callout>
+
+<Callout kind="note">
+Marcarea spațiului ca simbol („_”) asigură reversibilitatea exactă. Dacă spațiile ar fi eliminate, decriptarea ar recupera doar textul normalizat (slide-ul 24).
+</Callout>
+
+## Verifică-te
+
+<Check q="m2-quiz#cardano-holes" />
+
+<Check q="m2-quiz#cardano-valid" />

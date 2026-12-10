@@ -1,10 +1,114 @@
 ---
-title: "Playfair și cele patru pătrate"
-description: "Substituție pe bigrame cu pătrate de cheie."
+title: "Playfair și cifrul celor patru pătrate"
+description: "Criptarea pe bigrame: pătratul de cheie, cele trei reguli Playfair, literele de umplere și four-square."
 overview:
-  - "Substituție pe bigrame cu pătrate de cheie."
-draft: true
-sources: ["Tema 2 -2026 + Laborator N1", "Materialul teoretic - Tema N2 (ro, ru)", "Cifruri_clasice_Probleme_rezolvari_variante_evaluare", "Criptografie_Laborator_1_Cifruri_clasice_2026", "Exemplu de interfață pentru Laborator N1"]
+  - "Cum construiești pătratul 5×5 dintr-un cuvânt-cheie."
+  - "Cum pregătești textul în bigrame, cu X și Q de umplere."
+  - "Cele trei reguli Playfair, la criptare și la decriptare."
+  - "Four-square: două chei, patru pătrate, fără regula literelor dublate."
+duration: 25
+draft: false
+sources:
+  - "Tema 2 -2026 + Laborator N1, slides 72–89 (mecanism poligrafic, Playfair, criptanaliză, four-square)"
+  - "Materialul teoretic - Tema N2 (ro), slides 72–89 (Exemplele 2.1.20 și 2.1.22, Remarca 2.1.8)"
+  - "Cifruri_clasice_Probleme_rezolvari_variante_evaluare, problema 13"
 ---
 
-În pregătire.
+## Introducere
+
+Un cifru monoalfabetic se trădează prin literele lui: E frecvent rămâne frecvent. Ce-ar fi să criptezi **perechi** de litere? Atunci E din „RE” și E din „ET” devin litere diferite, iar Eva ar trebui să studieze cele câteva sute de perechi posibile, nu 26 de litere. Charles Wheatstone a inventat în 1854 un astfel de cifru, popularizat de baronul Playfair. Profesorul îl include, în sens larg, la substituțiile polialfabetice; mecanismul lui propriu-zis este **poligrafic** (pe bigrame).
+
+## Pătratul de cheie
+
+Ai nevoie de exact 25 de litere: I și J împart aceeași celulă (J se scrie I). Scrii pe linii literele distincte ale cuvântului-cheie, apoi restul alfabetului în ordine.
+
+<KeySquare kind="playfair" keyword="MONARCHY" title="Pătratul pentru MONARCHY" />
+
+<Callout kind="note">
+Pentru română nu ajunge „elimin o literă rară”: aplicația trebuie să declare exact cum normalizează diacriticele și care sunt cele 25 de simboluri. O variantă 6 × 6 cuprinde direct 26 de litere și 10 cifre (slide-ul 73).
+</Callout>
+
+## Pregătirea textului
+
+Textul fără spații se împarte în perechi. Regula problemei 13:
+
+- dacă cele două litere ale unei perechi coincid, inserezi X după prima și reiei gruparea de la a doua;
+- dacă la sfârșit rămâne o literă singură, adaugi X;
+- dacă litera dublată sau rămasă singură este chiar X, folosești Q.
+
+BALLOON devine BA, apoi L și L ar forma o pereche cu litere egale, deci LX; al doilea L merge mai departe: LO, ON. Textul pregătit este BALXLOON.
+
+## Cele trei reguli
+
+1. **Aceeași linie:** fiecare literă se înlocuiește cu vecina din **dreapta** (după ultima coloană revii la prima).
+2. **Aceeași coloană:** fiecare literă se înlocuiește cu cea de **dedesubt** (după ultima linie revii la prima).
+3. **Dreptunghi:** cele două litere sunt colțuri opuse; fiecare se înlocuiește cu colțul de pe **aceeași linie**, din coloana celeilalte litere.
+
+Treci prin BALLOON pereche cu pereche:
+
+<PlayfairSteps text="BALLOON" keyword="MONARCHY" />
+
+Textul criptat este **IBSUPMNA**. La decriptare, regulile 1 și 2 merg în sens invers (stânga, respectiv sus), iar regula dreptunghiului rămâne aceeași: IB → BA, SU → LX, PM → LO, NA → ON, deci BALXLOON. Știind mesajul, elimini X-ul inserat și obții BALLOON.
+
+<Callout kind="warn">
+În general nu poți distinge un X original de unul inserat, iar J devine I la criptare. Eliminarea „tuturor X-urilor în plus” după decriptare poate fi ambiguă. Pentru reversibilitate exactă, aplicația trebuie să declare o regulă de escaping sau că recuperează doar forma normalizată (slide-ul 74).
+</Callout>
+
+## Exemplul cu MURPHY
+
+Materialul teoretic criptează „clocks will run more quickly during free time” cu pătratul MURPHY:
+
+<KeySquare kind="playfair" keyword="MURPHY" rect="RE" title="Pătratul pentru MURPHY; dreptunghiul perechii RE" />
+
+Bigramele sunt CL OC KS WI LX LR UN MO RE QU IC KL YD UR IN GF RE ET IM EX, iar textul criptat:
+
+<Ct block group={2}>YQQBSZXGQTOMAVRLMGNPQIESAYRPFQIGMGLMEPIT</Ct>
+
+<Callout kind="slide-erratum">
+Tabelul bigramelor din materialul teoretic (slide-ul 77) dă RE → GM la prima apariție (în MORE) și IN → QF. Regula dreptunghiului dă **RE → MG** (R trece în coloana lui E: M; E trece în coloana lui R: G), exact cum apare chiar pe același slide la a doua apariție a lui RE (în FREE), și **IN → FQ**. Textul criptat corect este YQQBSZXGQTOMAVRL**MG**NPQIESAYRP**FQ**IGMGLMEPIT, iar cele patru litere E se criptează în G, G, L, I (nu M, G, L, I, cum scrie slide-ul 78). Calculat și testat în `lib/classical/playfair.ts`.
+</Callout>
+
+Cele patru apariții ale lui E au primit trei litere criptate diferite: Playfair ascunde frecvențele literelor individuale mai bine decât o substituție monoalfabetică.
+
+### Ce rămâne vizibil
+
+Structura limbii trece în distribuția bigramelor: o pereche frecventă în engleză (TH, HE) dă o pereche frecventă în textul criptat. Dacă XY devine UV, atunci YX devine VU. Și rotirea ciclică a tuturor liniilor sau coloanelor pătratului dă o cheie echivalentă. Atacul nu testează separat fiecare pereche: toate perechile depind de același pătrat, iar criptanaliza caută structura lui globală (slide-urile 79–80).
+
+## Cifrul celor patru pătrate
+
+Félix Delastelle folosește **patru** pătrate 5 × 5 așezate 2 × 2: stânga-sus și dreapta-jos conțin alfabetul standard, dreapta-sus și stânga-jos conțin alfabete mixte din două chei (aici MURPHY și EXAMPLE).
+
+<div className="grid grid-cols-2 gap-2">
+<KeySquare kind="polybius" cells="ABCDEFGHIKLMNOPQRSTUVWXYZ" labels="12345" title="Stânga-sus (standard)" mark="R" />
+<KeySquare kind="playfair" keyword="MURPHY" title="Dreapta-sus (MURPHY)" mark="Q" />
+<KeySquare kind="playfair" keyword="EXAMPLE" title="Stânga-jos (EXAMPLE)" mark="B" />
+<KeySquare kind="polybius" cells="ABCDEFGHIKLMNOPQRSTUVWXYZ" labels="12345" title="Dreapta-jos (standard)" mark="I" />
+</div>
+
+Pentru o pereche $ab$:
+
+1. cauți $a$ în pătratul stânga-sus și $b$ în cel dreapta-jos;
+2. prima literă criptată stă în dreapta-sus, pe **linia lui $a$** și **coloana lui $b$**;
+3. a doua literă criptată stă în stânga-jos, pe **linia lui $b$** și **coloana lui $a$**.
+
+Pentru perechea RI: R e pe linia 4, coloana 2; I pe linia 2, coloana 4. Dreapta-sus, linia 4, coloana 4: Q. Stânga-jos, linia 2, coloana 2: B. Deci RI → QB. Cele patru celule formează colțurile unui dreptunghi întins peste cele patru pătrate.
+
+Textul se împarte simplu în bigrame (CL OC KS WI LL RU …), fără regula literelor dublate: LL se criptează direct, în EG. Doar o literă rămasă singură la sfârșit primește un X. Rezultatul:
+
+<Ct block group={2}>MIGMBTXBEGSQFIFSMTQFHCIUHSQBFCAOHPQDKX</Ct>
+
+La decriptare pornești de la literele criptate din pătratele mixte și citești literele clare din pătratele standard, pe aceleași dreptunghiuri.
+
+<Callout kind="key">
+Four-square criptează direct perechile de litere egale, poate produce perechi criptate cu litere egale și nu păstrează simetria AB / BA a lui Playfair. Folosește însă două chei și patru pătrate; rămâne vulnerabil la atacuri statistice pe bigrame (slide-ul 89, Remarca 2.1.8).
+</Callout>
+
+## Verifică-te
+
+<Check q="m2-exercises#playfair-encrypt" />
+
+<Check q="m2-quiz#foursquare-doubles" />
+
+## Sarcină
+
+Rezolvă [problema 13](/cryptography/classical-ciphers/problems/) și decriptarea cu cheia LORD PLAYFAIR din autoevaluare. Playfair e obligatoriu în varianta III a [laboratorului](/cryptography/classical-ciphers/lab-1/).

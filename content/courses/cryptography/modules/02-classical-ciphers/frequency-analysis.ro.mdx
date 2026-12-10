@@ -1,10 +1,92 @@
 ---
 title: "Analiza frecvențelor"
-description: "Cum se sparg substituțiile monoalfabetice și ce rezistă mai bine."
+description: "Cum se sparg cifrurile clasice: histograma literelor, tiparul literelor egale, perechi cunoscute și perioada unei chei repetate."
 overview:
-  - "Cum se sparg substituțiile monoalfabetice și ce rezistă mai bine."
-draft: true
-sources: ["Tema 2 -2026 + Laborator N1", "Materialul teoretic - Tema N2 (ro, ru)", "Cifruri_clasice_Probleme_rezolvari_variante_evaluare", "Criptografie_Laborator_1_Cifruri_clasice_2026", "Exemplu de interfață pentru Laborator N1"]
+  - "Ce informație păstrează fiecare familie de cifruri clasice."
+  - "Spargerea lui Caesar cu histograma literelor."
+  - "Tiparul de egalitate și limitele unui eșantion scurt."
+  - "Caesar dintr-o pereche, afinul din două."
+  - "Ideea testului Kasiski pentru Vigenère."
+duration: 20
+draft: false
+sources:
+  - "Tema 2 -2026 + Laborator N1, slides 8, 37, 66, 79, 101 (vulnerabilitatea statistică, criptanaliza substituțiilor monoalfabetice, Playfair, cheia repetată), 123 (testarea rezistenței în laborator)"
+  - "Materialul teoretic - Tema N2 (ro), slide 66 (ideea criptanalizei sistemelor monoalfabetice)"
+  - "Cifruri_clasice_Probleme_rezolvari_variante_evaluare, problemele 4, 7 și 12"
 ---
 
-În pregătire.
+## Introducere
+
+Edgar Allan Poe a scris o povestire întreagă, *Cărăbușul de aur*, despre un pergament cu semne ciudate: eroul numără semnele, presupune că cel mai frecvent e E și desface mesajul literă cu literă. Nu a încercat nicio cheie. Asta e puterea **analizei frecvențelor**: o substituție monoalfabetică schimbă numele literelor, dar nu și cât de des apare fiecare. Limba „se vede prin cifru”. Lecția aceasta adună tot ce ai văzut în modul despre ce lasă să treacă fiecare cifru clasic.
+
+## Ce păstrează fiecare familie
+
+| Cifru | Ce se păstrează | Atac tipic |
+|---|---|---|
+| Transpoziție | literele și frecvențele lor | anagramare, căutarea ordinii coloanelor |
+| Caesar, afin | frecvențele, doar redenumite; cheie mică | 26 sau 312 chei încercate, sau o pereche / două perechi |
+| Substituție cu alfabet mixt | frecvențele și tiparul literelor egale | histograma, digrame, cuvinte scurte |
+| Homofonic | perechile și structura cuvintelor | statistici de digrame și trigrame |
+| Playfair, four-square | distribuția bigramelor | statistici de bigrame, căutare euristică a pătratului |
+| Vigenère cu cheie repetată | periodicitatea | Kasiski, apoi histogramă pe fiecare coloană |
+
+## Spargerea lui Caesar cu histograma
+
+Profilul de referință de mai jos (conturul punctat) e calculat dintr-un paragraf în română scris pentru acest curs: E, A, I, R și T sunt cele mai frecvente litere ale lui. Mută deplasarea până când barele intră în contur.
+
+<FrequencyHistogram />
+
+Pentru propoziția inițială, criptată cu o cheie pe care nu o vezi, cele mai frecvente litere ale textului criptat sunt L (de 10 ori) și P (de 8 ori). Dacă L ar fi A, deplasarea ar fi 11; dacă P ar fi E, deplasarea ar fi tot 11. Două ipoteze care se confirmă reciproc: cheia este 11.
+
+<Callout kind="note">
+Scorul instrumentului adună, pentru fiecare literă decriptată, numărul de apariții înmulțit cu frecvența ei în textul de referință, și alege deplasarea cu scorul cel mai mare. Pe un text de câteva cuvinte poate greși; criteriul de selectare și limitele lui sunt exact ce trebuie să explici la testarea rezistenței din laborator (slide-ul 123).
+</Callout>
+
+Pentru Caesar nu ai nevoie nici măcar de statistică: încerci toate cele 26 de chei. În medie găsești cheia după $(1 + 26)/2 = 13{,}5$ încercări, dacă o poți recunoaște (problema 4).
+
+## Tiparul de egalitate
+
+O substituție monoalfabetică bijectivă păstrează și **care poziții au litere egale**.
+
+<Example title="QXQQY (problema 7)">
+Numerotezi literele în ordinea primei apariții: QXQQY are tiparul 1, 2, 1, 1, 3. Frecvențele relative: Q = 3/5, X = 1/5, Y = 1/5. Dintre candidații ABAAC, ABABC și CDCDE, doar ABAAC are același tipar, cu A ↦ Q, B ↦ X, C ↦ Y. Ceilalți doi au tiparul 1, 2, 1, 2, 3 și cad la poziția 4.
+</Example>
+
+<Callout kind="warn">
+Cea mai frecventă literă a unui mesaj scurt dă o **ipoteză**, nu o identificare sigură: într-un eșantion mic frecvențele pot diferi mult de statisticile limbii. Ordonarea frecvențelor nu determină singură cheia unei substituții arbitrare; produce ipoteze care se confirmă cu digrame, trigrame și cuvinte (slide-ul 66).
+</Callout>
+
+## Perechi cunoscute
+
+Materialul teoretic (slide-ul 66) observă că, odată stabilite câteva corespondențe literă clară – literă criptată, cheia iese direct: pentru Caesar ajunge **o pereche**, pentru afin **două** (bine alese). Ai făcut deja asta în [lecția despre substituție](/cryptography/classical-ciphers/monoalphabetic/) și în [lecția despre cifrul afin](/cryptography/classical-ciphers/affine-cipher/). Acesta e un atac cu text clar cunoscut: nu mai e nevoie de căutare exhaustivă.
+
+## Vigenère: găsești întâi perioada
+
+Vigenère amestecă mai multe alfabete Caesar, deci histograma întregului text e aplatizată. Dar cheia se repetă. Când aceeași bucată de text clar întâlnește aceeași poziție a cheii, produce aceeași bucată de text criptat, iar distanța dintre ele este un multiplu al lungimii cheii. Aceasta este ideea **testului Kasiski**, numit pe slide-ul 101.
+
+<Callout kind="note">
+Slide-urile doar numesc testul Kasiski; exemplul de mai jos este calculat pentru acest curs (`lib/classical/frequency.ts`).
+</Callout>
+
+<Example title="ATACAMLAZORIATACAMLAPRANZ, cheia LUNA">
+Textul criptat este <Ct>LNNCLGYAKIEILNNCLGYAALNNK</Ct>. Secvența LNNCLGYA apare la pozițiile 0 și 12: distanța 12, multiplu de 4, lungimea cheii. Secvența LNN mai apare și la poziția 21 (distanța 21), dar aceea e o coincidență: provine din alt text clar (RAN) criptat cu altă poziție a cheii. Atacul caută divizorul comun al **celor mai multe** distanțe.
+</Example>
+
+După ce ai perioada $p$, împarți textul în $p$ coloane (pozițiile $0, p, 2p, \dots$; $1, p + 1, \dots$; …). Fiecare coloană e un text Caesar, pe care îl spargi cu histograma de mai sus.
+
+## Verifică-te
+
+<Check q="m2-quiz#pattern-candidate" />
+
+<Check q="m2-quiz#pattern-freq" />
+
+<Check q="m2-quiz#vigenere-why-breaks" />
+
+## Sarcină
+
+Rezolvă [problemele 4, 7 și 12](/cryptography/classical-ciphers/problems/). Pentru [laborator](/cryptography/classical-ciphers/lab-1/) pregătește demonstrația de criptanaliză: spațiul cheilor sau ipotezele, numărul de încercări, timpul și criteriul de selectare.
+
+## Resurse suplimentare
+
+- Simon Singh, *The Code Book*, capitolele 1–2: analiza frecvențelor și spargerea cifrului Vigenère de Babbage și Kasiski.
+- David Kahn, *The Codebreakers*: istoria cifrurilor polialfabetice și a spargerii lor.

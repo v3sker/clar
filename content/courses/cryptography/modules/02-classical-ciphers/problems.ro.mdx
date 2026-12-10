@@ -1,9 +1,347 @@
 ---
 title: "Probleme rezolvate"
-description: "Problemele de evaluare la cifrurile clasice, rezolvate."
+description: "Cele 15 probleme din setul de evaluare al Temei 2 și problemele de calcul din autoevaluare, rezolvate pas cu pas."
 kind: problems
-draft: true
-sources: ["Tema 2 -2026 + Laborator N1", "Materialul teoretic - Tema N2 (ro, ru)", "Cifruri_clasice_Probleme_rezolvari_variante_evaluare", "Criptografie_Laborator_1_Cifruri_clasice_2026", "Exemplu de interfață pentru Laborator N1"]
+duration: 60
+draft: false
+sources:
+  - "Cifruri_clasice_Probleme_rezolvari_variante_evaluare, problemele 1–15 (enunțuri, rezolvări, variantele V1–V4)"
+  - "Tema 2 -2026 + Laborator N1, slides 113–118 (autoevaluare și itemi de evaluare)"
 ---
 
-În pregătire.
+Problemele 1–15 sunt cele din setul profesorului, în aceeași ordine; fiecare are și patru variante de evaluare (V1–V4), fără rezolvare, pe care le găsești ca întrebări în [exercițiile modulului](/cryptography/classical-ciphers/exercises/). Alfabetul este A = 0, …, Z = 25, fără spații sau diacritice. Încearcă fiecare problemă înainte să deschizi soluția. Valorile sunt calculate și testate în `lib/classical/` al cursului.
+
+## Problema 1. Caesar: criptarea și deplasarea inversă
+
+Cheia este $k = 5$.
+
+a) Criptează XYZAB, indicând valorile numerice.
+b) Decriptează rezultatul cu o deplasare pozitivă. Care este deplasarea inversă?
+c) Un student propune $D(c) = (c + 5) \bmod 26$. Verifică formula pe prima literă și explică eroarea.
+
+<Solution>
+a) $m = (23, 24, 25, 0, 1)$. Adunând 5 modulo 26: $c = (2, 3, 4, 5, 6)$, adică **CDEFG**.
+
+b) Deplasarea inversă este $26 - 5 = 21$. Adunând 21 modulo 26 obții $(23, 24, 25, 0, 1)$, adică XYZAB. În general, $(m + 5 + 21) \bmod 26 = m$.
+
+c) Pentru C, $c = 2$; formula dă 7, adică H, nu X. Ea aplică încă o criptare. Inversa corectă scade 5 sau adună 21 modulo 26.
+</Solution>
+
+## Problema 2. Caesar: cheia din perechi
+
+Se cunosc perechile X ↦ C, B ↦ G și M ↦ R.
+
+a) Determină cheia din prima pereche și verifică celelalte două.
+b) Decriptează XJHWJY cu cheia găsită.
+c) Altă pereche raportată este Z ↦ E. Este compatibilă? Dar Z ↦ F?
+
+<Solution>
+a) $k = (2 - 23) \bmod 26 = 5$. Pentru B = 1 obții 6 = G; pentru M = 12 obții 17 = R. Ambele confirmă cheia.
+
+b) XJHWJY are valorile (23, 9, 7, 22, 9, 24). Scăzând 5 modulo 26: (18, 4, 2, 17, 4, 19), adică **SECRET**.
+
+c) Z = 25 se transformă în $(25 + 5) \bmod 26 = 4$ = E: compatibilă. Z ↦ F ar cere $k = (5 - 25) \bmod 26 = 6$, deci nu poate proveni din aceeași cheie.
+</Solution>
+
+## Problema 3. Compunerea a două criptări Caesar
+
+Se aplică $E_{k_2}(E_{k_1}(m))$, cu $E_k(m) = (m + k) \bmod 26$ și fiecare cheie în $\{0, \dots, 25\}$.
+
+a) Pentru $k_1 = 9$, $k_2 = 20$, determină cheia echivalentă și criptează AZ.
+b) Câte perechi ordonate $(k_1, k_2)$ există? Câte transformări distincte și câte perechi pentru fiecare?
+c) Dă o pereche de chei nenule pentru care criptarea dublă nu schimbă niciun mesaj. Ce concluzie tragi?
+
+<Solution>
+a) $E_{k_2}(E_{k_1}(m)) = (m + k_1 + k_2) \bmod 26$. Cheia echivalentă este $29 \bmod 26 = 3$: A ↦ D, Z ↦ C, deci **DC**.
+
+b) Sunt $26^2 = 676$ de perechi, dar numai 26 de transformări. Pentru fiecare cheie echivalentă $s$, fiecare $k_1$ determină unic $k_2 = (s - k_1) \bmod 26$, deci 26 de perechi.
+
+c) De exemplu (7, 19): suma 26, cheia echivalentă 0, toate mesajele rămân neschimbate. Criptarea dublă nu mărește spațiul efectiv al cheilor.
+</Solution>
+
+## Problema 4. Forța brută și informația suplimentară
+
+Toate cele 26 de chei Caesar sunt admise, echiprobabile; încercările se fac fără repetare, într-o ordine fixă.
+
+a) Câte încercări sunt necesare în cel mai rău caz și în medie, dacă cheia corectă poate fi recunoscută?
+b) Se interceptează o singură literă criptată, D. Arată că atât A, cât și B pot fi literele inițiale și determină cheile.
+c) Dacă se știe că litera inițială este B, ce model de atac e disponibil? De ce nu mai e nevoie de căutare exhaustivă?
+
+<Solution>
+a) Cel mult **26**; media este $(1 + 26)/2 = 13{,}5$, pentru că poziția cheii corecte în listă este uniform distribuită.
+
+b) D = 3. Dacă $m$ = A = 0, atunci $k = 3$; dacă $m$ = B = 1, atunci $k = 2$. De fapt fiecare dintre cele 26 de litere are o cheie compatibilă: o singură literă criptată nu identifică cheia.
+
+c) Atac cu text clar cunoscut: se cunoaște perechea (B, D), iar $k = (c - m) \bmod 26 = 2$ rezultă direct. Ipoteza de la (a), că cheia corectă poate fi recunoscută, nu este automată.
+</Solution>
+
+## Problema 5. Existența decriptării unice
+
+Pe alfabetul $\{0, 1, 2, 3\}$ se propun două transformări pentru o cheie fixă:
+
+| $m$ | 0 | 1 | 2 | 3 |
+|---|---|---|---|---|
+| $E(m)$ | 2 | 0 | 2 | 1 |
+| $F(m)$ | 2 | 0 | 3 | 1 |
+
+a) Care transformare permite decriptarea unică? Justifică din tabel.
+b) Construiește tabelul de decriptare pentru transformarea validă și verifică $D(F(2)) = 2$.
+c) Este suficient ca o transformare să fie bijectivă pentru a fi sigură? Dă un exemplu.
+
+<Solution>
+a) $E(0) = E(2) = 2$: destinatarul nu poate decide între 0 și 2. **F** este bijectivă: valorile 0, 1, 2, 3 apar fiecare exact o dată.
+
+b) Inversezi corespondențele:
+
+| $c$ | 0 | 1 | 2 | 3 |
+|---|---|---|---|---|
+| $D(c)$ | 1 | 3 | 0 | 2 |
+
+$F(2) = 3$ și $D(3) = 2$, cum se cere.
+
+c) Nu. Identitatea $F(m) = m$ e bijectivă și ușor de inversat, dar nu ascunde nimic. Bijectivitatea asigură corectitudinea decriptării, nu confidențialitatea.
+</Solution>
+
+## Problema 6. Caesar: confidențialitate și integritate
+
+Alice transmite B criptat cu Caesar, $k = 4$. Bob decriptează orice literă primită, fără verificări.
+
+a) Ce literă se transmite? Ce poate observa un adversar pasiv?
+b) În tranzit, un adversar înlocuiește litera criptată cu următoarea din alfabet (ciclic). Ce decriptează Bob?
+c) Poate Bob identifica modificarea prin simpla decriptare? Ce serviciu de securitate lipsește?
+
+<Solution>
+a) B = 1, $c = (1 + 4) \bmod 26 = 5$ = **F**. Adversarul pasiv vede F fără să modifice mesajul; poate încerca să deducă textul clar.
+
+b) Se recepționează G = 6. Bob obține $(6 - 4) \bmod 26 = 2$ = **C**, nu B. Acesta e un comportament activ.
+
+c) C este o literă validă: decriptarea reușește matematic, dar Bob nu poate constata alterarea. Lipsește un mecanism de verificare a **integrității** (și, pentru a confirma sursa, de autentificare a mesajului).
+</Solution>
+
+## Problema 7. Substituția monoalfabetică: tiparul de egalitate
+
+O substituție monoalfabetică bijectivă folosește aceeași permutare a alfabetului la toate pozițiile. Se observă QXQQY; candidații sunt ABAAC, ABABC și CDCDE.
+
+a) Determină tiparul de egalitate al textului criptat și frecvențele literelor.
+b) Care candidat e compatibil? Construiește corespondențele.
+c) Dacă Q e cea mai frecventă literă a unui mesaj scurt, poți deduce sigur ce literă clară îi corespunde?
+
+<Solution>
+a) QXQQY are tiparul 1, 2, 1, 1, 3. Frecvențele relative: $f(Q) = 3/5$, $f(X) = 1/5$, $f(Y) = 1/5$.
+
+b) **ABAAC** are același tipar: A ↦ Q, B ↦ X, C ↦ Y. Ceilalți doi au tiparul 1, 2, 1, 2, 3, incompatibil la poziția 4. Corespondențele parțiale se pot completa la o permutare.
+
+c) Nu. Un cifru monoalfabetic păstrează frecvențele și doar schimbă etichetele literelor. Într-un eșantion scurt frecvențele pot diferi de statisticile limbii: cea mai frecventă literă dă o ipoteză, nu o identificare sigură.
+</Solution>
+
+## Problema 8. Transpoziție: inversarea permutării
+
+Blocurile de 4 litere se criptează prin $c_i = m_{\pi(i)}$, cu $\pi = (3, 1, 4, 2)$.
+
+a) Criptează DATA.
+b) Determină permutarea inversă și recuperează blocul.
+c) Înlocuiești prima literă din DATA cu R. Câte poziții ale textului criptat se schimbă? Ce spune asta despre difuzie? Ce se întâmplă cu frecvențele?
+
+<Solution>
+a) $m$ = (D, A, T, A). Ordinea 3, 1, 4, 2 dă (T, D, A, A): **TDAA**.
+
+b) Din $c_1 = m_3$, $c_2 = m_1$, $c_3 = m_4$, $c_4 = m_2$ rezultă $m = (c_2, c_4, c_1, c_3)$. Inversa este **(2, 4, 1, 3)**; obții DATA.
+
+c) RATA devine TRAA: se schimbă o singură poziție, a doua. Permutarea mută influența unei litere, dar nu o răspândește singură la mai multe poziții. Pentru fiecare mesaj, transpoziția păstrează numărul de apariții al fiecărei litere.
+</Solution>
+
+## Problema 9. Cifrul afin: alegerea parametrilor
+
+Regula este $c = (am + b) \bmod 26$. Se propun cheile $(2, 3)$ și $(5, 3)$.
+
+a) Pentru care cheie există inversul lui $a$ modulo 26?
+b) Pentru cheia nevalidă, calculează criptările lui A și N. Ce consecință are?
+c) Pentru cheia validă, calculează inversul lui $a$, criptează AZ și decriptează rezultatul.
+
+<Solution>
+a) $\gcd(2, 26) = 2$, deci 2 nu e inversabil. $\gcd(5, 26) = 1$, iar $5 \cdot 21 = 105 = 4 \cdot 26 + 1$, deci $5^{-1} \equiv 21 \pmod{26}$.
+
+b) A = 0 și N = 13 dau 3 și $(2 \cdot 13 + 3) \bmod 26 = 3$: ambele **D**. Decriptarea unică e imposibilă.
+
+c) Cu $a = 5$, $b = 3$: A ↦ D; Z ↦ $(5 \cdot 25 + 3) \bmod 26 = 24$ = Y, deci **DY**. Decriptezi cu $m = 21(c - 3) \bmod 26$: pentru D obții 0, pentru Y obții $441 \bmod 26 = 25$. Rezultă AZ.
+</Solution>
+
+## Problema 10. Cifrul afin: determinarea cheii
+
+$c = (am + b) \bmod 26$, $\gcd(a, 26) = 1$. Se cunosc A ↦ D și C ↦ N.
+
+a) Determină $b$ și rezolvă congruența pentru $a$ ($0 \le a < 26$).
+b) Elimină valorile nevalide și verifică cheia cu perechea B ↦ I.
+c) Dacă în locul perechii cu C ai cunoaște doar N ↦ Q (și A ↦ D), ar fi cheia unică?
+
+<Solution>
+a) A = 0, D = 3, deci $b = 3$. Din C = 2 și N = 13: $2a \equiv 10 \pmod{26}$, echivalent cu $a \equiv 5 \pmod{13}$. Candidați: **5 și 18**.
+
+b) $\gcd(18, 26) = 2$, deci 18 nu e admis. $a = 5$ e valid; B = 1 ↦ $(5 + 3) \bmod 26 = 8$ = I, ceea ce confirmă cheia **(5, 3)**.
+
+c) N = 13, Q = 16 dau $13a \equiv 13 \pmod{26}$, adică $a$ impar. Există **12** valori valide: toate cele 13 valori impare din 1, …, 25, cu excepția lui 13. Cheia nu e unică.
+</Solution>
+
+## Problema 11. Vigenère: alinierea cheii
+
+$c_i = (m_i + k_{i \bmod 3}) \bmod 26$, cu cheia BCD, adică (1, 2, 3).
+
+a) Criptează ABCDE și verifică prin decriptare.
+b) Mesajul e procesat în fragmentele AB și CDE. Ce text criptat obții dacă reiei cheia de la prima literă la fiecare fragment?
+c) Cum trebuie actualizat indicele cheii ca să obții același rezultat ca la mesajul întreg?
+
+<Solution>
+a) $m = (0, 1, 2, 3, 4)$, cheia extinsă (1, 2, 3, 1, 2). Sumele: (1, 3, 5, 4, 6), adică **BDFEG**. Scăderea acelorași deplasări dă (0, 1, 2, 3, 4) = ABCDE.
+
+b) Primul fragment dă BD. Reluând cheia, al doilea folosește (1, 2, 3): (3, 5, 7) = DFH. Rezultatul greșit: **BDDFH**.
+
+c) Se păstrează poziția globală modulo 3. Al doilea fragment începe la $i = 2$, cu deplasarea 3, apoi 1 și 2. Alinierea trebuie păstrată și la decriptare.
+</Solution>
+
+## Problema 12. Vigenère: cheia și perioada observată
+
+Se cunosc $m$ = AAAAAA și $c$ = DBFDBF, de la prima poziție a cheii.
+
+a) Calculează cele șase deplasări și perioada minimă compatibilă cu fragmentul.
+b) Dacă lungimea cheii e 3, determină cheia și criptează TEST.
+c) Fără să știi lungimea cheii, poți afirma că perioada minimă a șirului infinit al cheii este exact 3? Dă un contraexemplu.
+
+<Solution>
+a) A = 0, deci deplasările sunt (3, 1, 5, 3, 1, 5). Perioada 1 nu e compatibilă (primele două valori diferă); 2 nu e (prima și a treia diferă); **3** este.
+
+b) Cheia **DBF** dă deplasările (3, 1, 5, 3) pentru TEST = (19, 4, 18, 19): (22, 5, 23, 22), adică **WFXW**.
+
+c) Nu. Cheia DBFDBFA, de lungime 7, generează aceleași șase deplasări inițiale, dar la poziția 7 produce 0, nu 3; perioada ei minimă e 7, pentru că A apare o singură dată. Un fragment finit nu stabilește singur perioada reală.
+</Solution>
+
+## Problema 13. Playfair: criptarea și decriptarea
+
+Alfabet de 25 de litere (J = I). Pătratul se completează pe linii cu literele cuvântului-cheie fără repetări, apoi cu literele neutilizate în ordine alfabetică. La perechi: X după prima literă când următoarea e identică, X la o literă finală fără pereche; Q dacă litera repetată sau rămasă e X. Linie: ciclic la dreapta; coloană: ciclic în jos; altfel, dreptunghi.
+
+a) Construiește pătratul pentru MONARCHY și formează perechile lui BALLOON.
+b) Criptează toate perechile.
+c) Decriptează. Se pot elimina întotdeauna fără ambiguitate literele de completare?
+
+<Solution>
+a)
+
+<KeySquare kind="playfair" keyword="MONARCHY" />
+
+Perechile sunt BA, LX, LO, ON: după BA, cele două L ar forma o pereche de litere egale, deci se introduce X după primul L, iar al doilea L trece la perechea următoare. Mesajul pregătit: BALXLOON.
+
+b) BA ↦ IB (aceeași coloană); LX ↦ SU (dreptunghi); LO ↦ PM (dreptunghi); ON ↦ NA (aceeași linie). Textul criptat: **IBSUPMNA**.
+
+c) La decriptare se aplică deplasări spre stânga și în sus, iar regula dreptunghiului rămâne. IB ↦ BA, SU ↦ LX, PM ↦ LO, NA ↦ ON: BALXLOON. Știind mesajul, elimini X-ul inserat și obții BALLOON. În general nu poți distinge un X original de unul inserat; și înlocuirea lui J cu I e ambiguă fără informații suplimentare.
+</Solution>
+
+## Problema 14. Vigenère: criptarea și decriptarea
+
+Mesajul este SECRET, cheia LUNA, repetată ciclic de la prima literă.
+
+a) Scrie cheia extinsă și valorile numerice ale celor două șiruri.
+b) Criptează cu $c_i = (m_i + k_i) \bmod 26$.
+c) Decriptează și verifică.
+
+<Solution>
+a) Cheia extinsă este LUNALU.
+
+b)
+
+<VigenereTable text="SECRET" keyword="LUNA" />
+
+Sumele sunt 29, 24, 15, 17, 15, 39; modulo 26: **DYPRPN**.
+
+c) $m_i = (c_i - k_i) \bmod 26$: diferențele (−8, 4, 2, 17, 4, −7) devin (18, 4, 2, 17, 4, 19), adică SECRET. În general, $(m_i + k_i - k_i) \bmod 26 = m_i$.
+</Solution>
+
+## Problema 15. ADFGX: substituția și transpoziția pe coloane
+
+Pătrat 5 × 5 cu liniile și coloanele A, D, F, G, X, completat pe linii cu literele distincte ale primei chei, apoi cu cele rămase (J = I). Fiecare literă devine (eticheta liniei, eticheta coloanei). Șirul se scrie pe linii sub a doua cheie și se citește pe coloane, în ordinea alfabetică a literelor cheii; ultima linie nu se completează.
+
+a) Pentru ATACA și cheile SECRET (substituție), MARS (transpoziție), construiește pătratul și șirul de substituție.
+b) Efectuează transpoziția.
+c) Decriptează, indicând lungimile coloanelor.
+
+<Solution>
+a)
+
+<KeySquare kind="adfgx" keyword="SECRET" />
+
+Perechile pentru ATACA: DA AX DA AF DA; șirul de substituție este **DAAXDAAFDA**.
+
+b)
+
+<TranspositionTable text="DAAXDAAFDA" keyword="MARS" />
+
+Ordinea de citire este A, M, R, S (coloanele 2, 1, 3, 4): AAA, DDD, AA, XF. Textul criptat: **AAADDDAAXF**.
+
+c) Lungimea 10, cheia de 4 litere: $10 = 2 \cdot 4 + 2$, deci primele două coloane din tablou au câte 3 simboluri, ultimele două câte 2. Separi textul criptat în ordinea alfabetică a cheii: AAA | DDD | AA | XF. Reașezi coloanele sub M, A, R, S și citești pe linii: DAAXDAAFDA. Perechile DA, AX, DA, AF, DA dau A, T, A, C, A: **ATACA**.
+</Solution>
+
+## Probleme de calcul din autoevaluare
+
+Prezentarea Temei 2 se încheie cu probleme de autoevaluare (slide-urile 113–117). Cele de mai jos au o convenție neambiguă și sunt rezolvate aici; problemele 10–12 (Polybius și Playfair 6 × 6, checkerboard cu cheia MURPHY) îți cer să declari singur alfabetul și regulile, deci sunt exerciții de implementare pentru laborator.
+
+### Autoevaluare 9. Cifrul afin
+
+Criptează THE TREE IS A GOOD HIDING PLACE cu $a = 5$, $b = 8$ în $\mathbb{Z}_{26}$, apoi decriptează.
+
+<Solution>
+Textul normalizat (fără spații) este THETREEISAGOODHIDINGPLACE. Cu $E(x) = (5x + 8) \bmod 26$: T = 19 → $103 \bmod 26 = 25$ = Z, H = 7 → 43 → 17 = R, E = 4 → 28 → 2 = C, …
+
+<Ct block group={5}>ZRCZPCCWUIMAAXRWXWVMFLISC</Ct>
+
+Decriptarea folosește $5^{-1} = 21$: $D(y) = 21(y - 8) \bmod 26$, și redă textul normalizat (spațiile se pierd la normalizare).
+</Solution>
+
+### Autoevaluare 13. Playfair cu cheia LORD PLAYFAIR
+
+Decriptează SKC YLQF YOG YV SKC NYOK NRVFLIX XM cu un pătrat derivat din cheia LORD PLAYFAIR.
+
+<Solution>
+Literele distincte ale cheii sunt L, O, R, D, P, A, Y, F, I:
+
+<KeySquare kind="playfair" keyword="LORDPLAYFAIR" />
+
+Perechile SK, CY, LQ, FY, OG, YV, SK, CN, YO, KN, RV, FL, IX, XM se decriptează în
+
+<Ct block group={2}>THEARMYAREONTHEMOVETOWARDSUS</Ct>
+
+adică THE ARMY ARE ON THE MOVE TOWARDS US. Nu apare nicio literă de completare.
+</Solution>
+
+### Autoevaluare 14 și 15. Vigenère
+
+Criptează HONESTY IS THE BEST POLICY - WHEN THERE IS MONEY IN IT cu cheia CIPHER. Decriptează KLTMJDQSXFXYHLWLTMEZMNTPYJ cu cheia ALBERTI.
+
+<Solution>
+Textul normalizat are 42 de litere; cheia CIPHER se repetă de 7 ori:
+
+<Ct block group={6}>JWCLWKAQHALVDMHATFNQRFAYGVIOIIGQHTSEGGXUMK</Ct>
+
+Pentru a doua, cheia ALBERTI se aliniază de la prima literă și se scade modulo 26 la fiecare poziție (K − A = K, L − L = A, T − B = S, …):
+
+<Ct block>KASISKISMETHODWASINGENIOUS</Ct>
+
+adică KASISKIS METHOD WAS INGENIOUS: mesajul vorbește chiar despre metoda care sparge Vigenère.
+</Solution>
+
+### Autoevaluare 16. ADFGX
+
+Criptează CLOCKS WILL RUN MORE QUICKLY DURING FREE TIME cu cheia de pătrat MONKEYS și cheia de transpoziție ZEBRAS. Arată textul normalizat, șirul de coordonate și rezultatul transpoziției.
+
+<Solution>
+Folosim ADFGX (alfabetul are doar litere, J = I). Pătratul:
+
+<KeySquare kind="adfgx" keyword="MONKEYS" />
+
+Textul normalizat: CLOCKSWILLRUNMOREQUICKLYDURINGFREETIME (38 de litere). Coordonatele (76 de simboluri):
+
+<Ct block group={2}>DXGAADDXAGDDXFFXGAGAGGXAAFAAADGGAXGFXAFXDXAGGADAFAXAGGFXAFFFFDGGAXAXGXFXAAAX</Ct>
+
+Scrise sub ZEBRAS (ranguri 6, 3, 2, 4, 1, 5) pe 13 linii, cu $76 = 12 \cdot 6 + 4$ (primele patru coloane au 13 simboluri, ultimele două 12), și citite în ordinea cheii:
+
+<Ct block group={5}>ADGXAGDDGFAFGAFGAAFGXAGGAXXFAFGAGAXDXAAGXGAXXAAFGXXDDAADFXAGFXXDDXGAGXAFFFAA</Ct>
+
+La decriptare anulezi întâi transpoziția, apoi coordonatele.
+</Solution>

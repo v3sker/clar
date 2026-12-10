@@ -1,10 +1,114 @@
 ---
-title: "Polybius, Nihilist și tabla cu cifre decalate"
-description: "Litere transformate în coordonate și cifre."
+title: "Fracționarea: Polybius, Nihilist, checkerboard"
+description: "O literă devine o pereche de coordonate: pătratul Polybius, cifrul Nihilist și tabla cu cifre decalate."
 overview:
-  - "Litere transformate în coordonate și cifre."
-draft: true
-sources: ["Tema 2 -2026 + Laborator N1", "Materialul teoretic - Tema N2 (ro, ru)", "Cifruri_clasice_Probleme_rezolvari_variante_evaluare", "Criptografie_Laborator_1_Cifruri_clasice_2026", "Exemplu de interfață pentru Laborator N1"]
+  - "Pătratul Polybius: o literă, două coordonate."
+  - "Unde stă cheia într-un pătrat Polybius."
+  - "Cifrul Nihilist: coordonate adunate cu o a doua cheie."
+  - "Straddling checkerboard: coduri de o cifră și de două cifre, fără separatori."
+duration: 25
+draft: false
+sources:
+  - "Tema 2 -2026 + Laborator N1, slides 47–65 (fracționare, Polybius, Nihilist, straddling checkerboard)"
+  - "Materialul teoretic - Tema N2 (ro), slides 47–65 (Exemplele 2.1.14–2.1.17, Remarcile 2.1.2–2.1.6)"
 ---
 
-În pregătire.
+## Introducere
+
+Cum transmiți litere cu torțe? Polybios, în Grecia antică, a pus alfabetul într-un pătrat: ridici întâi atâtea torțe câte arată linia literei, apoi atâtea câte arată coloana. Fiecare literă devine **două** semnale dintr-un set mic. Aceasta este **fracționarea**: un simbol al textului clar e reprezentat prin mai multe componente. Singură e doar o codificare; combinată cu o cheie sau cu o transpoziție, ajunge baza unor cifruri folosite în Primul Război Mondial.
+
+## Pătratul Polybius
+
+Profesorul pune în pătrat cele 25 de litere care rămân după ce elimină W (pentru texte în engleză se elimină sau se contopesc de regulă J sau K), cu liniile și coloanele etichetate A–E:
+
+<KeySquare kind="polybius" cells="ABCDEFGHIJKLMNOPQRSTUVXYZ" labels="ABCDE" mark="MERGACS" title="Pătratul Polybius 5×5, fără W" />
+
+<Example title="MERGEM ACASA">
+M e pe linia C, coloana C: **CC**. E: **AE**. R: **DC**. G: **BB**. Continui literă cu literă:
+
+<Ct block label="Text criptat" group={2}>CCAEDCBBAECCAAACAADDAA</Ct>
+
+La decriptare citești câte două litere: prima e linia, a doua coloana.
+</Example>
+
+<Callout kind="note">
+Dacă privești fiecare pereche ca o unitate, ai 25 de simboluri posibile (AA, AB, …, EE): o substituție monoalfabetică. Dacă privești fluxul transmis, alfabetul are doar 5 simboluri. Distincția contează când analizezi frecvențele și când aplici apoi o transpoziție (slide-ul 51).
+</Callout>
+
+### Unde e cheia?
+
+Dacă pătratul standard și etichetele sunt publice, Polybius nu are cheie: e o simplă codificare. O cheie apare când literele se așază în pătrat într-o ordine secretă, de exemplu un alfabet mixt generat de un cuvânt-cheie, sau când etichetele sunt permutate. Pentru un alfabet de $q$ simboluri alegi cel mai mic $n$ cu $n^2 \ge q$ (un pătrat 6 × 6 cuprinde 26 de litere și 10 cifre) și declari ce faci cu celulele în plus.
+
+## Cifrul Nihilist
+
+Nihilist adaugă o operație numerică dependentă de cheie:
+
+1. Construiești un pătrat Polybius dintr-un cuvânt-cheie, cu etichetele 1–5.
+2. Fiecare literă a textului devine numărul de două cifre „linie, coloană”.
+3. Un al doilea cuvânt-cheie se transformă la fel și se repetă pe lungimea mesajului.
+4. Aduni numerele poziție cu poziție.
+
+<KeySquare kind="polybius" keyword="SIMPLE" labels="12345" mark="THEARLYBID" title="Pătratul cu cheia SIMPLE" />
+
+<Example title="the early bird, cheia EASY">
+EASY dă 21, 22, 11, 54. Primele patru litere, T H E E, dau 44, 33, 21, 21. Sumele: $44 + 21 = 65$, $33 + 22 = 55$, $21 + 11 = 32$, $21 + 54 = 75$.
+
+| Literă | T | H | E | E | A | R | L | Y | B | I | R | D |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Text | 44 | 33 | 21 | 21 | 22 | 43 | 15 | 54 | 23 | 12 | 43 | 25 |
+| Cheie | 21 | 22 | 11 | 54 | 21 | 22 | 11 | 54 | 21 | 22 | 11 | 54 |
+| Sumă | 65 | 55 | 32 | 75 | 43 | 65 | 26 | 108 | 44 | 34 | 54 | 79 |
+</Example>
+
+<Callout kind="note">
+Y + Y = 54 + 54 = 108. Prezentarea din 2026 (slide-ul 55) păstrează sumele peste 99 ca numere de trei cifre, cum e în tabel. Materialul teoretic (slide-ul 57) scrie 08: aceasta înseamnă adunare modulo 100, o variantă diferită, care trebuie declarată ca atare. În laborator alegi o singură convenție și o folosești și la decriptare.
+</Callout>
+
+## Straddling checkerboard
+
+Ultimul pas: coduri de **lungime variabilă**. Literele frecvente primesc o cifră, celelalte două, iar textul criptat e un șir de cifre fără separatori.
+
+<LetterGrid
+  title="Tabla din Exemplul 2.1.16: cheia MURPHY, prefixele 1, 2, 3"
+  cells={[["M", "", "", "", "U", "R", "P", "H", "Y", "␣"], [..."ABCDEFGIJK"], [..."LNOQSTVWXZ"], [..."0123456789"]]}
+  colHeaders={["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]}
+  rowHeaders={["", "1", "2", "3"]}
+  empty="–"
+/>
+
+Prima linie conține literele cheii MURPHY și spațiul. Sub cifrele 1, 2, 3 celulele rămân libere, pentru că 1, 2 și 3 sunt **prefixe**: ele indexează celelalte linii.
+
+- O literă din prima linie se codifică prin cifra coloanei: M = 0, U = 4, spațiul = 9.
+- O literă din altă linie se codifică prin prefixul liniei urmat de coloană: C = 12, L = 20, O = 22.
+
+<Example title="clocks will run more quickly during free time">
+C L O C K S ␣ W … devine 12, 20, 22, 12, 19, 24, 9, 27, … Lipite:
+
+<Ct block group={5}>1220221219249271720209542190225149234171219208913451721169155141492517014</Ct>
+</Example>
+
+<Callout kind="key">
+La decriptare citești cifră cu cifră: dacă cifra **nu** e prefix, ea singură e un simbol; dacă e prefix (1, 2 sau 3), citești și cifra următoare. Rezervarea prefixelor face codul decodabil fără separatori (slide-ul 60).
+</Callout>
+
+### Mai multe chei
+
+Exemplul 2.1.17 separă trei roluri: cuvântul PLAYWRIGHT ordonează coloanele (rangurile alfabetice 1…10, cu 10 scris 0: 6 5 1 0 9 7 4 2 3 8), MURPHY generează alfabetul mixt, iar 1, 3, 8 sunt prefixele. În interfața din laborator, fiecare rol are câmpul lui.
+
+<Callout kind="slide-erratum">
+Materialul teoretic (slide-ul 64) dă pentru Exemplul 2.1.17 un text criptat de 74 de cifre. Cu tabla de pe același slide, Y (din QUICKLY) se codifică prin **4** (prima linie, coloana etichetată 4), dar textul tipărit are în acel loc 34, adică V: decriptat, dă QUICKLV. Textul corect are 73 de cifre: `1136311118392321236362053526310192305121118364210501235142170191923712619` (calculat și testat în `lib/classical/fractionation.ts`).
+</Callout>
+
+Lungimea variabilă face mai puțin directă legătura dintre pozițiile textului clar și ale celui criptat; urmată de o transpoziție, împrăștie și mai mult componentele. Rămâne totuși un cifru clasic, nu o protecție modernă.
+
+## Verifică-te
+
+<Check q="m2-quiz#polybius-encrypt" />
+
+<Check q="m2-quiz#checkerboard-decode" />
+
+<Check q="m2-quiz#nihilist-sum" />
+
+## Sarcină
+
+Pătratul Polybius 6 × 6 și checkerboard-ul din autoevaluarea Temei 2 (slide-ul 114) sunt exerciții bune de implementare: declari alfabetul și regulile, apoi verifici că decodorul reconstruiește exact secvența inițială (slide-ul 63).

@@ -1,10 +1,130 @@
 ---
 title: "Cifruri cu transpoziție"
-description: "Rail Fence, trasee, transpoziția pe coloană și Myszkowski."
+description: "Aceleași litere, în altă ordine: permutarea unui bloc, Rail Fence, cifrul itinerar, transpoziția pe coloană și Myszkowski."
 overview:
-  - "Rail Fence, trasee, transpoziția pe coloană și Myszkowski."
-draft: true
-sources: ["Tema 2 -2026 + Laborator N1", "Materialul teoretic - Tema N2 (ro, ru)", "Cifruri_clasice_Probleme_rezolvari_variante_evaluare", "Criptografie_Laborator_1_Cifruri_clasice_2026", "Exemplu de interfață pentru Laborator N1"]
+  - "Cum criptezi un bloc cu o permutare π și cum o inversezi."
+  - "Rail Fence și Redefence: scrierea în zigzag."
+  - "Cifrul itinerar: alt traseu la citire decât la scriere."
+  - "Transpoziția pe coloană, regulată și neregulată, și cum refaci tabloul la decriptare."
+  - "Myszkowski: cheia cu litere repetate."
+duration: 25
+draft: false
+sources:
+  - "Tema 2 -2026 + Laborator N1, slides 7–19 (taxonomie, principiul transpoziției, Rail Fence, Redefence, cifrul itinerar, pe coloană, Myszkowski)"
+  - "Materialul teoretic - Tema N2 (ro), slides 8–19 (Exemplele 2.1.1–2.1.6)"
+  - "Cifruri_clasice_Probleme_rezolvari_variante_evaluare, problema 8"
 ---
 
-În pregătire.
+## Introducere
+
+Ia cuvântul **FLOARE** și amestecă-i literele: **LFORAE**. Nicio literă nu s-a schimbat, s-au mutat doar locurile. Oricine numără literele vede același A, același E, același R; nu știe însă în ce ordine trebuie puse. Aceasta este toată ideea unui **cifru cu transpoziție** (permutare): cheia spune cum se amestecă pozițiile, iar decriptarea le pune la loc.
+
+Cifrurile clasice se împart în trei familii: **transpoziții** (mută simbolurile), **substituții** (schimbă simbolurile) și **cifruri mixte** (le combină, ca ADFGX). În lecția aceasta și în următoarele două lucrezi cu prima familie.
+
+## Permutarea unui bloc
+
+Textul se taie în blocuri de câte $n$ simboluri și fiecare bloc trece prin aceeași permutare $\pi$.
+
+<Example title="FLOARE ALBASTRA cu π = (2 1 3)">
+Permutarea $\pi = \begin{pmatrix} 1 & 2 & 3 \\ 2 & 1 & 3 \end{pmatrix}$ schimbă între ele primele două poziții ale fiecărui bloc de 3 și o lasă pe a treia pe loc. Spațiul contează ca simbol și se notează „_”:
+
+<Ct block label="Text clar" group={3}>FLOARE_ALBASTRA</Ct>
+
+<Ct block label="Text criptat" group={3}>LFORAEA_LABSRTA</Ct>
+</Example>
+
+În problemele profesorului regula se scrie $c_i = m_{\pi(i)}$: litera $i$ a blocului criptat este litera $\pi(i)$ a blocului clar.
+
+<Example title="DATA cu π = (3, 1, 4, 2) (problema 8)">
+$c_1 = m_3 = T$, $c_2 = m_1 = D$, $c_3 = m_4 = A$, $c_4 = m_2 = A$, deci **DATA → TDAA**. Pentru decriptare citești invers: din $c_1 = m_3$ rezultă $m_3 = c_1$ și așa mai departe, adică $m = (c_2, c_4, c_1, c_3)$. Permutarea inversă este $\pi^{-1} = (2, 4, 1, 3)$ și TDAA → DATA.
+</Example>
+
+<Callout kind="def" title="Cifrul cu transpoziție">
+Cheia de criptare este o permutare $\pi \in S_n$ a pozițiilor unui bloc de $n \ge 2$ simboluri; cheia de decriptare este $\pi^{-1}$. Simbolurile nu se schimbă, se schimbă numai pozițiile lor. Pentru blocuri de $n$ simboluri există $n!$ permutări.
+</Callout>
+
+<Callout kind="warn">
+Transpoziția păstrează numărul de apariții al fiecărei litere. Dacă schimbi o literă din DATA (RATA), în textul criptat se schimbă tot o singură poziție (TRAA): permutarea mută influența unei litere, dar nu o răspândește. De aceea transpoziția singură e slabă la criptanaliză.
+</Callout>
+
+## Rail Fence și Redefence
+
+**Rail Fence** (gardul în zigzag) scrie textul în zigzag pe câteva linii („șine”) și citește apoi liniile una după alta. Numărul de linii face parte din cheie.
+
+<Example title="„an example of transposition” pe 2 linii">
+În exemplul profesorului zigzagul pornește de pe linia de **jos**: a (jos), n (sus), e (jos), x (sus), …
+
+<LetterGrid
+  cells={["·N·X·M·L·O·T·A·S·O·I·I·N", "A·E·A·P·E·F·R·N·P·S·T·O·"]}
+  rowHeaders={["linia 1", "linia 2"]}
+/>
+
+Citești întâi linia 1, apoi linia 2: <Ct group={5}>NXMLOTASOIINAEAPEFRNPSTO</Ct>. Gruparea câte 5 e doar o convenție de afișare; spațiile ei nu sunt spațiile textului clar.
+</Example>
+
+**Redefence** adaugă un cuvânt-cheie: textul se scrie în zigzag pe atâtea linii câte litere are cheia, iar liniile se citesc în ordinea alfabetică a literelor cheii. Pentru cheia CASH ordinea este 2, 1, 4, 3: se citește întâi linia a doua (sub A), apoi prima (sub C), a patra (sub H) și a treia (sub S). Cu textul „I started out with nothing, and I still have most of it”, scris de pe prima linie, obții <Ct group={5}>STDWTTINILHMSIIEIHDLOTAUNGTVOTROTHONASIAETF</Ct>.
+
+La decriptare trebuie să știi câte litere are fiecare linie: refaci traseul zigzag pentru lungimea textului, numeri câte poziții cad pe fiecare linie, tai textul criptat în bucăți de acele lungimi (în ordinea cheii) și parcurgi din nou zigzagul.
+
+## Cifrul itinerar
+
+Textul se scrie într-un tablou pe un traseu și se citește pe altul. Cheia include dimensiunile tabloului și cele două trasee.
+
+<Example title="WE ARE DISCOVERED. FLEE AT ONCE, în spirală">
+Profesorul scrie textul pe coloane, în 3 linii, și completează ultimele două celule cu litere rare (J, X):
+
+<LetterGrid cells={["WRIORFEOE", "EESVELANJ", "ADCEDETCX"]} marks={[{ col: 8 }]} />
+
+Cheia: „spirală spre interior, în sensul acelor de ceasornic, pornind din colțul dreapta-sus”. Cobori pe ultima coloană (E, J, X), mergi spre stânga pe ultima linie, urci pe prima coloană, mergi spre dreapta pe prima linie și tot așa: <Ct group={5}>EJXCTEDECDAEWRIORFEONALEVSE</Ct>.
+</Example>
+
+<Callout kind="warn">
+Literele de umplere (J, X aici) trebuie alese sau semnalate astfel încât să poată fi eliminate fără ambiguitate la decriptare (slide-ul 15).
+</Callout>
+
+## Transpoziția pe coloană
+
+Scrii textul pe linii într-un tablou cu atâtea coloane câte litere are cheia și citești coloanele în **ordinea alfabetică a literelor cheii**. Pentru ZEBRAS: A e prima, B a doua, E a treia, R a patra, S a cincea, Z a șasea, deci deasupra coloanelor stă ordinea 6, 3, 2, 4, 1, 5.
+
+<TranspositionTable title="ZEBRAS, varianta neregulată" text="WEAREDISCOVEREDFLEEATONCE" keyword="ZEBRAS" highlightRank={1} />
+
+Citești coloana 1 (sub A), apoi 2 (sub B) și așa mai departe: <Ct group={5}>EVLNACDTESEAROFODEECWIREE</Ct>.
+
+Profesorul arată două variante:
+
+- **regulată**: ultima linie se completează cu litere fără sens (QKJEU în exemplu), tabloul e dreptunghiular și textul criptat e <Ct group={5}>EVLNEACDTKESEAQROFOJDEECUWIREE</Ct>;
+- **neregulată**: ultima linie rămâne incompletă, ca în tabelul de mai sus.
+
+Materialul teoretic notează că varianta regulată divulgă lungimea cheii: lungimea textului criptat devine multiplu de numărul de coloane.
+
+### Decriptarea tabloului neregulat
+
+Nu poți tăia textul criptat în bucăți egale. Mai întâi refaci **forma** tabloului:
+
+<Callout kind="def" title="Lungimile coloanelor">
+Pentru $N$ simboluri și o cheie de $m$ litere, scrise pe linii, $N = q m + r$ cu $0 \le r < m$. Primele $r$ coloane (în ordinea din tablou, nu în ordinea cheii) au câte $q + 1$ simboluri, celelalte câte $q$.
+</Callout>
+
+Pentru exemplul de mai sus, $N = 25$, $m = 6$: $25 = 4 \cdot 6 + 1$, deci doar prima coloană (sub Z) are 5 simboluri, celelalte au câte 4. Abia apoi tai textul criptat în ordinea cheii: coloana 1 (sub A) ia primele 4 simboluri, EVLN; coloana 2 (sub B) următoarele 4, ACDT; … coloana 6 (sub Z) ultimele 5, WIREE. Pui coloanele la locul lor și citești pe linii.
+
+## Myszkowski
+
+Când cheia are litere repetate, Myszkowski le dă **același rang**. Pentru TOMATO: A primește 1, M 2, O 3, T 4, deci șirul este 4, 3, 2, 1, 4, 3. Coloanele cu același rang se citesc **împreună, pe linii, de la stânga la dreapta**.
+
+<TranspositionTable title="Myszkowski, cheia TOMATO" text="WEAREDISCOVEREDFLEEATONCE" keyword="TOMATO" variant="myszkowski" highlightRank={3} />
+
+Rangul 1 (sub A): ROFO. Rangul 2 (sub M): ACDT. Rangul 3 (coloanele marcate, sub cele două O): pe linii, E D, S E, E E, A C, adică EDSEEEAC. Rangul 4 (sub cele două T): WEIVRLENE. Rezultatul: <Ct group={5}>ROFOACDTEDSEEEACWEIVRLENE</Ct>.
+
+La decriptare refaci atât lungimile coloanelor (aceeași regulă $N = qm + r$), cât și gruparea coloanelor care au același rang.
+
+## Verifică-te
+
+<Check q="m2-quiz#columnar-encrypt" />
+
+<Check q="m2-quiz#columnar-lengths" />
+
+<Check q="m2-exercises#perm-encrypt" />
+
+## Sarcină
+
+Rezolvă [problema 8](/cryptography/classical-ciphers/problems/) (permutarea unui bloc și inversa ei). Varianta III a [laboratorului](/cryptography/classical-ciphers/lab-1/) cere Myszkowski.

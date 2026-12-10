@@ -1,9 +1,128 @@
 ---
 title: "Laboratorul 1: cifruri clasice"
-description: "Aplicația cu patru cifruri clasice, pe variante."
+description: "O aplicație care criptează și decriptează cu patru cifruri clasice, pe variante, cu pașii intermediari vizibili și o demonstrație de criptanaliză."
 kind: lab
-draft: true
-sources: ["Tema 2 -2026 + Laborator N1", "Materialul teoretic - Tema N2 (ro, ru)", "Cifruri_clasice_Probleme_rezolvari_variante_evaluare", "Criptografie_Laborator_1_Cifruri_clasice_2026", "Exemplu de interfață pentru Laborator N1"]
+duration: 30
+draft: false
+grading:
+  - "Criteriul minim de acceptare: pentru fiecare cifru implementat se demonstrează corectitudinea pe exemple cunoscute și se verifică reversibilitatea criptării și decriptării conform politicii de normalizare declarate."
+  - "Se evaluează în primul rând corectitudinea algoritmilor, claritatea parametrilor, vizibilitatea pașilor intermediari și posibilitatea de a reproduce criptarea și decriptarea; aspectul grafic este orientativ."
+  - "Pentru cel puțin un cifru: demonstrație de criptanaliză (forță brută sau analiză statistică), cu spațiul cheilor sau ipotezele, numărul de încercări, timpul și criteriul de selectare. Nu ajunge un buton „Attack”: trebuie să explici mecanismul atacului și limitele lui."
+  - "La susținere (8–10 minute) demonstrezi că înțelegi algoritmii, nu doar că aplicația produce un rezultat."
+checklist:
+  - { id: variant, text: "Am aflat varianta mea (I, II sau III) și cele patru cifruri obligatorii." }
+  - { id: normalization, text: "Am ales și am documentat politica de normalizare: mod clasic N(M) sau mod complet reversibil." }
+  - { id: main-interface, text: "Interfața principală permite alegerea familiei și a cifrului și deschide documentația PDF a cifrului ales." }
+  - { id: transposition, text: "Cifrul cu transpoziție criptează și decriptează corect, inclusiv cu ultima linie incompletă (lungimile coloanelor din N = qm + r)." }
+  - { id: affine, text: "Cifrul afin validează cheia (gcd(a, 26) = 1), calculează a⁻¹ și afișează alfabetul de substituție." }
+  - { id: polyalphabetic, text: "Vigenère (variantele I, II) sau Playfair (varianta III) afișează cheia extinsă, respectiv pătratul și perechile." }
+  - { id: mixed, text: "ADFGX sau ADFGVX afișează pătratul, șirul de coordonate și tabloul de transpoziție." }
+  - { id: intermediate, text: "Pentru fiecare cifru, interfața arată textul normalizat, cheia validată, tabelele generate, pașii intermediari și mesaje clare la date nevalide." }
+  - { id: tests, text: "Am un set de teste pentru criptare, decriptare, chei nevalide și cazuri-limită, inclusiv D(E(M)) = M pe exemplele din curs." }
+  - { id: docs, text: "Am câte un PDF pentru fiecare cifru: idee, criptare, decriptare, pseudocod, convenții, un exemplu verificat." }
+  - { id: cryptanalysis, text: "Am demonstrația de criptanaliză și un scurt raport: metodă, date, rezultat, interpretare." }
+  - { id: defense, text: "Am exersat susținerea: arhitectura, un cifru live cu stările intermediare, al doilea cifru ales de profesor, atacul, întrebările." }
+sources:
+  - "Criptografie_Laborator_1_Cifruri_clasice_2026, paginile 2–11"
+  - "Tema 2 -2026 + Laborator N1, slides 119–126"
+  - "Exemplu de interfață pentru Laborator N1"
 ---
 
-În pregătire.
+## Ce construiești
+
+O aplicație desktop sau web, în Python, Java, JavaScript, C, C++ sau C#, care criptează și decriptează cu **patru cifruri clasice**, după varianta atribuită. Scopul nu e doar textul criptat: aplicația trebuie să lase pe oricine să **vadă și să explice** mecanismul fiecărui cifru.
+
+- O **interfață principală** (Main Interface) pentru alegerea familiei și a cifrului, cu un buton care deschide documentația PDF a cifrului ales.
+- O **interfață pentru fiecare cifru**: text, cheie și parametri, alegerea operației (criptare / decriptare), stările intermediare și rezultatul.
+
+## Variantele
+
+Toate cele patru cifruri ale variantei tale sunt obligatorii.
+
+| Familia | Varianta I | Varianta II | Varianta III |
+|---|---|---|---|
+| Transpoziție | [dublă pe verticală](/cryptography/classical-ciphers/multiple-transposition/) | [pe coloane și linii](/cryptography/classical-ciphers/multiple-transposition/) | [Myszkowski](/cryptography/classical-ciphers/transposition/) |
+| Substituție monoalfabetică | [afin](/cryptography/classical-ciphers/affine-cipher/) (Caesar caz particular) | afin | afin |
+| Polialfabetică / poligrafică | [Vigenère](/cryptography/classical-ciphers/vigenere/) | Vigenère | [Playfair](/cryptography/classical-ciphers/playfair-and-four-square/) |
+| Cifru mixt | [ADFGVX](/cryptography/classical-ciphers/adfgvx/) | ADFGX | ADFGVX |
+
+<Callout kind="note">
+În schema cursului, Playfair stă la substituțiile polialfabetice, dar mecanismul lui este o substituție **poligrafică** pe bigrame. Varianta III explică această distincție în documentație.
+</Callout>
+
+## Normalizarea textului
+
+Alegi și documentezi **una** dintre politici:
+
+- **Mod clasic (normalizat).** Definești o funcție $N(M)$ (de exemplu majuscule, fără diacritice și fără spații) și ceri $D_K(E_K(N(M))) = N(M)$.
+- **Mod complet reversibil.** Spațiile, punctuația și majusculele sunt criptate ca simboluri sau păstrate prin metadate ori secvențe de escape, și ceri $D_K(E_K(M)) = M$.
+
+Nu elimina spațiile sau punctuația fără să spui ce consecință are. Convențiile pentru simbolurile echivalente (I/J, diacritice) și pentru caracterele de completare (X și Q la Playfair) trebuie să fie compatibile cu politica declarată.
+
+## Transpoziția neregulată
+
+La decriptare reconstruiești explicit forma tabloului, inclusiv celulele necompletate. Cu $N = |C|$ simboluri și $m = |K|$ coloane, completat pe linii:
+
+$$
+N = q m + r, \qquad 0 \le r < m.
+$$
+
+Primele $r$ coloane, în ordinea din tablou, au $q + 1$ simboluri; celelalte au $q$. Atribui lungimea corectă fiecărei coloane **înainte** să plasezi simbolurile, în ordinea de citire dată de cheie. Testează și cazurile cu ultima linie incompletă. (Vezi decriptarea pas cu pas în [ADFGX și ADFGVX](/cryptography/classical-ciphers/adfgvx/).)
+
+## Ce afișează aplicația
+
+Pentru fiecare cifru:
+
+- textul de intrare și forma lui normalizată;
+- cheia și parametrii, cu rezultatul validării;
+- tabelele, matricele, permutările sau alfabetele generate;
+- pașii intermediari esențiali ai criptării și decriptării (la dubla transpoziție, rezultatul primei etape; la ADFGX, textul normalizat, coordonatele și rezultatul transpoziției);
+- textul criptat și rezultatul decriptării;
+- mesaje clare pentru date, chei sau parametri nevalizi.
+
+## Documentația
+
+Din interfața principală se deschide un PDF pentru fiecare cifru, cu: ideea și regulile, algoritmul de criptare, algoritmul de decriptare, pseudocod clar, convențiile de alfabet, cheie și normalizare, un exemplu verificat. Convențiile din documentație trebuie să coincidă cu cele din aplicație, ca rezultatele să poată fi reproduse.
+
+## Experimentul de criptanaliză
+
+Pentru cel puțin un cifru, o demonstrație de **forță brută** sau de **analiză statistică**:
+
+- stabilești explicit spațiul cheilor sau ipotezele atacului;
+- măsori și afișezi numărul de chei sau ipoteze încercate, timpul de execuție și criteriul de selectare a candidatului;
+- la analiza statistică, compari distribuțiile literelor și, unde e util, ale bigramelor și trigramelor, sau folosești o funcție de scor lingvistic;
+- interpretezi rezultatul: de ce cifrul e vulnerabil și ce informație exploatează atacul.
+
+Cifrul afin are doar 312 chei, deci forța brută e o alegere naturală; histograma din [Analiza frecvențelor](/cryptography/classical-ciphers/frequency-analysis/) arată ideea atacului statistic.
+
+## Ce predai
+
+1. Codul-sursă complet, organizat și comentat rezonabil.
+2. Instrucțiuni scurte de instalare și rulare, cu dependențele.
+3. Aplicația executabilă sau o metodă reproductibilă de pornire.
+4. PDF-urile de documentație pentru cele patru cifruri.
+5. Un set de teste: criptare, decriptare, chei nevalide, cazuri-limită.
+6. Un scurt raport al experimentului de criptanaliză: metodă, date, rezultat, interpretare.
+
+## Susținerea
+
+1. **1 minut:** arhitectura aplicației și cele patru cifruri.
+2. **3–4 minute:** un cifru live: introduci textul și cheia, criptezi, explici stările intermediare, decriptezi.
+3. **2 minute:** al doilea cifru, ales de profesor; explici pseudocodul sau funcțiile principale, fără să citești codul linie cu linie.
+4. **1–2 minute:** atacul de forță brută sau analiza statistică, cu interpretarea rezultatului.
+5. **1 minut:** întrebări despre chei, cazuri-limită, normalizare și corectitudinea decriptării.
+
+## Exemple pentru teste
+
+Exemplele rezolvate din curs sunt teste gata făcute; dacă aplicația ta le reproduce, convențiile tale coincid cu ale profesorului.
+
+| Cifru | Date | Rezultat |
+|---|---|---|
+| Pe coloană, neregulat | WEAREDISCOVEREDFLEEATONCE, ZEBRAS | EVLNACDTESEAROFODEECWIREE |
+| Dublă pe verticală | rezultatul de mai sus, STRIPE | CAEENSOIAEDRLEFWEDREEVTOC |
+| Coloane și linii | nulasapemainecepotifaceazi; coloane 3 1 4 2 5; linii 6 2 4 1 5 3 | op_ncuim_caapaiiante_eelfa_ezs |
+| Myszkowski | WEAREDISCOVEREDFLEEATONCE, TOMATO | ROFOACDTEDSEEEACWEIVRLENE |
+| Afin | PRIMAVARATARZIE, (3, 5) | YEDPFQFEFKFECDR |
+| Vigenère | SECRET, LUNA | DYPRPN |
+| Playfair | BALLOON, MONARCHY | IBSUPMNA |
+| ADFGX | ATACA, SECRET, MARS | AAADDDAAXF |

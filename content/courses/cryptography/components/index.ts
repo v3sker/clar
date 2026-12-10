@@ -2,3 +2,9 @@
 // Logic lives in ../lib with tests; these components only present it.
 export { KeyspaceCalculator } from "./KeyspaceCalculator";
 export { AvalancheDemo } from "./AvalancheDemo";
+// Module 2 (classical-ciphers): logic in ../lib/classical.
+export { TranspositionTable, KeySquare, SubstitutionTable, TabulaRecta, VigenereTable } from "./ClassicalGrids";
+export { EuclidSteps, PlayfairSteps, AdfgxSteps } from "./ClassicalSteppers";
+export { CardanoGrille } from "./CardanoGrille";
+export { CipherWheel } from "./CipherWheel";
+export { FrequencyHistogram } from "./FrequencyHistogram";
