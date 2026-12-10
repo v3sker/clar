@@ -113,3 +113,18 @@ test("lesson sidebar: top block static, only the module list scrolls, no scrollb
   await expect.poll(() => list.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
   expect((await back.boundingBox())?.y).toBe(before?.y);
 });
+
+test("home shows the hero and a cover per course; Despre links the repo", async ({ page }) => {
+  await page.goto("/ro/");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Cursuri clare, de la studenți pentru studenți");
+  const cards = page.locator("#cursuri li");
+  await expect(cards.first().locator("svg").first()).toBeVisible();
+  expect(await cards.count()).toBeGreaterThanOrEqual(2);
+  for (const card of await cards.all()) await expect(card.locator("div[aria-hidden] > svg")).toHaveCount(1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+
+  await page.getByRole("link", { name: "Cum lucrăm" }).click();
+  await expect(page).toHaveURL("/about/");
+  await expect(page.getByRole("link", { name: /Depozitul pe GitHub/ })).toHaveAttribute("href", "https://github.com/v3sker/clar");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+});

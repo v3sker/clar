@@ -35,7 +35,7 @@ content/courses/<course-slug>/
       quiz.ro.yaml            a quiz is an item too
   components/index.ts         optional: course-specific React instruments
   lib/*.ts, lib/*.test.ts     optional: logic behind instruments and numbers, with tests
-  assets/                     original images and SVGs
+  assets/                     original images and SVGs (cover.svg: the catalog cover)
 ```
 
 Every file in a module folder must be listed in that module's `items`, and every module folder in the course's `modules`. Anything else is reported as an orphan.
@@ -65,12 +65,14 @@ year: 2
 semester: 1
 locales: [ro]
 tags: [securitate]
+cover: assets/cover.svg                 # optional
 modules: [fundamentals, classical-ciphers, block-ciphers]
 ```
 
 - `attribution: ported-with-tweaks` (a professor's Moodle course) **requires** `professor` and `moodle`; the build fails without them. The course header and every lesson footer show "Curs de Prof. X, publicat pe Moodle USM · adaptat de studenți".
 - `attribution: original` (written from scratch) requires `authors: [{ name, github? }]` instead.
 - `sample: true` marks the demo course only.
+- `cover` (optional) is the drawing on the catalog card and the course page. Draw it yourself from the subject (Cryptography: a field of bits that turns orderly under a lens; the sample course: 9 + 5 on a clock), never a slide image, stock photo or emoji. Rules, checked by `content:check`: one `<svg>` with a 2:1 `viewBox` (e.g. `0 0 480 240`); colours only `currentColor` (a muted grey) or `var(--accent)`, `var(--bg-elevated)` and the other tokens, so it works in dark mode; no `<script>`, `<style>`, links, `<image>` or `id` attributes. Without a cover the card shows a pattern generated from the course slug.
 
 ## module.yaml
 

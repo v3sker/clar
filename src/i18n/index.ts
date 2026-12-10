@@ -9,6 +9,12 @@ const ro = {
   catalog: "Cursuri",
   about: "Despre",
   sampleBadge: "Curs demonstrativ",
+  homeTitle: "Cursuri clare, de la studenți pentru studenți",
+  homeLead:
+    "Clar ia materialele cursurilor universitare, de obicei PDF-uri și prezentări dense, și le rescrie ca lecții ghidate: întâi un exemplu sau un desen, apoi regula, cu un test scurt la final. Fiecare curs poartă numele profesorului care l-a predat.",
+  browseCourses: "Vezi cursurile",
+  howItWorks: "Cum lucrăm",
+  courseCount: (n: number) => (n === 1 ? "1 curs" : n < 20 ? `${n} cursuri` : `${n} de cursuri`),
   modules: (n: number) => (n === 1 ? "1 modul" : `${n} module`),
   items: (n: number) => (n === 1 ? "1 lecție" : n < 20 ? `${n} lecții` : `${n} de lecții`),
   moduleLabel: (n: number) => `Modulul ${n}`,

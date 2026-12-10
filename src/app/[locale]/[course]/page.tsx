@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Attribution } from "@/components/ui/Attribution";
+import { CourseCover } from "@/components/ui/CourseCover";
 import { type CourseExtra, CourseExtras } from "@/components/ui/CourseExtras";
 import { IconClock } from "@/components/ui/icons";
 import { CourseProgressCard, ItemStatus } from "@/components/ui/progress";
@@ -55,6 +56,7 @@ export default async function CoursePage({ params }: Params) {
             <Attribution meta={course.meta} locale={locale} className="mt-5" />
           </header>
           <div className="lg:pt-2">
+            <CourseCover course={course} className="mb-4 hidden rounded-[var(--radius-lg)] border border-separator lg:block" />
             <CourseProgressCard
               course={course.slug}
               locale={locale}

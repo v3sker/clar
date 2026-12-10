@@ -66,7 +66,7 @@ content/
           lab-1.ro.mdx             # lab (kind: lab) — same format for individual work (kind: individual)
       components/                  # course-specific React instruments (DES stepper, AES state, …)
       lib/                         # pure logic for those instruments + *.test.ts against the professor's examples
-      assets/                      # images, original SVGs
+      assets/                      # images, original SVGs; cover.svg = the catalog cover (optional `cover` in course.yaml)
 ```
 
 - **Slugs are English**, lowercase kebab-case, for courses, modules and items (`cryptography/block-ciphers/des-round-function`), whatever the content language. Titles are localized; slugs are not.
@@ -75,6 +75,7 @@ content/
 - **Item IDs are `module/item`** (e.g. `block-ciphers/des-round-function`): item slugs are unique per module, not per course, so this is the key used in progress.
 - **IDs are slugs and are permanent.** Progress is keyed by them. Renaming a published slug requires an entry in `content/redirects.yaml`, which the build turns into redirect pages and a progress migration.
 - **No source materials in the repo.** See §8.
+- **Cover (optional):** `cover: assets/cover.svg` in `course.yaml` names an original 2:1 SVG drawn with design tokens. It is inlined on the catalog card and the course page, so `content:check` rejects scripts, links, `id`s and hard-coded colours (`src/content/cover.ts`). Courses without one get a pattern generated from the slug.
 - **Locales:** one file per locale (`*.ro.mdx`, later `*.ru.mdx`). Same slug across locales; progress is locale-independent. Missing translation falls back to Romanian with a banner (*planned*, with Russian; today only `ro` exists and UI strings in `src/i18n` already fall back key by key).
 
 ### 3.2 Lesson frontmatter
@@ -185,6 +186,7 @@ type ProgressDoc = {
 - Every `module.yaml` item exists; no orphan files; slugs unique.
 - Every `<Check q=...>` points to an existing question; every internal link resolves.
 - Lesson headings follow §3.3; no `draft` content counted in totals.
+- A course `cover` exists and is a plain, token-coloured 2:1 SVG (§3.1).
 - Course `lib/` tests pass (the professor's worked examples and official test vectors).
 - Also enforced: every MDX file compiles; only registered components are used; no PDF/PPT(X)/DOC(X) anywhere under `content/` (§8); course components are registered; redirects point from a removed item to an existing one.
 - Lesson layout rules, concretely: the first `##` is `Introducere`; `Verifică-te` exists with at least one `<Check>` (warning above 3); only `Sarcină` and `Resurse suplimentare` follow it; `Resurse suplimentare` is last. Headings are matched per locale (`src/i18n`). Drafts are exempt.
