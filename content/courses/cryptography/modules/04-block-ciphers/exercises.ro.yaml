@@ -1,0 +1,218 @@
+# Module 4 exercises: every problem type from the professor's evaluation set
+# (Cifruri_bloc_Probleme_rezolvari_variante_evaluare, problems 1–8) with new
+# numbers, plus the evaluation tests of Criptografie_Tema_4_prezentare_2026,
+# slides 128–129. Every computed answer is checked in lib/block/*.test.ts
+# (new questions in lib/block/module4.test.ts). The professor's unsolved
+# variants V1–V4 and the individual tasks get no answer keys here.
+id: m4-exercises
+title: "Exerciții: cifruri bloc"
+description: "Problemele din setul de evaluare, cu date noi: completare, avalanșă, SP, Feistel, DES, 3DES, moduri și AES; plus testele de la sfârșitul temei."
+questions:
+  # --- problem 1: padding (Problema 1; slide 128, test 1) ---
+  - id: block-pad-bytes
+    type: numeric
+    q: "Un mesaj de 21 de octeți se criptează cu AES-128 (bloc de 16 octeți). Completezi cu zerouri doar ultimul bloc incomplet. Câți octeți de completare adaugi?"
+    answer: 11
+    explain: "Sunt ⌈21/16⌉ = 2 blocuri, deci 2 · 16 − 21 = 11 octeți. Răspunsul 5 este numărul de octeți de mesaj din ultimul bloc, nu al celor adăugați; 3 ar fi completarea pentru blocurile de 8 octeți ale DES."
+    tags: [exam]
+
+  - id: block-pad-one-zeros
+    type: text
+    format: bits
+    q: "Blocurile au 8 biți. Completează mesajul 110 cu regula „un bit 1, apoi zerouri”. Scrie blocul rezultat (8 biți)."
+    answer: "1101 0000"
+    explain: "Adaugi un 1 după mesaj, apoi patru zerouri până la 8 biți: 110 · 1 · 0000. Blocul 1100 0000 este completarea cu zerouri, ambiguă: îl dau și 11, și 110."
+    tags: [exam]
+
+  # --- problem 2: avalanche (Problema 2; slide 128, test 4) ---
+  - id: block-avalanche-hamming
+    type: numeric
+    q: "Două mesaje de 8 biți care diferă printr-un singur bit dau, cu aceeași cheie, criptotextele 5D și E8 (hexazecimal). Care este distanța Hamming dintre criptotexte?"
+    answer: 5
+    explain: "5D ⊕ E8 = 0101 1101 ⊕ 1110 1000 = 1011 0101, care are 5 biți egali cu 1. Cine scade valorile (E8 − 5D = 8B) nu face XOR."
+    tags: [exam]
+
+  - id: avalanche-average
+    type: numeric
+    q: "Testezi de trei ori un cifru cu blocuri de 8 biți: de fiecare dată schimbi un singur bit al textului clar, cu cheia fixă. Diferențele XOR ale criptotextelor sunt 3C, 81 și 7E (hexazecimal). Care este media distanțelor Hamming?"
+    answer: 4
+    explain: "3C = 0011 1100 are 4 biți de 1, 81 = 1000 0001 are 2, iar 7E = 0111 1110 are 6: media este (4 + 2 + 6) / 3 = 4. Cine numără cifrele hexazecimale nenule obține 2; iar media singură nu dovedește avalanșa, fiindcă trei teste sunt prea puține (problema 2c)."
+    tags: [exam]
+
+  # --- problem 3: one SP round (Problema 3) ---
+  - id: sp-round-ciphertext
+    type: text
+    format: bits
+    q: "Runda SP este C = π(S(P ⊕ K)), cu S pe grupuri de 3 biți dată de (6, 5, 0, 3, 7, 2, 1, 4) pentru intrările 0, …, 7 și π(b₁…b₆) = (b₁, b₄, b₂, b₅, b₃, b₆). Pentru P = 110100 și K = 011010, calculează C (6 biți)."
+    answer: "001001"
+    explain: "P ⊕ K = 101 110, adică 5 și 6; S(5) = 2 = 010 și S(6) = 1 = 001, deci 010 001. Permutarea ia biții b₁, b₄, b₂, b₅, b₃, b₆: 001001. Rezultatul 010001 a sărit peste permutare."
+    tags: [exam]
+
+  - id: sp-decrypt
+    type: text
+    format: bits
+    q: "Runda SP din problema 3: C = π(S(P ⊕ K)), cu S = (6, 5, 0, 3, 7, 2, 1, 4) pe grupuri de 3 biți și π(b₁…b₆) = (b₁, b₄, b₂, b₅, b₃, b₆). Cu K = 100110 ai primit C = 110010. Recuperează P (6 biți)."
+    answer: "101001"
+    explain: "π⁻¹(c₁…c₆) = (c₁, c₃, c₅, c₂, c₄, c₆) dă 101 100, adică 5 și 4; S⁻¹(5) = 1 și S⁻¹(4) = 7 dau 001 111; în final 001111 ⊕ 100110 = 101001. Cine aplică pașii în ordinea criptării, începând cu XOR-ul cu K, nu desface runda: inversele vin în ordine inversă."
+    tags: [exam]
+
+  # --- problem 4: Feistel with a non-invertible f (Problema 4) ---
+  - id: feistel-ciphertext
+    type: text
+    format: hex
+    q: "Rețea Feistel cu două runde pe jumătăți de 4 biți: L₀ = 5, R₀ = C, K₁ = 7, K₂ = 3, f(R, K) = R AND K, Lᵢ = Rᵢ₋₁, Rᵢ = Lᵢ₋₁ ⊕ f(Rᵢ₋₁, Kᵢ). Calculează C = R₂ ∥ L₂ (2 cifre hexazecimale)."
+    answer: "D1"
+    explain: "f(C, 7) = 4, deci L₁ = C și R₁ = 5 ⊕ 4 = 1. Apoi f(1, 3) = 1, deci L₂ = 1 și R₂ = C ⊕ 1 = D: C = D1. Răspunsul 1D uită interschimbarea finală (L₂ ∥ R₂)."
+    tags: [exam]
+
+  - id: feistel-decrypt
+    type: text
+    format: hex
+    q: "Rețea Feistel cu două runde pe jumătăți de 4 biți: f(R, K) = R AND K, Lᵢ = Rᵢ₋₁, Rᵢ = Lᵢ₋₁ ⊕ f(Rᵢ₋₁, Kᵢ), C = R₂ ∥ L₂. Cu K₁ = 9 și K₂ = 6 ai primit C = 4E. Recuperează L₀ ∥ R₀ (2 cifre hexazecimale)."
+    answer: "E2"
+    explain: "Din C, R₂ = 4 și L₂ = E. Runda 2 înapoi: R₁ = L₂ = E, L₁ = 4 ⊕ (E AND 6) = 4 ⊕ 6 = 2; runda 1: R₀ = 2, L₀ = E ⊕ (2 AND 9) = E. Cine folosește întâi K₁ aplică subcheile în ordinea criptării, nu în ordine inversă."
+    tags: [exam]
+
+  # --- problem 5: expansion and an S-box (Problema 5; slide 128, test 2) ---
+  - id: des-expansion-group
+    type: text
+    format: bits
+    q: "$R$ = 9C3A51E7 (32 de biți). Scrie prima grupă de 6 biți a lui $E(R)$."
+    answer: "110011"
+    explain: "Prima grupă este $(r_{32}, r_1, r_2, r_3, r_4, r_5)$. Ultimul bit al lui R este 1 (E7 se termină în 0111), iar primii cinci sunt 10011 (9 = 1001, apoi C = 1100). Răspunsul 100111 ia primii șase biți ai lui R și uită că E începe cu bitul 32."
+    tags: [exam]
+
+  - id: des-sbox-lookup
+    type: numeric
+    q: "Intrarea în cutia S5 este 101110. Ce valoare zecimală scoate S5? (S5, linia 2: 4, 2, 1, 11, 10, 13, 7, 8, 15, 9, 12, 5, 6, 3, 0, 14; linia 3: 11, 8, 12, 7, 1, 14, 2, 13, 6, 15, 0, 9, 10, 4, 5, 3; coloanele de la 0.)"
+    answer: 8
+    explain: "Biții exteriori 1 și 0 dau linia 10₂ = 2, cei interiori 0111 dau coloana 7; S5[2, 7] = 8. Cine ia linia din primii doi biți (10₂ = 2) și coloana din ultimii patru (1110₂ = 14) citește S5[2, 14] = 0."
+    tags: [exam]
+
+  - id: des-s1-output
+    type: text
+    format: bits
+    q: "Într-o rundă DES, r₃₂ = 0 și r₁…r₅ = 11010; primii 6 biți ai subcheii sunt 110011. Calculează ieșirea cutiei S1 (4 biți). S1, linia 0: 14, 4, 13, 1, 2, 15, 11, 8, 3, 10, 6, 12, 5, 9, 0, 7; linia 3: 15, 12, 8, 2, 4, 9, 1, 7, 5, 11, 3, 14, 10, 0, 6, 13; coloanele de la 0."
+    answer: "0100"
+    explain: "Primul grup E este (r₃₂, r₁, …, r₅) = 011010, iar XOR cu subcheia dă 101001: biții exteriori 11 aleg linia 3, cei interiori 0100 coloana 4, deci S1[3, 4] = 4 = 0100. Cine uită XOR-ul cu subcheia caută 011010, adică S1[0, 13] = 9 = 1001."
+    tags: [exam]
+
+  # --- problem 6: rotations and PC-2 (Problema 6; slide 129, test 2) ---
+  - id: des-c-rotation
+    type: text
+    format: hex
+    q: "După PC-1, $C_0$ = 8000003 (28 de biți, 7 cifre hexazecimale). Calculează $C_2$ (7 cifre hexazecimale)."
+    answer: "000000E"
+    explain: "În rundele 1 și 2 rotația este cu o poziție: $C_1$ = 0000007 (bitul 1 din stânga trece în dreapta), apoi $C_2$ = 000000E. Cine deplasează cu zerouri în loc să rotească pierde bitul din stânga și obține 000000C."
+    tags: [exam]
+
+  - id: des-k1-first-bits
+    type: text
+    format: bits
+    q: "După PC-1, C₀ = 4402008 (28 de biți, hexazecimal). În runda 1, C se rotește circular la stânga cu o poziție. Primele șase poziții din PC-2 sunt (14, 17, 11, 24, 1, 5), numerotate de la 1 din stânga lui C₁ ∥ D₁. Scrie primii șase biți ai lui K₁."
+    answer: "100111"
+    explain: "C₀ are biți de 1 în pozițiile 2, 6, 15 și 25; după rotație ajung în 1, 5, 14 și 24, deci C₁ = 8804010. Citești pozițiile 14, 17, 11, 24, 1, 5 în această ordine: 1, 0, 0, 1, 1, 1. Cine citește direct din C₀, fără rotație, obține 000000."
+    tags: [exam]
+
+  # --- problem 7: weak and semi-weak keys (Problema 7; slide 129, test 1). Also m4-quiz#des-weak-involution ---
+  - id: des-potentially-weak
+    type: single
+    q: "DES are 48 de chei potențial slabe. Alegi uniform o cheie efectivă de 56 de biți. Care este probabilitatea să nimerești una dintre ele?"
+    options: ["$2^{-50}$", "$3 \\cdot 2^{-60}$", "$3 \\cdot 2^{-52}$", "$2^{-54}$"]
+    answer: 2
+    explain: "48 = 3 · 2⁴, deci 48 / 2⁵⁶ = 3 · 2⁻⁵². 2⁻⁵⁰ numără toate cele 64 de chei speciale din problema 7c, iar 3 · 2⁻⁶⁰ împarte la 2⁶⁴, ca și cum biții de paritate ar face parte din cheie."
+    tags: [exam]
+
+  # --- problem 8: 3DES EDE (Problema 8). Also m4-quiz#tdes-decrypt-order, m4-quiz#tdes-equal-keys ---
+  - id: tdes-k1-equals-k2
+    type: single
+    q: "3DES-EDE3 cu K₁ = K₂ = 0123456789ABCDEF și K₃ = 133457799BBCDFF1. Ce criptotext dă M = 0123456789ABCDEF? Simplifică întâi formula, ca în problema 8b. Știi că $E_{K_1}(M)$ = 56CC09E7CFDC4CEF și $E_{K_3}(M)$ = 85E813540F0AB405."
+    options:
+      - "56CC09E7CFDC4CEF, adică $E_{K_1}(M)$"
+      - "85E813540F0AB405, adică $E_{K_3}(M)$"
+      - "0123456789ABCDEF: cele trei etape se anulează"
+    answer: 1
+    explain: "Cu K₁ = K₂, $D_{K_2}(E_{K_1}(M)) = M$, deci C = $E_{K_3}(M)$: un singur DES cu K₃. Prima variantă păstrează etapa $E_{K_1}$ și uită că $D_{K_2}$ o anulează; a treia ar cere ca și K₃ să anuleze ceva, dar ultima etapă rămâne o criptare."
+    tags: [exam]
+
+  # --- modes of operation (slide 129, tests 3–4) ---
+  - id: cbc-toy-c1
+    type: text
+    format: hex
+    q: "Cifrul de jucărie pe 8 biți este $E_K(x) = (x \\oplus K) \\lll 3$, cu $K = \\mathrm{5A}$. În CBC, cu $IV = \\mathrm{C4}$ și $x_1 = \\mathrm{3C}$, calculează $c_1$. Scrie 2 cifre hexazecimale."
+    answer: "15"
+    explain: "Întâi XOR cu IV: 3C ⊕ C4 = F8. Apoi cifrul: F8 ⊕ 5A = A2 = 1010 0010, rotit cu 3 la stânga dă 0001 0101 = 15. Cine sare peste XOR-ul cu IV face ECB: (3C ⊕ 5A) ⋘ 3 = 33."
+    tags: [exam]
+
+  - id: cbc-decrypt-x2
+    type: text
+    format: hex
+    q: "Cifrul de jucărie pe 8 biți este $E_K(x) = (x \\oplus K) \\lll 3$, deci $D_K(y) = (y \\ggg 3) \\oplus K$. Cu K = 3D, IV = 71 și criptotextul CBC $c_1$ = A6, $c_2$ = 2B, decriptează $x_2$ (2 cifre hexazecimale)."
+    answer: "FE"
+    explain: "$x_2 = D_K(c_2) \\oplus c_1$: 2B rotit cu 3 la dreapta dă 65, 65 ⊕ 3D = 58, iar 58 ⊕ A6 = FE. Cine face XOR cu IV în loc de $c_1$ obține 58 ⊕ 71 = 29: IV-ul intră doar în primul bloc."
+    tags: [exam]
+
+  - id: cfb-register
+    type: text
+    format: hex
+    q: "CFB pe un cifru cu bloc de 8 biți, cu segmente de $s = 4$ biți. $I_1 = IV = \\mathrm{9B}$, iar primul segment de criptotext este $c_1 = 1110$. Cât este $I_2$? Scrie 2 cifre hexazecimale."
+    answer: "be"
+    explain: "Registrul se deplasează cu 4 biți la stânga, păstrând ultimii 4 biți ai lui $I_1$ (B), și primește în dreapta $c_1$ = E: $I_2$ = BE. Cine introduce segmentul de text clar sau ieșirea cifrului în loc de $c_1$ confundă CFB cu altceva."
+    tags: [exam]
+
+  - id: ctr-counter
+    type: text
+    format: hex
+    q: "În CTR, pe un bloc de 16 biți, primul bloc contor este $T_1 = \\mathrm{3FFE}$. Care este $T_3$? Scrie 4 cifre hexazecimale."
+    answer: "4000"
+    explain: "Contorul crește cu 1 de la un bloc la altul: $T_2$ = 3FFF, $T_3$ = 4000, cu transport peste toți biții. Cine crește doar ultimul octet modulo 256 obține 3F00."
+
+  # --- AES and Twofish computations ---
+  - id: aes-mixcolumn-byte
+    type: text
+    format: hex
+    q: "O coloană a tabloului de stare este $(01, 02, 03, 04)$ de sus în jos. Calculează primul octet al coloanei după MixColumns, $s'_0 = \\{02\\}s_0 \\oplus \\{03\\}s_1 \\oplus s_2 \\oplus s_3$. Scrie 2 cifre hexazecimale."
+    answer: "03"
+    explain: "{02}·01 = 02, {03}·02 = 02 ⊕ 04 = 06, deci 02 ⊕ 06 ⊕ 03 ⊕ 04 = 03. Dacă aduni ca numere obișnuite (2 + 6 + 3 + 4 = 15 = 0f) folosești adunarea întregilor în loc de XOR."
+    tags: [exam]
+
+  - id: aes-key-w4
+    type: text
+    format: hex
+    q: "Cheia AES-128 are toți cei 16 octeți egali cu 00, deci $w_0 = w_3 = 00\\,00\\,00\\,00$. Calculează $w_4$. Scrie 4 octeți în hexazecimal."
+    answer: "62 63 63 63"
+    explain: "RotWord(00 00 00 00) nu schimbă nimic, SubWord dă 63 63 63 63 (S-box-ul duce 00 în 63), XOR cu Rcon₁ = 01 00 00 00 dă 62 63 63 63, iar XOR cu w₀ = 0 nu mai schimbă nimic. Cine uită Rcon răspunde 63 63 63 63."
+    tags: [exam]
+
+  - id: aes-rcon-9
+    type: text
+    format: hex
+    q: "$Rcon_i = (x^{i-1}, 00, 00, 00)$. Care este primul octet al lui $Rcon_9$? Scrie 2 cifre hexazecimale."
+    answer: "1b"
+    explain: "$x^7$ = 80, iar $x^8$ = 80 · {02}: bitul ieșit din octet cere XOR cu 1b, deci rezultatul este 1b (Tabelul 2.3.16). Cine continuă dublarea fără reducere scrie 100, care nu mai încape într-un octet."
+
+  - id: twofish-pht
+    type: numeric
+    q: "Transformarea pseudo-Hadamard din Twofish este a′ = a + b, b′ = a + 2b (mod 2³²). Pentru a = 5 și b = 2³² − 2, calculează b′ (în zecimal)."
+    answer: 1
+    explain: "5 + 2(2³² − 2) = 2 · 2³² + 1, iar modulo 2³² rămâne 1. Cine uită reducerea modulo 2³² obține un număr de 34 de biți, care nu încape într-un cuvânt."
+
+  # --- block-cipher design (slide 128, tests 3 and 5) ---
+  - id: block-small-dictionary
+    type: numeric
+    q: "Un cifru bloc didactic are blocuri de 16 biți. Pentru o cheie fixă, câte intrări are dicționarul complet „bloc clar → bloc criptat” pe care și-l poate construi Eva?"
+    answer: 65536
+    explain: "Sunt 2¹⁶ = 65 536 de blocuri posibile, deci tabelul complet încape ușor în memorie și ține locul cheii. Cine răspunde 16 confundă lungimea blocului cu numărul de blocuri; la 128 de biți tabelul ar avea 2¹²⁸ intrări, imposibil de construit."
+    tags: [exam]
+
+  - id: iterated-cipher
+    type: single
+    q: "Ce este un cifru bloc compus iterativ?"
+    options:
+      - "Un cifru care criptează de mai multe ori același bloc cu aceeași cheie, ca 3DES cu K₁ = K₂ = K₃"
+      - "Un cifru care repetă o rundă simplă de mai multe ori, fiecare rundă cu propria subcheie derivată din cheia secretă; rundele se construiesc ca rețele SP sau Feistel"
+      - "Un mod de operare care înlănțuie blocurile mesajului, ca CBC"
+      - "Un cifru care alternează criptarea cu decriptarea, ca schema EDE"
+    answer: 1
+    explain: "Componentele simple (substituții, permutări), slabe separat, se repetă în runde cu subchei diferite și dau împreună confuzie și difuzie. Prima variantă descrie o compunere fără subchei de rundă, care în problema 8 se reduce chiar la un singur DES."
+    tags: [exam]

@@ -1,9 +1,191 @@
 ---
 title: "Laboratorul 3: DES, 3DES și moduri de operare"
-description: "DES, 3DES-EDE3 și două moduri de operare, pe variante."
+description: "O aplicație care implementează DES, 3DES-EDE3 și două moduri de operare, arată etapele interne ale DES și compară experimental avalanșa și modurile."
 kind: lab
-draft: true
-sources: ["Criptografie_Tema_4_prezentare_2026", "Material teoretic - Tema N4 (ro, ru)", "Cifruri_bloc_Probleme_rezolvari_variante_evaluare", "Criptografie_Laborator_3_Cifruri_bloc_2026", "Tema 4. Sarcini pentru lucrul individual"]
+duration: 30
+draft: false
+grading:
+  - "Criteriul minim de acceptare: aplicația rulează la susținere și produce rezultate corecte pentru date de intrare noi, indicate de profesor."
+  - "Accentul cade pe înțelegerea structurii DES, pe corectitudinea implementării și pe interpretarea experimentelor, nu doar pe obținerea unui criptotext."
+  - "DES, 3DES-EDE3 și modurile sunt implementate de tine; apelul unei biblioteci care implementează direct DES, 3DES sau modul cerut nu este acceptat."
+  - "Aplicația include cel puțin un vector de test cunoscut pentru DES și arată că rezultatul coincide cu valoarea așteptată."
+checklist:
+  - { id: variant, text: "Am aflat varianta mea (I, II sau III) și cele două moduri de operare obligatorii." }
+  - { id: own-code, text: "DES, 3DES-EDE3 și modurile sunt implementate de mine, peste propria funcție DES; bibliotecile servesc doar pentru interfață, conversii, fișiere și teste." }
+  - { id: data, text: "Afișez blocul de 64 de biți și cheia de 64 de biți (cu rolul biților de paritate), declar codificarea textului și afișez criptotextul în hexazecimal." }
+  - { id: padding, text: "Pentru ECB și CBC folosesc o regulă de padding documentată și o elimin corect la decriptare." }
+  - { id: iv, text: "IV-ul sau contorul se introduce, se validează și se afișează explicit." }
+  - { id: des-trace, text: "Pentru un bloc de test arăt IP, L₀ și R₀, cele 16 runde cu Lᵢ, Rᵢ, Kᵢ, interiorul funcției f, generarea subcheilor (PC-1, rotații, PC-2) și IP⁻¹, cu un mod Step / Next round." }
+  - { id: tdes, text: "3DES-EDE3 are câmpuri separate pentru K₁, K₂, K₃, afișează cele trei rezultate intermediare E–D–E și demonstrează cazul K₁ = K₂ = K₃." }
+  - { id: modes-view, text: "Pentru fiecare mod arăt blocurile, padding-ul, IV-ul sau contorul, intrarea și ieșirea DES pe bloc, XOR-urile și pașii de decriptare." }
+  - { id: experiment-avalanche, text: "Experimentul I rulează în aplicație: un bit al textului clar, apoi un bit efectiv al cheii; tabel sau grafic cu distanța Hamming după fiecare rundă și concluzia." }
+  - { id: experiment-modes, text: "Experimentul II rulează în aplicație: un mesaj cu cel puțin patru blocuri identice, în ECB și în modurile mele, plus o criptare cu alt IV sau contor." }
+  - { id: tests, text: "Am teste automate: D(E(M)) = M pe toate modurile, un vector DES cunoscut, intrări nevalide și cazuri-limită." }
+  - { id: docs, text: "Am documentația PDF: DES, 3DES-EDE3, cele două moduri, pseudocodul, regula de padding și exemple verificate, cu aceeași terminologie ca în aplicație." }
+  - { id: defense, text: "Am exersat susținerea de 10–12 minute: arhitectura, DES pe un bloc, 3DES, un mod pe mai multe blocuri, experimentele, întrebările." }
+sources:
+  - "Criptografie_Laborator_3_Cifruri_bloc_2026, paginile 2–12"
 ---
 
-În pregătire.
+## Ce construiești
+
+O aplicație desktop sau web, în Python, Java, JavaScript, C, C++ sau C#, care:
+
+- implementează [DES](/cryptography/block-ciphers/des-overview/) pentru criptarea și decriptarea unui bloc de 64 de biți;
+- implementează [3DES-EDE3](/cryptography/block-ciphers/triple-des-and-desx/), cu trei chei DES;
+- implementează două moduri de operare, după varianta atribuită;
+- permite urmărirea etapelor intermediare esențiale ale DES;
+- rulează două experimente: efectul de avalanșă și compararea modurilor.
+
+Gândește-o ca pe un mic laborator de observare a cifrului bloc, nu ca pe un formular „Encrypt/Decrypt”. La susținere arăți ce se întâmplă în interiorul DES și de ce același cifru bloc se comportă diferit în fiecare mod.
+
+## Variantele
+
+| Varianta | Modul 1 | Modul 2 | Ce compari |
+|---|---|---|---|
+| I | [ECB](/cryptography/block-ciphers/ecb-and-cbc/) | [CBC](/cryptography/block-ciphers/ecb-and-cbc/) | blocuri independente vs. înlănțuire |
+| II | [CFB](/cryptography/block-ciphers/cfb-ofb-ctr/) | [OFB](/cryptography/block-ciphers/cfb-ofb-ctr/) | feedback din criptotext vs. feedback din ieșirea cifrului |
+| III | [CBC](/cryptography/block-ciphers/ecb-and-cbc/) | [CTR](/cryptography/block-ciphers/cfb-ofb-ctr/) | înlănțuire secvențială vs. contor |
+
+DES și 3DES-EDE3 sunt obligatorii în toate variantele. Modurile se construiesc peste funcția DES scrisă de tine. Bibliotecile sunt permise pentru interfață, conversii, fișiere, testare și alte operații auxiliare, dar nu pentru DES, 3DES sau modul cerut.
+
+## Datele și corectitudinea
+
+Prelucrezi datele la nivel de bit și de octet. Poți introduce datele ca text și/sau în hexazecimal, dar transformarea internă trebuie să fie explicită.
+
+- Pentru DES afișezi blocul de intrare de 64 de biți și cheia de 64 de biți și precizezi rolul biților de paritate (pozițiile 8, 16, …, 64, eliminate de PC-1).
+- Pentru text declari codificarea, de exemplu UTF-8.
+- Criptotextul se afișează într-o formă sigură pentru date binare, de exemplu hexazecimal.
+- În ECB și CBC, un mesaj care nu are lungimea multiplu de 8 octeți primește o regulă clară de padding, documentată și eliminată corect la decriptare. „Un bit 1, apoi zerouri” din [problema 1](/cryptography/block-ciphers/problems/) este o astfel de regulă; completarea doar cu zerouri nu este.
+- IV-ul sau contorul, unde modul îl cere, se introduce, se validează și se afișează explicit.
+
+Testul obligatoriu de reversibilitate:
+
+$$
+D_{K,P}(E_{K,P}(M)) = M,
+$$
+
+unde $P$ reunește IV-ul, contorul și ceilalți parametri ai modului.
+
+## Ce arăți în interiorul DES
+
+Pentru cel puțin un bloc de test, aplicația afișează pe etape:
+
+| Etapa | Ce afișezi |
+|---|---|
+| Intrarea | permutarea inițială IP și împărțirea în $L_0$, $R_0$ |
+| Rundele $i = 1, \dots, 16$ | $L_i$, $R_i$ și cheia de rundă $K_i$ |
+| Funcția de rundă | $E(R_{i-1})$, XOR cu $K_i$, intrările și ieșirile S-boxelor, permutarea P |
+| Subcheile | PC-1, deplasările circulare și PC-2 |
+| Ieșirea | permutarea finală și blocul criptat |
+
+Nu trebuie ca toate cele 16 runde să încapă simultan pe ecran: un mod **Step / Next round** sau o listă din care alegi runda ajunge. La susținere explici de ce decriptarea DES folosește aceeași structură Feistel, cu cheile de rundă în ordine inversă. Ai pașii aceștia, pe exemplul profesorului, în [Funcția de rundă DES](/cryptography/block-ciphers/des-round-function/) și [Generarea subcheilor DES](/cryptography/block-ciphers/des-key-schedule/).
+
+## 3DES-EDE3
+
+Folosești schema Encrypt–Decrypt–Encrypt cu trei chei independente:
+
+$$
+C = E_{K_3}(D_{K_2}(E_{K_1}(M))), \qquad M = D_{K_1}(E_{K_2}(D_{K_3}(C))).
+$$
+
+- Interfața are câmpuri separate pentru $K_1$, $K_2$, $K_3$, fiecare validată.
+- Afișezi cele trei rezultate intermediare ale lanțului E–D–E.
+- 3DES refolosește funcțiile tale DES, nu o funcție criptografică externă.
+- Demonstrezi experimental cazul $K_1 = K_2 = K_3$ și explici legătura cu DES simplu ([problema 8](/cryptography/block-ciphers/problems/)).
+
+## Modurile de operare
+
+Pentru fiecare dintre cele două moduri atribuite, interfața arată:
+
+- împărțirea mesajului în blocuri și, dacă e cazul, blocul de padding;
+- IV-ul sau valoarea inițială a contorului;
+- pentru fiecare bloc, ce intră în DES și ce iese din DES;
+- operațiile XOR și dependența de blocul precedent, acolo unde modul o cere;
+- criptotextul pe blocuri, în hexazecimal;
+- pașii de decriptare și verificarea refacerii mesajului.
+
+Din această reprezentare trebuie să poți explica de ce același cifru bloc produce comportamente diferite în ECB, CBC, CFB, OFB și CTR.
+
+## Experimentul I: efectul de avalanșă
+
+Alegi un bloc $M$ de 64 de biți și o cheie DES validă $K$. Faci două experimente separate:
+
+1. schimbi un singur bit al textului clar și obții $M'$;
+2. schimbi un singur bit **efectiv** al cheii și obții $K'$ (nu un bit de paritate: acela nu schimbă nimic, ca în [problema 6c](/cryptography/block-ciphers/problems/)).
+
+După fiecare rundă compari ieșirile și calculezi distanța Hamming:
+
+$$
+d_H(X, Y) = \#\{\, j : X_j \ne Y_j \,\}.
+$$
+
+- Prezinți un tabel sau un grafic cu numărul de biți diferiți după fiecare rundă.
+- Pentru criptotextul final raportezi numărul și procentul biților schimbați.
+- Formulezi o concluzie despre cum se propagă o diferență de un bit prin rundele DES.
+
+Experimentul ilustrează difuzia și avalanșa; singur, nu demonstrează securitatea DES ([problema 2c](/cryptography/block-ciphers/problems/)).
+
+## Experimentul II: compararea modurilor
+
+Construiești un mesaj cu **cel puțin patru blocuri identice** de 8 octeți și îl criptezi cu aceeași cheie în modurile implementate.
+
+- Afișezi separat blocurile de text clar și blocurile de criptotext.
+- Pentru ECB verifici experimental ce se întâmplă cu blocurile clare identice.
+- Pentru al doilea mod explici rolul IV-ului, al feedback-ului sau al contorului în schimbarea fiecărui bloc.
+- Repeți criptarea cu alt IV sau alt contor, când modul îl folosește, și compari criptotextele.
+- Formulezi o concluzie: ce informație despre structura mesajului rămâne vizibilă și ce poate ascunde modul de operare.
+
+În variantele II și III, unde perechea nu conține ECB, adaugi o criptare ECB doar pentru acest experiment. Ea poate fi minimală și nu contează ca al treilea mod obligatoriu.
+
+## Interfața, documentația și testele
+
+- **Fereastra principală:** alegi DES sau 3DES, modul de operare și direcția (criptare sau decriptare).
+- Câmpuri distincte pentru mesaj, cheie sau chei, IV sau contor și opțiunea de padding.
+- Blocurile și etapele intermediare se văd clar; un mod Step / Next round / Next block este recomandat.
+- Validezi cheile, IV-ul, contorul și dimensiunile intrărilor, cu mesaje de eroare explicite.
+- Un PDF de documentație descrie DES, 3DES-EDE3, cele două moduri, pseudocodul, regulile de padding și exemple verificate.
+- Teste automate sau reproductibile: criptare–decriptare, vectorul de test DES, intrări nevalide, cazuri-limită.
+
+În documentație și în aplicație folosești aceeași terminologie și precizezi clar ce operație se face la fiecare etapă.
+
+## Vectori de test
+
+Valorile de mai jos sunt verificate de testele cursului (`lib/block/`). Textul „Now is the time for all ” are, în ASCII, blocurile `4E6F772069732074 68652074696D6520 666F7220616C6C20` (24 de octeți, fără padding).
+
+| Ce verifici | Cheia și parametrii | Intrare | Ieșire așteptată | Sursa |
+|---|---|---|---|---|
+| DES, un bloc | `AABB09182736CCDD` | `123456ABCD132536` | `C0B7A8D05F3A829C` | exemplul profesorului, Tabelul 2.3.5 |
+| DES, un bloc | `133457799BBCDFF1` | `0123456789ABCDEF` | `85E813540F0AB405` | exemplul DES clasic, J. O. Grabbe, „The DES Algorithm Illustrated” |
+| DES-ECB | `0123456789ABCDEF` | „Now is the time for all ” | `3FA40E8A984D4815 6A271787AB8883F9 893D51EC4B563B53` | FIPS 81 |
+| DES-CBC | aceeași cheie, IV `1234567890ABCDEF` | același text | `E5C7CDDE872BF27C 43E934008C389C0F 683788499A7C05F6` | FIPS 81 |
+| DES-CFB, segmente de 64 de biți | aceeași cheie și IV | același text | `F3096249C7F46E51 A69E839B1A92F784 03467133898EA622` | FIPS 81 |
+| DES-OFB, 64 de biți | aceeași cheie și IV | același text | `F3096249C7F46E51 35F24A242EEB3D3F 3D6D5BE3255AF8C3` | FIPS 81 |
+| DES-CTR | aceeași cheie, $T_1$ = `1234567890ABCDEF`, contorul crește cu 1 | același text | `F3096249C7F46E51 163A8CA0FFC94C27 FA2F80F480B86F75` | calculat de testele cursului |
+| 3DES-EDE3 | `0123456789ABCDEF`, `23456789ABCDEF01`, `456789ABCDEF0123` | `0123456789ABCDEF` | `F2AFD84EE809E2B5` | calculat de testele cursului |
+| 3DES cu $K_1 = K_2 = K_3$ | `0123456789ABCDEF` de trei ori | `4E6F772069732074` | `3FA40E8A984D4815`, ca DES simplu | FIPS 81 și problema 8b |
+
+<Callout kind="note">
+Pentru CTR și 3DES-EDE3 nu există aici un vector oficial: valorile vin din implementarea cursului, verificată pe vectorii publicați de deasupra. Ele îți arată dacă folosești aceleași convenții (contorul crește ca număr de 64 de biți, cheile în ordinea $K_1, K_2, K_3$), dar nu înlocuiesc vectorul DES cunoscut pe care îl cere laboratorul. Primul bloc CFB, OFB și CTR coincide aici pentru că toate pornesc cu $E_K(IV)$: e o verificare bună că ai aceeași valoare inițială.
+</Callout>
+
+## Ce predai
+
+1. Codul-sursă complet, organizat și comentat rezonabil.
+2. Instrucțiunile de instalare și rulare, cu lista dependențelor.
+3. Aplicația funcțională, cu DES, 3DES-EDE3 și cele două moduri atribuite.
+4. Documentația PDF, integrată în aplicație sau accesibilă din ea.
+5. Vectorii de test și rezultatele verificării reversibilității.
+6. Rezultatele experimentului de avalanșă.
+7. Rezultatele experimentului de comparare a modurilor.
+
+## Susținerea
+
+Durata orientativă este de 10–12 minute.
+
+1. **1 minut:** varianta, tehnologia și arhitectura aplicației.
+2. **3 minute:** DES pentru un bloc indicat: permutarea inițială, o rundă aleasă, cheile de rundă și decriptarea.
+3. **2 minute:** 3DES-EDE3 și ordinea E–D–E.
+4. **2 minute:** unul dintre modurile tale, pe un mesaj cu mai multe blocuri, cu dependențele dintre blocuri.
+5. **2 minute:** experimentul de avalanșă și compararea modurilor, cu interpretarea rezultatelor.
+6. Întrebări și fragmentele de cod indicate de profesor.

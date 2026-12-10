@@ -114,6 +114,7 @@ Module 1: every value on the Tema 1 slides (Caesar example, slides 73–78; form
 | 2 | Materialul teoretic - Tema N2 (ro), slide 24 (Cardano, Exemplul 2.1.7) | 4th group EEUAOURO_ | EEUAONRO_ (cell row 3, col 6 holds N; the table has 4 N and 2 U) | `lib/classical/classical.test.ts`, "erratum MT s.24" |
 | 2 | Materialul teoretic - Tema N2 (ro), slides 77–78 (Playfair MURPHY, Exemplul 2.1.20) | RE → GM (first RE), IN → QF; four E's → M, G, L, I | RE → MG, IN → FQ; ciphertext YQQBSZXGQTOMAVRLMGNPQIESAYRPFQIGMGLMEPIT; E's → G, G, L, I | `lib/classical/classical.test.ts`, "erratum MT s.77–78" |
 | 2 | Materialul teoretic - Tema N2 (ro), slide 64 (checkerboard PLAYWRIGHT, Exemplul 2.1.17) | 74 digits, Y in QUICKLY coded 34 (decodes as V) | Y = 4; 73 digits, 1136311118392321236362053526310192305121118364210501235142170191923712619 | `lib/classical/classical.test.ts`, "checkerboard, columns PLAYWRIGHT" |
+| 4 | Criptografie_Tema_4_prezentare_2026, slide 90 (Tabelul 2.3.9, chei semi-slabe DES) | $C_0$, $D_0$ columns give $\{01\}^{14}$ where the key yields $\{10\}^{14}$ and vice versa (e.g. 01FE01FE01FE01FE listed with $\{01\}^{14}$) | swap $\{01\}^{14}$ and $\{10\}^{14}$ in every row: 01FE01FE01FE01FE has $C_0 = D_0 = \{10\}^{14}$ (first bit of $C_0$ is key bit 57 = 1); the key pairs and the $\{0\}^{28}$, $\{1\}^{28}$ entries are correct | `lib/block/des.test.ts`, "slide-erratum, Table 2.3.9" |
 
 ## Status
 
@@ -122,7 +123,7 @@ Module 1: every value on the Tema 1 slides (Caesar example, slides 73–78; form
 | 1 | fundamentals | done | #26 | #44 |
 | 2 | classical-ciphers | done | #27 | #54 |
 | 3 | stream-ciphers | done (Trivium official vector: #74) | #28, #67–#70 | #66, #71, #72, #73, #76 |
-| 4 | block-ciphers | split, not started | #29, #61–#65 | #60 (quiz scaffold) |
+| 4 | block-ciphers | done | #29, #61–#65 | #60, #82, #83, #84, #85, #86 |
 | 5 | public-key | skeleton | | |
 | 6 | hash-functions | skeleton | | |
 | 7 | user-authentication | skeleton | | |

@@ -200,9 +200,12 @@ describe("Serpent and Twofish (designers' papers)", () => {
 });
 
 describe("m4-quiz answer keys (concept / SP / Feistel / Serpent-Twofish section)", () => {
-  const quiz = parse(readFileSync(fileURLToPath(new URL("../../modules/04-block-ciphers/quiz.ro.yaml", import.meta.url)), "utf8")) as {
-    questions: { id: string; answer: unknown; options?: string[] }[];
-  };
+  // Questions moved to exercises.ro.yaml (m4-exercises) keep their ids; read both files.
+  const load = (file: string) =>
+    parse(readFileSync(fileURLToPath(new URL(`../../modules/04-block-ciphers/${file}`, import.meta.url)), "utf8")) as {
+      questions: { id: string; answer: unknown; options?: string[] }[];
+    };
+  const quiz = { questions: [...load("quiz.ro.yaml").questions, ...load("exercises.ro.yaml").questions] };
   const q = (id: string) => {
     const x = quiz.questions.find((y) => y.id === id);
     if (!x) throw new Error(`no question ${id}`);
