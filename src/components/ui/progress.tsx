@@ -7,7 +7,7 @@
 import Link from "next/link";
 import { strings } from "@/i18n";
 import { useCompletion, useCourseProgress, useItemDone } from "@/progress/hooks";
-import { IconArrowRight, IconCheck } from "./icons";
+import { IconArrowRight, IconCheck, IconClock } from "./icons";
 
 export function ItemStatus({ course, id, draft = false }: { course: string; id: string; draft?: boolean }) {
   const done = useItemDone(course, id);
@@ -49,69 +49,95 @@ export function ProgressBar({ course, ids, locale, className = "" }: { course: s
   );
 }
 
-/** Ring + count + Resume button: the course page's progress card. */
+/**
+ * The course page's progress card.
+ * - 0 items done: course length (modules, lessons, time) and "Începe" → first item.
+ * - Something done: ring, percent, count and "Continuă" → next unfinished item.
+ * Before hydration (hook returns null) the same box renders with blank text, so
+ * the card never changes size. Below `sm` it is one compact row.
+ */
 export function CourseProgressCard({
   course,
   locale,
   items,
+  length,
 }: {
   course: string;
   locale: string;
   /** Counted (non-draft) items in reading order. */
   items: { id: string; href: string; title: string }[];
+  /** Course length shown before the reader has started. */
+  length: { modules: number; lessons: number; minutes: number };
 }) {
   const s = strings(locale);
   const p = useCourseProgress(course);
   const done = p ? items.filter((i) => p.items[i.id]).length : 0;
   const total = items.length;
   const frac = total ? done / total : 0;
+  const state = !p ? "loading" : done === 0 ? "start" : done === total ? "complete" : "resume";
 
   let target = items[0];
   let label = s.start;
-  if (p) {
-    const last = items.find((i) => i.id === p.lastVisited);
-    const firstTodo = items.find((i) => !p.items[i.id]);
-    if (done === total && total > 0) {
+  if (p && done > 0) {
+    if (state === "complete") {
       label = s.review;
-    } else if (done > 0 || p.lastVisited) {
+    } else {
       label = s.resume;
-      target = last && !p.items[last.id] ? last : (firstTodo ?? items[0]);
+      const last = items.find((i) => i.id === p.lastVisited);
+      target = last && !p.items[last.id] ? last : (items.find((i) => !p.items[i.id]) ?? items[0]);
     }
   }
+
+  // No durations yet (e.g. a course still being ported): lead with the lesson count instead of "0 min".
+  const lengthHead = length.minutes > 0 ? s.duration(length.minutes) : s.items(length.lessons);
+  const lengthLine = length.minutes > 0 ? `${s.modules(length.modules)} · ${s.items(length.lessons)}` : s.modules(length.modules);
+  const headline = state === "loading" ? " " : state === "start" ? lengthHead : state === "complete" ? s.courseComplete : `${Math.round(frac * 100)}%`;
+  const caption = state === "loading" ? " " : state === "start" ? lengthLine : s.progressOf(done, total);
 
   const R = 26;
   const C = 2 * Math.PI * R;
   return (
-    <div className="flex items-center gap-5 rounded-[var(--radius-lg)] border border-separator bg-bg-elevated p-5 shadow-[var(--shadow-sm)]" data-progress={p ? `${done}/${total}` : "loading"}>
-      <svg viewBox="0 0 64 64" className="size-16 shrink-0 -rotate-90" aria-hidden>
-        <circle cx="32" cy="32" r={R} fill="none" stroke="var(--separator)" strokeWidth="6" />
-        <circle
-          cx="32"
-          cy="32"
-          r={R}
-          fill="none"
-          stroke="var(--success)"
-          strokeWidth="6"
-          strokeLinecap="round"
-          strokeDasharray={C}
-          strokeDashoffset={C * (1 - frac)}
-          className="transition-[stroke-dashoffset] duration-700 ease-[var(--ease-spring)]"
-          opacity={frac === 0 ? 0 : 1}
-        />
-      </svg>
-      <div className="min-w-0 flex-1">
-        <p className="text-headline tabular-nums">{p ? (done === total && total > 0 ? s.courseComplete : `${Math.round(frac * 100)}%`) : " "}</p>
-        <p className="text-caption text-fg-muted tabular-nums">{p ? s.progressOf(done, total) : " "}</p>
-        {target && (
-          <Link
-            href={target.href}
-            className="pressable mt-3 inline-flex items-center gap-1.5 rounded-full bg-accent px-4 py-2 text-[0.9375rem] font-medium text-accent-fg hover:opacity-90"
-          >
-            {label}
-            <IconArrowRight className="size-4" />
-          </Link>
+    <div
+      className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 rounded-[var(--radius-lg)] border border-separator bg-bg-elevated p-3 shadow-[var(--shadow-sm)] sm:grid-cols-[auto_minmax(0,1fr)] sm:gap-x-5 sm:p-5"
+      data-progress={p ? `${done}/${total}` : "loading"}
+      data-state={state}
+    >
+      <div className="relative size-11 shrink-0 sm:row-span-2 sm:size-16">
+        {state === "start" ? (
+          <span className="grid size-full place-items-center rounded-full bg-bg-sunken text-fg-muted">
+            <IconClock className="size-5 sm:size-7" strokeWidth={1.4} />
+          </span>
+        ) : (
+          <svg viewBox="0 0 64 64" className={`size-full -rotate-90 ${state === "loading" ? "opacity-0" : ""}`} aria-hidden>
+            <circle cx="32" cy="32" r={R} fill="none" stroke="var(--separator)" strokeWidth="6" />
+            <circle
+              cx="32"
+              cy="32"
+              r={R}
+              fill="none"
+              stroke="var(--success)"
+              strokeWidth="6"
+              strokeLinecap="round"
+              strokeDasharray={C}
+              strokeDashoffset={C * (1 - frac)}
+              className="transition-[stroke-dashoffset] duration-700 ease-[var(--ease-spring)]"
+            />
+          </svg>
         )}
       </div>
+      <div className="min-w-0 sm:self-end">
+        <p className="truncate leading-tight font-semibold tabular-nums sm:text-headline">{headline}</p>
+        <p className="text-caption truncate text-fg-muted tabular-nums">{caption}</p>
+      </div>
+      {target && (
+        <Link
+          href={target.href}
+          className="pressable inline-flex min-h-11 items-center gap-1.5 justify-self-end rounded-full bg-accent px-4 text-[0.9375rem] font-medium text-accent-fg hover:opacity-90 sm:col-start-2 sm:mt-3 sm:justify-self-start sm:self-start"
+        >
+          {label}
+          <IconArrowRight className="size-4" />
+        </Link>
+      )}
     </div>
   );
 }
