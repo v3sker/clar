@@ -66,7 +66,7 @@ export function Catalog({ locale }: { locale: string }) {
         {upcoming.map((u) => (
           <li key={u.id} data-upcoming={u.id}>
             <article className="flex h-full flex-col overflow-hidden rounded-[var(--radius-lg)] border border-separator bg-bg-elevated">
-              <CourseCover course={{ slug: u.id }} className="border-b border-separator opacity-50 grayscale" />
+              <CourseCover course={{ slug: u.id, cover: u.cover }} className="border-b border-separator opacity-60" />
               <div className="flex flex-1 flex-col p-5">
                 <p className="text-caption mb-3 inline-flex items-center gap-1 self-start rounded-full bg-bg-sunken px-2.5 py-0.5 font-medium text-fg-muted">
                   <IconClock className="size-3.5" />

@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 240">
+  <!-- UI/UX design cover: a wall of wireframe placeholders; under the lens one of them is a finished card a cursor is about to press. Original drawing for Clar. -->
+  <g fill="none" stroke="currentColor" stroke-opacity="0.32" stroke-width="1.5" stroke-dasharray="4 4">
+    <rect x="10" y="10" width="66" height="48" rx="6"/>
+    <path d="M16 16L70 52M70 16L16 52" stroke-dasharray="none" stroke-opacity="0.16"/>
+    <rect x="10" y="68" width="66" height="48" rx="6"/>
+    <rect x="10" y="126" width="66" height="48" rx="6"/>
+    <path d="M16 132L70 168M70 132L16 168" stroke-dasharray="none" stroke-opacity="0.16"/>
+    <rect x="10" y="184" width="66" height="46" rx="6"/>
+    <rect x="86" y="10" width="66" height="48" rx="6"/>
+    <rect x="86" y="68" width="66" height="48" rx="6"/>
+    <path d="M92 74L146 110M146 74L92 110" stroke-dasharray="none" stroke-opacity="0.16"/>
+    <rect x="86" y="126" width="66" height="48" rx="6"/>
+    <rect x="86" y="184" width="66" height="46" rx="6"/>
+    <path d="M92 190L146 224M146 190L92 224" stroke-dasharray="none" stroke-opacity="0.16"/>
+    <rect x="162" y="10" width="66" height="48" rx="6"/>
+    <path d="M168 16L222 52M222 16L168 52" stroke-dasharray="none" stroke-opacity="0.16"/>
+    <rect x="162" y="68" width="66" height="48" rx="6"/>
+    <rect x="162" y="126" width="66" height="48" rx="6"/>
+    <path d="M168 132L222 168M222 132L168 168" stroke-dasharray="none" stroke-opacity="0.16"/>
+    <rect x="162" y="184" width="66" height="46" rx="6"/>
+    <rect x="390" y="10" width="80" height="48" rx="6"/>
+    <rect x="390" y="184" width="80" height="46" rx="6"/>
+    <path d="M396 190L464 224M464 190L396 224" stroke-dasharray="none" stroke-opacity="0.16"/>
+  </g>
+  <circle cx="320" cy="120" r="84" fill="var(--bg-elevated)" stroke="var(--accent)" stroke-width="3"/>
+  <rect x="268" y="74" width="104" height="92" rx="10" fill="none" stroke="currentColor" stroke-opacity="0.5" stroke-width="2"/>
+  <circle cx="286" cy="94" r="9" fill="var(--accent)" opacity="0.25"/>
+  <rect x="302" y="87" width="50" height="7" rx="3.5" fill="currentColor" opacity="0.75"/>
+  <rect x="302" y="99" width="34" height="5" rx="2.5" fill="currentColor" opacity="0.35"/>
+  <rect x="278" y="116" width="84" height="5" rx="2.5" fill="currentColor" opacity="0.35"/>
+  <rect x="278" y="126" width="66" height="5" rx="2.5" fill="currentColor" opacity="0.35"/>
+  <rect x="278" y="140" width="84" height="16" rx="8" fill="var(--accent)"/>
+  <path d="M334 148l0 20 5.5-5 3.5 8 4-1.8-3.5-7.8 7.3-0.4z" fill="currentColor" stroke="var(--bg-elevated)" stroke-width="1.5" stroke-linejoin="round"/>
+</svg>
