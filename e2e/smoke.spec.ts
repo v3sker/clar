@@ -140,7 +140,11 @@ test("catalog page lists a cover per course; Despre links the repo", async ({ pa
   const upcoming = page.locator("[data-upcoming]");
   expect(await upcoming.count()).toBeGreaterThanOrEqual(1);
   await expect(upcoming.first()).toContainText("În pregătire");
-  await expect(upcoming.locator("a")).toHaveCount(0);
+  // The card itself is not a link; its only link is the invitation to help on GitHub.
+  for (const card of await upcoming.all()) {
+    await expect(card.locator("a")).toHaveCount(1);
+    await expect(card.locator("a")).toHaveAttribute("href", "https://github.com/v3sker/clar");
+  }
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 
   await page.goto("/");

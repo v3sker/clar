@@ -263,6 +263,8 @@ export const upcomingSchema = z.object({
         .object({
           id: slug,
           title: localized,
+          /** Same meaning as in course.yaml: ported from Moodle, or written from scratch. Sets the card's line. */
+          attribution: z.enum(["ported-with-tweaks", "original"]),
           locales: z.array(locale).min(1).default(["ro"]),
           /** Cover drawing, path relative to content/ (e.g. `upcoming/<id>.svg`); same rules as a course cover. */
           cover: z.string().optional(),

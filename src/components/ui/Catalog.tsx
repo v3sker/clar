@@ -3,7 +3,8 @@ import { countedItems, getContentIndex, localize, type CourseEntry } from "@/con
 import { strings } from "@/i18n";
 import { attributionText } from "./Attribution";
 import { CourseCover } from "./CourseCover";
-import { IconClock } from "./icons";
+import { REPO_URL } from "@/site";
+import { IconArrowUpRight, IconClock } from "./icons";
 import { ProgressBar } from "./progress";
 
 /** Universities known by their Moodle host; the badge names the school a ported course comes from. */
@@ -73,7 +74,20 @@ export function Catalog({ locale }: { locale: string }) {
                   {s.upcomingBadge}
                 </p>
                 <h2 className="text-headline text-fg-muted">{localize(u.title, locale)}</h2>
-                <p className="mt-2 text-[0.9375rem] leading-relaxed text-fg-muted">{s.upcomingNote}</p>
+                <p className="mt-2 text-[0.9375rem] leading-relaxed text-fg-muted">
+                {u.attribution === "original" ? s.upcomingOriginal : s.upcomingPorted} {s.upcomingHelpLead}
+              </p>
+              <div className="mt-auto pt-3">
+                <a
+                  href={REPO_URL}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="pressable inline-flex min-h-11 items-center gap-1.5 self-start text-[0.9375rem] font-medium text-accent hover:underline"
+                >
+                  {s.upcomingHelp}
+                  <IconArrowUpRight className="size-4" />
+                </a>
+              </div>
               </div>
             </article>
           </li>

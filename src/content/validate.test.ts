@@ -83,9 +83,9 @@ describe("validateContent", () => {
   });
 
   it("checks upcoming courses", async () => {
-    const ok = validCourse({ "upcoming.yaml": 'upcoming:\n  - { id: next-course, title: { ro: "Curs nou" } }\n' });
+    const ok = validCourse({ "upcoming.yaml": 'upcoming:\n  - { id: next-course, title: { ro: "Curs nou" }, attribution: original }\n' });
     expect(await errors(ok)).toEqual([]);
-    const clash = validCourse({ "upcoming.yaml": 'upcoming:\n  - { id: test, title: { ro: "Dublură" } }\n' });
+    const clash = validCourse({ "upcoming.yaml": 'upcoming:\n  - { id: test, title: { ro: "Dublură" }, attribution: original }\n' });
     expect((await errors(clash)).some((m) => m.includes("already exists"))).toBe(true);
   });
 });
