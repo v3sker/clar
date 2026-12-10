@@ -22,13 +22,14 @@ Alice vrea să-i scrie lui Bob „MAINE DIN NOU LA STUDII”, iar Eva citește t
 
 Cheia este deplasarea $k = 2$. Alfabetul criptat este alfabetul clar deplasat ciclic cu două poziții (după Z se reia de la A):
 
-| clar | A | B | C | D | E | F | G | H | I | J | K | L | M |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| criptat | C | D | E | F | G | H | I | J | K | L | M | N | O |
+<LetterGrid
+  title="Alfabetul Caesar pentru k = 2"
+  cells={["ABCDEFGHIJKLMNOPQRSTUVWXYZ", "CDEFGHIJKLMNOPQRSTUVWXYZAB"]}
+  rowHeaders={["clar", "criptat"]}
+  marks={[{ col: 12 }]}
+/>
 
-| clar | N | O | P | Q | R | S | T | U | V | W | X | Y | Z |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| criptat | P | Q | R | S | T | U | V | W | X | Y | Z | A | B |
+Coloana marcată: M devine O.
 
 <Example title="Criptarea cu k = 2">
 Textul clar este MAINE DIN NOU LA STUDII. Alice elimină spațiile și înlocuiește fiecare literă după tabel: M → O, A → C, I → K, N → P, E → G, D → F, O → Q, U → W, L → N, S → U, T → V.

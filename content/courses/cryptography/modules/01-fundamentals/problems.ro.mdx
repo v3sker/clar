@@ -175,13 +175,14 @@ Criptează și apoi decriptează textul SECURITATEA INFORMATIEI folosind cifrul 
 <Solution>
 1. Fiecare literă se înlocuiește cu cea aflată cu 7 poziții mai la dreapta, ciclic:
 
-   | clar | A | B | C | D | E | F | G | H | I | J | K | L | M |
-   | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-   | criptat | H | I | J | K | L | M | N | O | P | Q | R | S | T |
+   <LetterGrid
+     title="Alfabetul Caesar pentru k = 7"
+     cells={["ABCDEFGHIJKLMNOPQRSTUVWXYZ", "HIJKLMNOPQRSTUVWXYZABCDEFG"]}
+     rowHeaders={["clar", "criptat"]}
+     marks={[{ col: 18 }]}
+   />
 
-   | clar | N | O | P | Q | R | S | T | U | V | W | X | Y | Z |
-   | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-   | criptat | U | V | W | X | Y | Z | A | B | C | D | E | F | G |
+   Coloana marcată: S devine Z.
 
 2. S → Z, E → L, C → J, U → B, R → Y, I → P, T → A, A → H, …
 

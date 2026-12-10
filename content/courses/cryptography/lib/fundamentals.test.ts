@@ -22,7 +22,7 @@ import {
   secondsFor,
   sessionKeys,
 } from "./keyspace";
-import { bitDistance, sha256, sha256Hex } from "./sha256";
+import { bitDistance, sha256, sha256Hex, toBin } from "./sha256";
 
 const round2 = (x: number) => Math.round(x * 100) / 100;
 const bytes = (s: string) => new TextEncoder().encode(s);
@@ -184,6 +184,25 @@ describe("SHA-256 against FIPS 180-2 example vectors", () => {
     expect(sha256Hex("abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq")).toBe(
       "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1",
     );
+  });
+});
+
+describe("LetterGrid alphabets written in the lessons", () => {
+  const read = (f: string) => readFileSync(fileURLToPath(new URL(`../modules/01-fundamentals/${f}`, import.meta.url)), "utf8");
+  it("cryptosystem: k = 2, marked column 12 is M → O", () => {
+    expect(read("cryptosystem.ro.mdx")).toContain(`cells={["ABCDEFGHIJKLMNOPQRSTUVWXYZ", "${shiftedAlphabet(2)}"]}`);
+    expect(shiftedAlphabet(2)[12]).toBe("O");
+  });
+  it("problems: k = 7, marked column 18 is S → Z", () => {
+    expect(read("problems.ro.mdx")).toContain(`cells={["ABCDEFGHIJKLMNOPQRSTUVWXYZ", "${shiftedAlphabet(7)}"]}`);
+    expect(shiftedAlphabet(7)[18]).toBe("Z");
+  });
+});
+
+describe("toBin for the avalanche BitGrid", () => {
+  it("bytes to bits, MSB first", () => {
+    expect(toBin(new Uint8Array([0xa5, 0x01]))).toBe("1010010100000001");
+    expect(toBin(sha256(bytes("abc"))).slice(0, 32)).toBe("10111010011110000001011010111111"); // ba7816bf
   });
 });
 

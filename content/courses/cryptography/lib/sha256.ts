@@ -73,3 +73,8 @@ export function bitDistance(a: Uint8Array, b: Uint8Array): number {
   }
   return n;
 }
+
+/** Bytes as a bit string, most significant bit first: [0xa5] → "10100101". */
+export function toBin(bytes: Uint8Array): string {
+  return [...bytes].map((b) => b.toString(2).padStart(8, "0")).join("");
+}

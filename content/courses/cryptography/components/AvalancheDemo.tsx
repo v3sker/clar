@@ -1,8 +1,12 @@
 "use client";
 import { useId, useState } from "react";
+import { BitGrid } from "@/components/mdx/BitGrid";
 import { Ct } from "@/components/mdx/Math";
 import { caesarEncrypt, diffPositions, lettersOnly } from "../lib/caesar";
-import { bitDistance, sha256, toHex } from "../lib/sha256";
+import { bitDistance, sha256, toBin } from "../lib/sha256";
+
+/** Bits shown in the grid; the count below covers all 256. */
+const SHOWN_BITS = 64;
 
 type Range = [number, number];
 const ranges = (idx: number[]): Range[] => idx.map((i) => [i, i]);
@@ -47,9 +51,9 @@ export function AvalancheDemo({ a: initialA = "MAINE DIN NOU LA STUDII", b: init
 
   const ha = sha256(enc(A));
   const hb = sha256(enc(B));
-  const hexA = toHex(ha);
-  const hexB = toHex(hb);
-  const hexDiff = diffPositions(hexA, hexB);
+  const binA = toBin(ha).slice(0, SHOWN_BITS);
+  const binB = toBin(hb).slice(0, SHOWN_BITS);
+  const shownDiff = diffPositions(binA, binB).length;
   const bits = bitDistance(ha, hb);
 
   return (
@@ -82,11 +86,18 @@ export function AvalancheDemo({ a: initialA = "MAINE DIN NOU LA STUDII", b: init
           </p>
         </div>
         <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1.5 [&_[data-ct]]:my-0">
-          <h4 className="m-0 text-[0.9375rem] font-semibold text-fg">SHA-256 (în hex)</h4>
-          <Ct block group={8} value={hexA} />
-          <Ct block group={8} value={hexB} highlight={ranges(hexDiff)} />
+          <h4 className="m-0 text-[0.9375rem] font-semibold text-fg">SHA-256, primii {SHOWN_BITS} de biți</h4>
+          <BitGrid
+            wrap={16}
+            rows={[
+              { label: "H(1)", value: binA },
+              { label: "H(2)", value: binB },
+            ]}
+            diff={["H(1)", "H(2)"]}
+          />
           <p className="text-caption text-fg-muted">
-            Se schimbă <span className="font-semibold text-fg tabular-nums">{bits}</span> biți din 256 ({hexDiff.length} cifre hex din 64).
+            Aici diferă {shownDiff} din {SHOWN_BITS} de biți. Pe toată ieșirea se schimbă{" "}
+            <span className="font-semibold text-fg tabular-nums">{bits}</span> biți din 256.
           </p>
         </div>
       </div>
