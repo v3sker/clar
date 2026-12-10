@@ -145,8 +145,8 @@ questions:
 ## 4. Routes
 
 ```
-/                                         catalog (all courses, Romanian)
-/[locale]                                 catalog for a locale
+/                                         home: landing page (hero, what Clar is, link to the catalog); Romanian
+/[locale]                                 catalog: every course for the locale, with covers and progress
 /[locale]/[course]                        course page: modules with lesson lists + checkmarks (Odin course page)
 /[locale]/[course]/[module]/[item]        lesson / quiz / problems / lab
 /[locale]/[course]/exam                   practice exam

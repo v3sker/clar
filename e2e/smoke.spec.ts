@@ -4,7 +4,7 @@ const COURSE = "/ro/sample-clock-arithmetic/";
 const LESSON = `${COURSE}clock-arithmetic/what-is-mod/`;
 
 test("catalog → course → lesson, next marks it complete, progress survives reload", async ({ page }, info) => {
-  await page.goto("/");
+  await page.goto("/ro/");
   await page.getByRole("link", { name: /aritmetica ceasului/ }).first().click();
   await expect(page).toHaveURL(COURSE);
   await expect(page.getByRole("heading", { level: 1 })).toContainText("aritmetica ceasului");
@@ -41,7 +41,7 @@ test("catalog → course → lesson, next marks it complete, progress survives r
 });
 
 test("no horizontal scroll on lesson and course pages", async ({ page }) => {
-  for (const url of ["/", COURSE, LESSON, `${COURSE}clock-arithmetic/modular-addition/`]) {
+  for (const url of ["/", "/ro/", COURSE, LESSON, `${COURSE}clock-arithmetic/modular-addition/`]) {
     await page.goto(url);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow, url).toBeLessThanOrEqual(0);
@@ -114,15 +114,30 @@ test("lesson sidebar: top block static, only the module list scrolls, no scrollb
   expect((await back.boundingBox())?.y).toBe(before?.y);
 });
 
-test("home shows the hero and a cover per course; Despre links the repo", async ({ page }) => {
-  await page.goto("/ro/");
+test("home is the landing page; Cursuri and Vezi cursurile open the catalog", async ({ page }) => {
+  await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Cursuri clare, de la studenți pentru studenți");
-  const cards = page.locator("#cursuri li");
+  await expect(page.locator(`main a[href="${COURSE}"]`)).toHaveCount(0); // no course grid here
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+
+  await page.getByRole("link", { name: /^Vezi cursurile/ }).click();
+  await expect(page).toHaveURL("/ro/");
+  await page.goto("/about/");
+  await page.getByRole("banner").getByRole("link", { name: "Cursuri" }).click();
+  await expect(page).toHaveURL("/ro/");
+});
+
+test("catalog page lists a cover per course; Despre links the repo", async ({ page }) => {
+  await page.goto("/ro/");
+  await expect(page).toHaveTitle(/^Cursuri/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Cursuri");
+  const cards = page.locator("main li");
   await expect(cards.first().locator("svg").first()).toBeVisible();
   expect(await cards.count()).toBeGreaterThanOrEqual(2);
   for (const card of await cards.all()) await expect(card.locator("div[aria-hidden] > svg")).toHaveCount(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 
+  await page.goto("/");
   await page.getByRole("link", { name: "Cum lucrăm" }).click();
   await expect(page).toHaveURL("/about/");
   await expect(page.getByRole("link", { name: /Depozitul pe GitHub/ })).toHaveAttribute("href", "https://github.com/v3sker/clar");
