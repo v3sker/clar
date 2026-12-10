@@ -75,7 +75,7 @@ Motion explains where something came from; it never decorates.
 
 **Quiz** — One question per card, all on one page; answer options are full-width rows (≥ 44 px), selected = accent ring, after checking = success/danger with icon and the explanation below. Score summary at the end with "Reia" and a link back to the lessons for wrong answers.
 
-**Practice exam** — Start screen (number of items, time limit, rules), then a focused runner: progress (`3 / 20`) and timer in a sticky material bar, one question at a time, no lesson chrome. Results page lists every item with the right answer and a link to the lesson that teaches it.
+**Practice exam** — Start screen (number of items, time limit, pass mark, past attempts), then the runner: timer in a sticky material bar under the header, questions as numbered cards on one page ("Întrebarea 2 din 4"), submit button at the end with the answered count. Results list every item with the right answer and, where possible, a link to the lesson that teaches it. (How the exam behaves is Chief Academic's; how it looks is this doc's.)
 
 **Lab / individual work** — Lesson layout plus a checklist (`Checklist`) whose state is saved in progress.
 
