@@ -24,7 +24,7 @@ const messages = (q: Quiz) => lintQuiz(q).map((f) => (f.questionId ? `${f.questi
 describe("lintQuiz", () => {
   it("is quiet on a good quiz", () => {
     expect(lintQuiz(quiz(8))).toEqual([]);
-    expect(lintQuiz(quiz(15))).toEqual([]);
+    expect(lintQuiz(quiz(25))).toEqual([]);
   });
 
   it("flags a missing or blank explain", () => {
@@ -41,9 +41,9 @@ describe("lintQuiz", () => {
     expect(m).toEqual(['q0: catch-all option "Toate variantele de mai sus": write a distractor from a real mistake instead']);
   });
 
-  it("flags quiz size outside 8–15", () => {
-    expect(messages(quiz(7))).toEqual(['quiz "t" has 7 question(s); aim for 8–15']);
-    expect(messages(quiz(16))).toEqual(['quiz "t" has 16 question(s); aim for 8–15']);
+  it("flags quiz size outside 8–25", () => {
+    expect(messages(quiz(7))).toEqual(['quiz "t" has 7 question(s); aim for 8–25']);
+    expect(messages(quiz(26))).toEqual(['quiz "t" has 26 question(s); aim for 8–25']);
   });
 
   it("flags one answer index in more than 60% of single questions", () => {
@@ -114,7 +114,7 @@ describe("validateContent assessment warnings", () => {
     expect(w).toEqual([
       'content/courses/test/modules/01-basics/quiz.ro.yaml:3: cedilla "ş" (U+015F) at column 35: use "ș" (U+0219)',
       'content/courses/test/modules/01-basics/quiz.ro.yaml: question "a": no `explain`',
-      'content/courses/test/modules/01-basics/quiz.ro.yaml: quiz "q1" has 1 question(s); aim for 8–15',
+      'content/courses/test/modules/01-basics/quiz.ro.yaml: quiz "q1" has 1 question(s); aim for 8–25',
       'content/courses/test/exam.yaml: module "basics" has 1 question(s) tagged `exam`; with a pool of 1 it should have at least 2',
     ]);
   });

@@ -8,7 +8,7 @@ import type { Question, Quiz } from "./schema";
 
 /** A quiz should have this many questions (PEDAGOGY §3.1). */
 export const QUIZ_MIN_QUESTIONS = 8;
-export const QUIZ_MAX_QUESTIONS = 15;
+export const QUIZ_MAX_QUESTIONS = 25;
 /** Warn when more than this share of a quiz's `single` answers sit at one index… */
 export const SAME_INDEX_MAX_SHARE = 0.6;
 /** …but only once the quiz has at least this many `single` questions. */
