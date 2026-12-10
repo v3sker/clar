@@ -113,3 +113,52 @@ export const IconFlask = (p: P) => (
     <path d="M6.25 2h3.5M6.75 2v4.25L3 12.6c-.4.7.1 1.4.9 1.4h8.2c.8 0 1.3-.7.9-1.4L9.25 6.25V2M4.75 10h6.5" />
   </svg>
 );
+export const IconPalette = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M8 2.25a5.75 5.75 0 1 0 0 11.5c.9 0 1.35-.6 1.35-1.25 0-.9-.75-1.2-.75-2 0-.7.55-1.2 1.25-1.2h1.4c1.4 0 2.5-1 2.5-2.55 0-2.55-2.6-4.5-5.75-4.5Z" />
+    <circle cx="5" cy="7" r=".6" fill="currentColor" stroke="none" />
+    <circle cx="7.25" cy="4.9" r=".6" fill="currentColor" stroke="none" />
+    <circle cx="10.25" cy="5.4" r=".6" fill="currentColor" stroke="none" />
+  </svg>
+);
+export const IconSun = (p: P) => (
+  <svg {...base(p)}>
+    <circle cx="8" cy="8" r="2.75" />
+    <path d="M8 1.75v1.25M8 13v1.25M1.75 8H3M13 8h1.25M3.6 3.6l.9.9M11.5 11.5l.9.9M3.6 12.4l.9-.9M11.5 4.5l.9-.9" />
+  </svg>
+);
+export const IconMoon = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M13.25 9.6A5.5 5.5 0 0 1 6.4 2.75a5.5 5.5 0 1 0 6.85 6.85Z" />
+  </svg>
+);
+export const IconMonitor = (p: P) => (
+  <svg {...base(p)}>
+    <rect x="2" y="2.75" width="12" height="8" rx="1.25" />
+    <path d="M6 13.75h4M8 10.75v3" />
+  </svg>
+);
+/** A ring a quarter full: saved progress. */
+export const IconProgress = (p: P) => (
+  <svg {...base(p)}>
+    <circle cx="8" cy="8" r="5.75" opacity=".35" />
+    <path d="M8 2.25A5.75 5.75 0 0 1 13.75 8" />
+  </svg>
+);
+/** Arrow out of a tray: save to a file. */
+export const IconExport = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M8 10V2.5M5 5.25 8 2.25l3 3M3 9.5v2.75c0 .7.55 1.25 1.25 1.25h7.5c.7 0 1.25-.55 1.25-1.25V9.5" />
+  </svg>
+);
+/** Arrow into a tray: load from a file. */
+export const IconImport = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M8 2.25V9.5M5 6.75l3 3 3-3M3 9.5v2.75c0 .7.55 1.25 1.25 1.25h7.5c.7 0 1.25-.55 1.25-1.25V9.5" />
+  </svg>
+);
+export const IconTrash = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M2.75 4.25h10.5M6.25 4.25V2.75h3.5v1.5M4 4.25l.6 8.5c.05.6.55 1 1.1 1h4.6c.55 0 1.05-.4 1.1-1l.6-8.5M6.75 6.75v4.5M9.25 6.75v4.5" />
+  </svg>
+);

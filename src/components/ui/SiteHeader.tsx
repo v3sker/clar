@@ -10,7 +10,10 @@ import { SettingsMenu } from "./SettingsMenu";
 export function SiteHeader({ locale = "ro", sticky = true }: { locale?: string; sticky?: boolean }) {
   const s = strings(locale);
   return (
-    <header className={`relative z-30 border-b border-separator ${sticky ? "material sticky top-0" : "bg-bg"}`}>
+    <header className={`relative z-30 border-b border-separator ${sticky ? "sticky top-0" : "bg-bg"}`}>
+      {/* The material sits on its own layer: an element with backdrop-filter clips the
+          backdrop of everything inside it, so the settings menu could not blur the page. */}
+      {sticky && <div aria-hidden className="material absolute inset-0 -z-10" />}
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:rounded-md focus:bg-bg-elevated focus:px-3 focus:py-2">
         {s.skipToContent}
       </a>
