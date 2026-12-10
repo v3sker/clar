@@ -1,8 +1,8 @@
 /**
  * Module 2: every computed answer key in m2-quiz and m2-exercises, and every
  * value typed into the lessons, recomputed with ../classical.
- * The exercise data are the professor's evaluation variants (V1–V4) of
- * Cifruri_clasice_Probleme_rezolvari_variante_evaluare.
+ * The exercise data are new numbers chosen for this course; the professor's
+ * unsolved evaluation variants (V1–V4) get no answer keys (PEDAGOGY §3.5).
  */
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -65,8 +65,10 @@ describe("m2-quiz answer keys", () => {
   });
   it("substitution", () => {
     expect(answer("keyword-alphabet")).toBe(substitute("CRIPTOGRAFIE", mixedAlphabet("SECRET")));
-    expect(firstCollision([4, 2, 0, 2, 1])).toEqual([1, 3]);
-    expect(answer("inj-inverse")).toBe(inverseTable([3, 1, 0, 2])[2]);
+    const ic = quiz.questions.find((q) => q.id === "inj-collision")!;
+    const [x, y] = firstCollision([1, 4, 3, 2, 4])!;
+    expect(ic.options![ic.answer as number]).toBe(`${x} și ${y}`);
+    expect(answer("inj-inverse")).toBe(inverseTable([2, 3, 1, 0])[1]);
     expect(answer("euclid-inverse-11")).toBe(modInverse(11, 26));
     expect(answer("affine-keycount")).toBe(affineKeyCount());
     expect(phi(26) * 26).toBe(312);
@@ -80,56 +82,70 @@ describe("m2-quiz answer keys", () => {
   });
   it("frequency questions (problem 7 variants)", () => {
     const pc = quiz.questions.find((q) => q.id === "pattern-candidate")!;
-    const fits = pc.options!.filter((o) => samePattern(o, "ZXWZX"));
+    const fits = pc.options!.filter((o) => samePattern(o, "KWKPW"));
     expect(fits).toEqual([pc.options![pc.answer as number]]);
-    expect(answer("pattern-freq")).toBe(rankByFrequency("RXRRZ")[0].count / 5);
+    expect(answer("pattern-freq")).toBe(rankByFrequency("DKDDRDKD")[0].count / 8);
   });
 });
 
-describe("m2-exercises answer keys (variants V1–V4)", () => {
+describe("m2-exercises answer keys (new data)", () => {
   it("Caesar (problems 1–4, 6)", () => {
-    expect(answer("caesar-encrypt")).toBe(caesarEncrypt("TAXI", 11));
-    expect(answer("caesar-inverse")).toBe(caesarInverseShift(19));
-    expect(answer("caesar-key-pair")).toBe(caesarKeyFromPair("W", "D"));
-    expect(answer("caesar-pair-decrypt")).toBe(caesarDecrypt("KHAH", caesarKeyFromPair("W", "D")));
-    expect(answer("caesar-compose")).toBe(caesarCompose(14, 18));
-    expect(caesarEncrypt("XYZ", caesarCompose(14, 18))).toBe("DEF");
-    expect(answer("caesar-triples")).toBe(tuplesPerTransformation(3));
-    expect(answer("brute-average")).toBe(bruteForceEffort(25).average);
-    expect(answer("brute-even")).toBe(bruteForceEffort(6).average);
-    expect(answer("integrity-bob")).toBe(caesarDecrypt(caesarEncrypt(caesarEncrypt("M", 8), 1), 8));
+    expect(answer("caesar-encrypt")).toBe(caesarEncrypt("LUNA", 9));
+    expect(answer("caesar-inverse")).toBe(caesarInverseShift(23));
+    expect(answer("caesar-key-pair")).toBe(caesarKeyFromPair("S", "Y"));
+    expect(caesarEncrypt("SOARE", 6)).toBe("YUGXK");
+    expect(answer("caesar-pair-decrypt")).toBe(caesarDecrypt("YUGXK", caesarKeyFromPair("S", "Y")));
+    expect(answer("caesar-compose")).toBe(caesarCompose(17, 21));
+    expect(answer("caesar-triples")).toBe(tuplesPerTransformation(4));
+    expect(answer("brute-average")).toBe(bruteForceEffort(15).average);
+    expect(answer("brute-even")).toBe(bruteForceEffort(4).average);
+    expect(caesarEncrypt("R", 10)).toBe("B");
+    expect(answer("integrity-bob")).toBe(caesarDecrypt(caesarEncrypt(caesarEncrypt("R", 10), -1), 10));
   });
   it("permutations (problem 8)", () => {
-    expect(answer("perm-encrypt")).toBe(permuteBlock("MARS", [2, 4, 1, 3]));
-    expect(answer("perm-decrypt")).toBe(permuteBlock("TDEA", inversePermutation([4, 1, 2, 3])));
-    expect(permuteBlock("DEAT", [4, 1, 2, 3])).toBe("TDEA");
+    expect(answer("perm-encrypt")).toBe(permuteBlock("ROMA", [3, 4, 2, 1]));
+    expect(inversePermutation([2, 3, 1, 4])).toEqual([3, 1, 2, 4]);
+    expect(answer("perm-decrypt")).toBe(permuteBlock("ERPA", inversePermutation([2, 3, 1, 4])));
+    expect(permuteBlock("PERA", [2, 3, 1, 4])).toBe("ERPA");
   });
   it("affine (problems 9–10)", () => {
-    expect(answer("affine-inverse")).toBe(modInverse(7, 26));
-    expect(modInverse(4, 26)).toBeNull();
-    expect(answer("affine-encrypt")).toBe(affineEncrypt("COD", 11, 9));
-    expect(affineMultiplierCandidates("A", "F", "C", "T")).toEqual([7, 20]);
-    expect(answer("affine-key")).toBe(affineKeysFromPairs([["A", "F"], ["C", "T"]])[0][0]);
-    expect(answer("affine-key-count")).toBe(affineKeysFromPairs([["A", "B"], ["N", "O"]]).length);
+    expect(answer("affine-inverse")).toBe(modInverse(9, 26));
+    expect(modInverse(8, 26)).toBeNull();
+    expect(answer("affine-encrypt")).toBe(affineEncrypt("LAB", 5, 11));
+    expect(affineMultiplierCandidates("A", "H", "C", "B")).toEqual([10, 23]);
+    expect(affineKeysFromPairs([["A", "H"], ["C", "B"]])).toEqual([[23, 7]]);
+    expect(answer("affine-key")).toBe(23);
+    expect(answer("affine-key-count")).toBe(affineKeysFromPairs([["A", "K"], ["N", "X"]]).length);
   });
   it("Vigenère (problems 11, 12, 14)", () => {
-    expect(answer("vigenere-align-wrong")).toBe(vigenereRestartPerFragment(["AB", "CDEZ"], "CAB"));
-    expect(answer("vigenere-align-right")).toBe(vigenereEncrypt("ABCDEZ", "CAB"));
-    expect(answer("vigenere-period")).toBe(minimalPeriod(shiftsFromPair("AAAAAA", "CEGCEG")));
-    expect(answer("vigenere-period-encrypt")).toBe(vigenereEncrypt("DATA", "CEG"));
-    expect(answer("vigenere-encrypt")).toBe(vigenereEncrypt("INFORMAT", "COD"));
-    expect(answer("vigenere-decrypt")).toBe(vigenereDecrypt("BAKSXA", "MATE"));
+    expect(answer("vigenere-align-wrong")).toBe(vigenereRestartPerFragment(["MA", "SINA"], "DOR"));
+    expect(answer("vigenere-align-right")).toBe(vigenereEncrypt("MASINA", "DOR"));
+    expect(shiftsFromPair("AAAAAAAA", "RAZERAZE")).toEqual([17, 0, 25, 4, 17, 0, 25, 4]);
+    expect(answer("vigenere-period")).toBe(minimalPeriod(shiftsFromPair("AAAAAAAA", "RAZERAZE")));
+    expect(answer("vigenere-period-encrypt")).toBe(vigenereEncrypt("LUME", "RAZE"));
+    expect(answer("vigenere-encrypt")).toBe(vigenereEncrypt("CRIPTARE", "SUD"));
+    expect(vigenereEncrypt("STUDENT", "NOR")).toBe("FHLQSEG");
+    expect(answer("vigenere-decrypt")).toBe(vigenereDecrypt("FHLQSEG", "NOR"));
   });
   it("Playfair (problem 13) and ADFGX (problem 15)", () => {
-    expect(playfairPairs("HELLO")).toEqual(["HE", "LX", "LO"]);
-    expect(answer("playfair-encrypt")).toBe(playfairEncrypt("HELLO", "MONARCHY"));
-    expect(answer("playfair-decrypt")).toBe(playfairDecrypt("BSLF", "LUNA"));
-    expect(answer("adfgx-encrypt")).toBe(adfgxEncrypt("SECRET", adfgxSquare("MATRIX"), "NOR").cipher);
-    expect(answer("adfgx-decrypt")).toBe(adfgxDecrypt("GAAAGAGG", adfgxSquare("COD"), "LUNA").plain);
+    expect(playfairPairs("COMOARA")).toEqual(["CO", "MO", "AR", "AX"]);
+    expect(answer("playfair-encrypt")).toBe(playfairEncrypt("COMOARA", "CHEIE"));
+    expect(playfairEncrypt("PORT", "MARE")).toBe("UIES");
+    expect(answer("playfair-decrypt")).toBe(playfairDecrypt("UIES", "MARE"));
+    expect(adfgxSquare("TIGRU").cells).toBe("TIGRUABCDEFHKLMNOPQSVWXYZ");
+    expect(answer("adfgx-encrypt")).toBe(adfgxEncrypt("PARC", adfgxSquare("TIGRU"), "ZEB").cipher);
+    expect(adfgxEncrypt("NORD", adfgxSquare("VULPE"), "MAC").cipher).toBe("AGGGGGDD");
+    expect(adfgxDecrypt("AGGGGGDD", adfgxSquare("VULPE"), "MAC").lengths).toEqual([3, 3, 2]);
+    expect(answer("adfgx-decrypt")).toBe(adfgxDecrypt("AGGGGGDD", adfgxSquare("VULPE"), "MAC").plain);
   });
 });
 
 describe("quiz structure (PEDAGOGY §3)", () => {
+  it("no answer key uses the professor's unsolved variants V1–V4", () => {
+    const text = read("exercises.ro.yaml") + read("quiz.ro.yaml");
+    for (const v of ["TAXI", "KHAH", "MARS", "TDEA", "INFORMAT", "BAKSXA", "BSLF", "GAAAGAGG", "HELLO", "CEGCEG", "ABCDEZ", "RXRRZ", "ZXWZX"])
+      expect(text, v).not.toContain(v);
+  });
   it("ids, sizes and exam tags", () => {
     expect(quiz.id).toBe("m2-quiz");
     expect(exercises.id).toBe("m2-exercises");

@@ -9,7 +9,7 @@ sources:
   - "Tema 2 -2026 + Laborator N1, slides 113–118 (autoevaluare și itemi de evaluare)"
 ---
 
-Problemele 1–15 sunt cele din setul profesorului, în aceeași ordine; fiecare are și patru variante de evaluare (V1–V4), fără rezolvare, pe care le găsești ca întrebări în [exercițiile modulului](/cryptography/classical-ciphers/exercises/). Alfabetul este A = 0, …, Z = 25, fără spații sau diacritice. Încearcă fiecare problemă înainte să deschizi soluția. Valorile sunt calculate și testate în `lib/classical/` al cursului.
+Problemele 1–15 sunt cele din setul profesorului, în aceeași ordine. Fiecare problemă are în setul de pe Moodle și patru variante de evaluare, V1–V4, fără rezolvare: încearcă-le singur, după ce ai înțeles soluția de aici. Pentru exersare cu răspuns verificat, [exercițiile modulului](/cryptography/classical-ciphers/exercises/) au aceleași tipuri de probleme, cu date noi. Alfabetul este A = 0, …, Z = 25, fără spații sau diacritice. Încearcă fiecare problemă înainte să deschizi soluția. Valorile sunt calculate și testate în `lib/classical/` al cursului.
 
 ## Problema 1. Caesar: criptarea și deplasarea inversă
 
@@ -27,6 +27,8 @@ b) Deplasarea inversă este $26 - 5 = 21$. Adunând 21 modulo 26 obții $(23, 24
 c) Pentru C, $c = 2$; formula dă 7, adică H, nu X. Ea aplică încă o criptare. Inversa corectă scade 5 sau adună 21 modulo 26.
 </Solution>
 
+Încearcă și variantele V1–V4 ale problemei 1 din setul de pe Moodle (nerezolvate aici).
+
 ## Problema 2. Caesar: cheia din perechi
 
 Se cunosc perechile X ↦ C, B ↦ G și M ↦ R.
@@ -42,6 +44,8 @@ b) XJHWJY are valorile (23, 9, 7, 22, 9, 24). Scăzând 5 modulo 26: (18, 4, 2, 
 
 c) Z = 25 se transformă în $(25 + 5) \bmod 26 = 4$ = E: compatibilă. Z ↦ F ar cere $k = (5 - 25) \bmod 26 = 6$, deci nu poate proveni din aceeași cheie.
 </Solution>
+
+Încearcă și variantele V1–V4 ale problemei 2 din setul de pe Moodle (nerezolvate aici).
 
 ## Problema 3. Compunerea a două criptări Caesar
 
@@ -59,6 +63,8 @@ b) Sunt $26^2 = 676$ de perechi, dar numai 26 de transformări. Pentru fiecare c
 c) De exemplu (7, 19): suma 26, cheia echivalentă 0, toate mesajele rămân neschimbate. Criptarea dublă nu mărește spațiul efectiv al cheilor.
 </Solution>
 
+Încearcă și variantele V1–V4 ale problemei 3 din setul de pe Moodle (nerezolvate aici).
+
 ## Problema 4. Forța brută și informația suplimentară
 
 Toate cele 26 de chei Caesar sunt admise, echiprobabile; încercările se fac fără repetare, într-o ordine fixă.
@@ -74,6 +80,8 @@ b) D = 3. Dacă $m$ = A = 0, atunci $k = 3$; dacă $m$ = B = 1, atunci $k = 2$. 
 
 c) Atac cu text clar cunoscut: se cunoaște perechea (B, D), iar $k = (c - m) \bmod 26 = 2$ rezultă direct. Ipoteza de la (a), că cheia corectă poate fi recunoscută, nu este automată.
 </Solution>
+
+Încearcă și variantele V1–V4 ale problemei 4 din setul de pe Moodle (nerezolvate aici).
 
 ## Problema 5. Existența decriptării unice
 
@@ -102,6 +110,8 @@ $F(2) = 3$ și $D(3) = 2$, cum se cere.
 c) Nu. Identitatea $F(m) = m$ e bijectivă și ușor de inversat, dar nu ascunde nimic. Bijectivitatea asigură corectitudinea decriptării, nu confidențialitatea.
 </Solution>
 
+Încearcă și variantele V1–V4 ale problemei 5 din setul de pe Moodle (nerezolvate aici).
+
 ## Problema 6. Caesar: confidențialitate și integritate
 
 Alice transmite B criptat cu Caesar, $k = 4$. Bob decriptează orice literă primită, fără verificări.
@@ -117,6 +127,8 @@ b) Se recepționează G = 6. Bob obține $(6 - 4) \bmod 26 = 2$ = **C**, nu B. A
 
 c) C este o literă validă: decriptarea reușește matematic, dar Bob nu poate constata alterarea. Lipsește un mecanism de verificare a **integrității** (și, pentru a confirma sursa, de autentificare a mesajului).
 </Solution>
+
+Încearcă și variantele V1–V4 ale problemei 6 din setul de pe Moodle (nerezolvate aici).
 
 ## Problema 7. Substituția monoalfabetică: tiparul de egalitate
 
@@ -134,6 +146,8 @@ b) **ABAAC** are același tipar: A ↦ Q, B ↦ X, C ↦ Y. Ceilalți doi au tip
 c) Nu. Un cifru monoalfabetic păstrează frecvențele și doar schimbă etichetele literelor. Într-un eșantion scurt frecvențele pot diferi de statisticile limbii: cea mai frecventă literă dă o ipoteză, nu o identificare sigură.
 </Solution>
 
+Încearcă și variantele V1–V4 ale problemei 7 din setul de pe Moodle (nerezolvate aici).
+
 ## Problema 8. Transpoziție: inversarea permutării
 
 Blocurile de 4 litere se criptează prin $c_i = m_{\pi(i)}$, cu $\pi = (3, 1, 4, 2)$.
@@ -149,6 +163,8 @@ b) Din $c_1 = m_3$, $c_2 = m_1$, $c_3 = m_4$, $c_4 = m_2$ rezultă $m = (c_2, c_
 
 c) RATA devine TRAA: se schimbă o singură poziție, a doua. Permutarea mută influența unei litere, dar nu o răspândește singură la mai multe poziții. Pentru fiecare mesaj, transpoziția păstrează numărul de apariții al fiecărei litere.
 </Solution>
+
+Încearcă și variantele V1–V4 ale problemei 8 din setul de pe Moodle (nerezolvate aici).
 
 ## Problema 9. Cifrul afin: alegerea parametrilor
 
@@ -166,6 +182,8 @@ b) A = 0 și N = 13 dau 3 și $(2 \cdot 13 + 3) \bmod 26 = 3$: ambele **D**. Dec
 c) Cu $a = 5$, $b = 3$: A ↦ D; Z ↦ $(5 \cdot 25 + 3) \bmod 26 = 24$ = Y, deci **DY**. Decriptezi cu $m = 21(c - 3) \bmod 26$: pentru D obții 0, pentru Y obții $441 \bmod 26 = 25$. Rezultă AZ.
 </Solution>
 
+Încearcă și variantele V1–V4 ale problemei 9 din setul de pe Moodle (nerezolvate aici).
+
 ## Problema 10. Cifrul afin: determinarea cheii
 
 $c = (am + b) \bmod 26$, $\gcd(a, 26) = 1$. Se cunosc A ↦ D și C ↦ N.
@@ -181,6 +199,8 @@ b) $\gcd(18, 26) = 2$, deci 18 nu e admis. $a = 5$ e valid; B = 1 ↦ $(5 + 3) \
 
 c) N = 13, Q = 16 dau $13a \equiv 13 \pmod{26}$, adică $a$ impar. Există **12** valori valide: toate cele 13 valori impare din 1, …, 25, cu excepția lui 13. Cheia nu e unică.
 </Solution>
+
+Încearcă și variantele V1–V4 ale problemei 10 din setul de pe Moodle (nerezolvate aici).
 
 ## Problema 11. Vigenère: alinierea cheii
 
@@ -198,6 +218,8 @@ b) Primul fragment dă BD. Reluând cheia, al doilea folosește (1, 2, 3): (3, 5
 c) Se păstrează poziția globală modulo 3. Al doilea fragment începe la $i = 2$, cu deplasarea 3, apoi 1 și 2. Alinierea trebuie păstrată și la decriptare.
 </Solution>
 
+Încearcă și variantele V1–V4 ale problemei 11 din setul de pe Moodle (nerezolvate aici).
+
 ## Problema 12. Vigenère: cheia și perioada observată
 
 Se cunosc $m$ = AAAAAA și $c$ = DBFDBF, de la prima poziție a cheii.
@@ -213,6 +235,8 @@ b) Cheia **DBF** dă deplasările (3, 1, 5, 3) pentru TEST = (19, 4, 18, 19): (2
 
 c) Nu. Cheia DBFDBFA, de lungime 7, generează aceleași șase deplasări inițiale, dar la poziția 7 produce 0, nu 3; perioada ei minimă e 7, pentru că A apare o singură dată. Un fragment finit nu stabilește singur perioada reală.
 </Solution>
+
+Încearcă și variantele V1–V4 ale problemei 12 din setul de pe Moodle (nerezolvate aici).
 
 ## Problema 13. Playfair: criptarea și decriptarea
 
@@ -234,6 +258,8 @@ b) BA ↦ IB (aceeași coloană); LX ↦ SU (dreptunghi); LO ↦ PM (dreptunghi)
 c) La decriptare se aplică deplasări spre stânga și în sus, iar regula dreptunghiului rămâne. IB ↦ BA, SU ↦ LX, PM ↦ LO, NA ↦ ON: BALXLOON. Știind mesajul, elimini X-ul inserat și obții BALLOON. În general nu poți distinge un X original de unul inserat; și înlocuirea lui J cu I e ambiguă fără informații suplimentare.
 </Solution>
 
+Încearcă și variantele V1–V4 ale problemei 13 din setul de pe Moodle (nerezolvate aici).
+
 ## Problema 14. Vigenère: criptarea și decriptarea
 
 Mesajul este SECRET, cheia LUNA, repetată ciclic de la prima literă.
@@ -253,6 +279,8 @@ Sumele sunt 29, 24, 15, 17, 15, 39; modulo 26: **DYPRPN**.
 
 c) $m_i = (c_i - k_i) \bmod 26$: diferențele (−8, 4, 2, 17, 4, −7) devin (18, 4, 2, 17, 4, 19), adică SECRET. În general, $(m_i + k_i - k_i) \bmod 26 = m_i$.
 </Solution>
+
+Încearcă și variantele V1–V4 ale problemei 14 din setul de pe Moodle (nerezolvate aici).
 
 ## Problema 15. ADFGX: substituția și transpoziția pe coloane
 
@@ -277,6 +305,8 @@ Ordinea de citire este A, M, R, S (coloanele 2, 1, 3, 4): AAA, DDD, AA, XF. Text
 
 c) Lungimea 10, cheia de 4 litere: $10 = 2 \cdot 4 + 2$, deci primele două coloane din tablou au câte 3 simboluri, ultimele două câte 2. Separi textul criptat în ordinea alfabetică a cheii: AAA | DDD | AA | XF. Reașezi coloanele sub M, A, R, S și citești pe linii: DAAXDAAFDA. Perechile DA, AX, DA, AF, DA dau A, T, A, C, A: **ATACA**.
 </Solution>
+
+Încearcă și variantele V1–V4 ale problemei 15 din setul de pe Moodle (nerezolvate aici).
 
 ## Probleme de calcul din autoevaluare
 
