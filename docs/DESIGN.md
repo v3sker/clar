@@ -62,6 +62,7 @@ Motion explains where something came from; it never decorates.
 - **Press:** add `pressable` to every button and tappable card: instant scale 0.97 on pointer-down. Feedback happens on press, never only on release.
 - **Interruptible:** any manual input stops autoplay and takes over from the current state (Stepper, Scene do this). Animate with CSS transitions or springs that start from the on-screen value; never block input while animating.
 - **Spatial consistency:** a popover grows from its trigger (`origin-*`) and leaves the way it came.
+- **Page transitions:** the new page's `<main>` fades in and rises 6 px (`page-in`, 320 ms, `--ease-out`); the header and the lesson sidebar don't move. Nothing animates out, so navigation never waits on motion.
 - **No idle motion:** nothing pulses, bounces or loops unless it shows a real ongoing process (e.g. "Eva is listening" ring in a Scene).
 - **Reduced motion:** `globals.css` collapses animations globally. Additionally, components replace movement with a cross-fade or a static form (`motion-reduce:transition-opacity`, Scene shows static frames). Nothing autoplays on load: a `Scene` waits in its start state until the reader presses Play, a step, a dot or an arrow key (jumping ahead replays skipped beats fast, then plays the target at normal speed).
 
