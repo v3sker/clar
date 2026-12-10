@@ -76,7 +76,7 @@ Motion explains where something came from; it never decorates.
 - **Left: course sidebar** (`LessonShell` + `CourseSidebar`, 18rem). It is sticky and full height with its own scroll, and contains: "Înapoi la curs", course title, progress bar, then every module as a disclosure (current module open) listing its items with a kind icon, title and done state, the current item highlighted. A panel-icon toggle above the content collapses it (remembered per browser). Below `lg` it becomes a drawer from the left over a scrim; it closes on Escape, on the scrim or when you navigate.
 - **Centre:** kind label, `text-title`, description, duration, then "Ce vei învăța" (from `overview`), then the prose at `--content-width`. The breadcrumb shows only below `lg`, where the sidebar is hidden.
 - **Right: "Pe această pagină" TOC**, sticky, from `xl`. Below `xl` it's a collapsible box above the body.
-- **Bottom: floating `LessonBar`** (material): back to course · Mark complete · Next. It is centred on the lesson area, not the window. Mark complete is the only accent-filled button on the page.
+- **End of the lesson: `LessonNav`**: two cards after the body, "Lecția anterioară" on the left and "Lecția următoare" on the right, each with a round arrow. On the last item the next card says "Înapoi la curs". There is no floating bar and no "Mark complete" button: **clicking the next card marks the current page complete**. Quizzes are the exception: they complete by passing. Drafts never count.
 
 **Quiz** — One question per card, all on one page; answer options are full-width rows (≥ 44 px), selected = accent ring, after checking = success/danger with icon and the explanation below. Score summary at the end with "Reia" and a link back to the lessons for wrong answers.
 

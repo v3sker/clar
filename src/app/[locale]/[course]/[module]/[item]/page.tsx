@@ -8,7 +8,7 @@ import { QuizRunner } from "@/assess/QuizRunner";
 import { Attribution } from "@/components/ui/Attribution";
 import { CourseSidebar } from "@/components/ui/CourseSidebar";
 import { IconChevronRight, IconClock, IconPencil } from "@/components/ui/icons";
-import { LessonBar } from "@/components/ui/LessonBar";
+import { LessonNav } from "@/components/ui/LessonNav";
 import { LessonShell } from "@/components/ui/LessonShell";
 import { RedirectPage } from "@/components/ui/RedirectPage";
 import { SiteHeader } from "@/components/ui/SiteHeader";
@@ -46,7 +46,7 @@ export default async function ItemPage({ params }: Params) {
   const course = getCourse(courseSlug);
   const found = course && findItem(course, moduleSlug, itemSlug);
   if (!course || !found || !course.meta.locales.includes(locale as Locale)) notFound();
-  const { module: mod, item, next } = found;
+  const { module: mod, item, prev, next } = found;
   const s = strings(locale);
   const source = item.sources[locale as Locale] ?? item.sources.ro!;
   const isFallback = !item.sources[locale as Locale];
@@ -98,7 +98,7 @@ export default async function ItemPage({ params }: Params) {
     <div lang={locale}>
       <SiteHeader locale={locale} sticky={false} />
       <LessonShell sidebar={sidebar} labels={{ show: s.showSidebar, hide: s.hideSidebar }}>
-        <div className="mx-auto grid max-w-[64rem] gap-12 px-4 pt-4 pb-36 sm:px-6 sm:pt-8 lg:px-8 xl:grid-cols-[minmax(0,1fr)_13rem]">
+        <div className="mx-auto grid max-w-[64rem] gap-12 px-4 pt-4 pb-20 sm:px-6 sm:pt-8 lg:px-8 xl:grid-cols-[minmax(0,1fr)_13rem]">
           <main id="main" className="min-w-0">
             <nav aria-label="Breadcrumb" className="text-caption flex flex-wrap items-center gap-1 text-fg-muted lg:hidden">
               <Link href={courseHref} className="hover:text-fg">
@@ -168,7 +168,19 @@ export default async function ItemPage({ params }: Params) {
 
             {fm && (fm.kind === "lab" || fm.kind === "individual") && <LabDetails item={item} locale={locale} />}
 
-            <footer className="mt-16 max-w-[var(--content-width)] border-t border-separator pt-6">
+            <div className="max-w-[var(--content-width)]">
+              <LessonNav
+                locale={locale}
+                course={course.slug}
+                id={item.id}
+                courseHref={courseHref}
+                prev={prev ? { href: itemHref(locale, prev), title: prev.title } : undefined}
+                next={next ? { href: itemHref(locale, next), title: next.title } : undefined}
+                markOnNext={!item.draft && item.kind !== "quiz"}
+              />
+            </div>
+
+            <footer className="mt-12 max-w-[var(--content-width)] pt-2">
               <Attribution meta={course.meta} locale={locale} />
               {fm && fm.sources.length > 0 && (
                 <p className="text-caption mt-2 text-fg-muted">
@@ -194,14 +206,6 @@ export default async function ItemPage({ params }: Params) {
           </aside>
         </div>
 
-        <LessonBar
-          locale={locale}
-          course={course.slug}
-          id={item.id}
-          courseHref={courseHref}
-          counted={!item.draft}
-          next={next ? { href: itemHref(locale, next), title: next.title } : undefined}
-        />
       </LessonShell>
     </div>
   );
