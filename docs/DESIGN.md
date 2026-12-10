@@ -71,7 +71,12 @@ Motion explains where something came from; it never decorates.
 
 **Course page** — Title (`text-title`), professor credit and attribution (`Attribution`, always visible, not in a footer), "Continue" primary button (next unfinished item) plus overall progress. Then modules as an ordered list ("Tema N"), each expandable to its items with kind icon (lesson, quiz, problems, lab), duration and done state. Practice exam and glossary as the last rows.
 
-**Lesson page** — Breadcrumb (course › Tema N), `text-title`, meta line (duration, kind). "Ce vei învăța" box (from `overview`) above the body. Prose column at `--content-width`; "Pe această pagină" TOC on the right from `lg`, hidden below. Sticky bottom `LessonBar` (material): back to course · Mark complete · Next. Mark complete is the only accent-filled button on the page.
+**Lesson page** (Odin's three columns, any item: lesson, quiz, problems, lab):
+- **Header** is not sticky here: it scrolls away with the page (`SiteHeader sticky={false}`).
+- **Left: course sidebar** (`LessonShell` + `CourseSidebar`, 18rem). It is sticky and full height with its own scroll, and contains: "Înapoi la curs", course title, progress bar, then every module as a disclosure (current module open) listing its items with a kind icon, title and done state, the current item highlighted. A panel-icon toggle above the content collapses it (remembered per browser). Below `lg` it becomes a drawer from the left over a scrim; it closes on Escape, on the scrim or when you navigate.
+- **Centre:** kind label, `text-title`, description, duration, then "Ce vei învăța" (from `overview`), then the prose at `--content-width`. The breadcrumb shows only below `lg`, where the sidebar is hidden.
+- **Right: "Pe această pagină" TOC**, sticky, from `xl`. Below `xl` it's a collapsible box above the body.
+- **Bottom: floating `LessonBar`** (material): back to course · Mark complete · Next. It is centred on the lesson area, not the window. Mark complete is the only accent-filled button on the page.
 
 **Quiz** — One question per card, all on one page; answer options are full-width rows (≥ 44 px), selected = accent ring, after checking = success/danger with icon and the explanation below. Score summary at the end with "Reia" and a link back to the lessons for wrong answers.
 

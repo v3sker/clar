@@ -90,3 +90,26 @@ export const IconExam = (p: P) => (
     <path d="M5.75 9.25 7.25 10.75 10.25 7.25" />
   </svg>
 );
+/** Sidebar toggle: a panel with a left column. */
+export const IconSidebar = (p: P) => (
+  <svg {...base(p)}>
+    <rect x="2" y="2.75" width="12" height="10.5" rx="2" />
+    <path d="M6.25 2.75v10.5" />
+  </svg>
+);
+export const IconChevronDown = (p: P) => (
+  <svg {...base(p)}>
+    <path d="m4 6 4 4 4-4" />
+  </svg>
+);
+export const IconChevronLeft = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M10 3.5 5.5 8 10 12.5" />
+  </svg>
+);
+/** Lab / individual work: a flask. */
+export const IconFlask = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M6.25 2h3.5M6.75 2v4.25L3 12.6c-.4.7.1 1.4.9 1.4h8.2c.8 0 1.3-.7.9-1.4L9.25 6.25V2M4.75 10h6.5" />
+  </svg>
+);

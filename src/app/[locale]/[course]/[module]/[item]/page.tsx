@@ -6,13 +6,15 @@ import { Checklist } from "@/assess/Checklist";
 import { prepareQuestion } from "@/assess/inline";
 import { QuizRunner } from "@/assess/QuizRunner";
 import { Attribution } from "@/components/ui/Attribution";
+import { CourseSidebar } from "@/components/ui/CourseSidebar";
 import { IconChevronRight, IconClock, IconPencil } from "@/components/ui/icons";
 import { LessonBar } from "@/components/ui/LessonBar";
+import { LessonShell } from "@/components/ui/LessonShell";
 import { RedirectPage } from "@/components/ui/RedirectPage";
 import { SiteHeader } from "@/components/ui/SiteHeader";
 import { Toc } from "@/components/ui/Toc";
 import { courseComponents } from "@/content/course-components";
-import { findItem, getContentIndex, getCourse, itemHref, localize, type CourseEntry, type ItemEntry } from "@/content/loader";
+import { countedItems, findItem, getContentIndex, getCourse, itemHref, localize, type CourseEntry, type ItemEntry } from "@/content/loader";
 import { renderMdx, type TocEntry } from "@/content/mdx";
 import { itemParams } from "@/content/params";
 import type { Locale } from "@/content/schema";
@@ -75,13 +77,30 @@ export default async function ItemPage({ params }: Params) {
   const courseHref = `/${locale}/${course.slug}/`;
   const editPath = `content/${source.file.split("/content/").pop()}`;
 
+  const sidebar = (
+    <CourseSidebar
+      locale={locale}
+      course={course.slug}
+      title={localize(course.meta.title, locale)}
+      courseHref={courseHref}
+      countedIds={countedItems(course).map((i) => i.id)}
+      currentId={item.id}
+      modules={course.modules.map((m) => ({
+        slug: m.slug,
+        label: s.moduleLabel(m.number),
+        title: localize(m.meta.title, locale),
+        items: m.items.map((i) => ({ id: i.id, href: itemHref(locale, i), title: i.title, kind: i.kind, draft: i.draft })),
+      }))}
+    />
+  );
+
   return (
     <div lang={locale}>
-      <SiteHeader locale={locale} />
-      <div className="mx-auto max-w-[76rem] px-4 pt-8 pb-36 sm:px-6 sm:pt-12">
-        <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_14rem] xl:gap-20">
+      <SiteHeader locale={locale} sticky={false} />
+      <LessonShell sidebar={sidebar} labels={{ show: s.showSidebar, hide: s.hideSidebar }}>
+        <div className="mx-auto grid max-w-[64rem] gap-12 px-4 pt-4 pb-36 sm:px-6 sm:pt-8 lg:px-8 xl:grid-cols-[minmax(0,1fr)_13rem]">
           <main id="main" className="min-w-0">
-            <nav aria-label="Breadcrumb" className="text-caption flex flex-wrap items-center gap-1 text-fg-muted">
+            <nav aria-label="Breadcrumb" className="text-caption flex flex-wrap items-center gap-1 text-fg-muted lg:hidden">
               <Link href={courseHref} className="hover:text-fg">
                 {localize(course.meta.title, locale)}
               </Link>
@@ -91,7 +110,7 @@ export default async function ItemPage({ params }: Params) {
               </Link>
             </nav>
 
-            <header className="mt-5 max-w-[var(--content-width)]">
+            <header className="mt-5 max-w-[var(--content-width)] lg:mt-0">
               <p className="text-caption font-medium text-accent">
                 {s.kind[item.kind]}
                 {item.draft && ` · ${s.inPreparation}`}
@@ -131,7 +150,7 @@ export default async function ItemPage({ params }: Params) {
             )}
 
             {toc.length > 0 && (
-              <details className="mt-6 max-w-[var(--content-width)] rounded-[var(--radius-md)] border border-separator lg:hidden">
+              <details className="mt-6 max-w-[var(--content-width)] rounded-[var(--radius-md)] border border-separator xl:hidden">
                 <summary className="cursor-pointer px-4 py-3 text-[0.9375rem] font-medium">{s.onThisPage}</summary>
                 <ul className="space-y-1 px-4 pb-3 text-[0.9375rem] text-fg-muted">
                   {toc.filter((e) => e.depth === 2).map((e) => (
@@ -168,22 +187,22 @@ export default async function ItemPage({ params }: Params) {
             </footer>
           </main>
 
-          <aside className="hidden lg:block">
-            <div className="sticky top-24">
+          <aside className="hidden xl:block">
+            <div className="sticky top-10">
               <Toc entries={toc} title={s.onThisPage} />
             </div>
           </aside>
         </div>
-      </div>
 
-      <LessonBar
-        locale={locale}
-        course={course.slug}
-        id={item.id}
-        courseHref={courseHref}
-        counted={!item.draft}
-        next={next ? { href: itemHref(locale, next), title: next.title } : undefined}
-      />
+        <LessonBar
+          locale={locale}
+          course={course.slug}
+          id={item.id}
+          courseHref={courseHref}
+          counted={!item.draft}
+          next={next ? { href: itemHref(locale, next), title: next.title } : undefined}
+        />
+      </LessonShell>
     </div>
   );
 }

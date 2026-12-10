@@ -2,15 +2,19 @@ import Link from "next/link";
 import { strings } from "@/i18n";
 import { SettingsMenu } from "./SettingsMenu";
 
-/** Translucent top bar; content scrolls underneath it. */
-export function SiteHeader({ locale = "ro" }: { locale?: string }) {
+/**
+ * Top bar. Sticky and translucent by default (content scrolls underneath);
+ * `sticky={false}` on lesson pages, where it scrolls away like Odin's and the
+ * course sidebar takes over navigation.
+ */
+export function SiteHeader({ locale = "ro", sticky = true }: { locale?: string; sticky?: boolean }) {
   const s = strings(locale);
   return (
-    <header className="material sticky top-0 z-40 border-b border-separator">
+    <header className={`relative z-30 border-b border-separator ${sticky ? "material sticky top-0" : "bg-bg"}`}>
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:rounded-md focus:bg-bg-elevated focus:px-3 focus:py-2">
         {s.skipToContent}
       </a>
-      <div className="mx-auto flex h-14 max-w-[76rem] items-center gap-6 px-4 sm:px-6">
+      <div className={`flex h-14 items-center gap-6 px-4 sm:px-6 ${sticky ? "mx-auto max-w-[76rem]" : "lg:px-8"}`}>
         <Link href="/" className="pressable flex items-center gap-2 text-[1.0625rem] font-semibold tracking-[-0.01em]">
           <Logo />
           Clar
