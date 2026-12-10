@@ -249,9 +249,9 @@ A goes first and alone; B and C can run in parallel once A has merged; D after B
 
 ## 10. Deploy and link previews
 
-Hosting is not decided yet (likely Cloudflare Pages). Whatever serves it, the deploy is `npm run build` and publishing `out/` as static files.
+Production domain: **`https://clar.v3.md`**. Hosting provider is not decided yet (likely Cloudflare Pages). Whatever serves it, the deploy is `npm run build` and publishing `out/` as static files.
 
-**`NEXT_PUBLIC_SITE_URL` must be set at build time** to the production origin, without a trailing slash (e.g. `https://clar.md`). It is the `metadataBase` in `src/app/layout.tsx`, which turns `og:image` and `og:url` into absolute URLs; chat apps and social sites ignore relative ones. Unset, it falls back to the placeholder `https://clar.example` (`SITE_URL_PLACEHOLDER` in `src/og/metadata.ts`), so a build without it produces previews that point nowhere. Preview deploys may set it to their own URL.
+**Site origin.** `SITE_URL` in `src/og/metadata.ts` is the `metadataBase` in `src/app/layout.tsx`, which turns `og:image` and `og:url` into absolute URLs; chat apps and social sites ignore relative ones. It defaults to the production origin `https://clar.v3.md` (`SITE_URL_DEFAULT`), so production builds need no setting. Preview deploys set `NEXT_PUBLIC_SITE_URL` at build time to their own origin, without a trailing slash.
 
 Every page has Open Graph and Twitter card tags (`pageMetadata()` in `src/og/metadata.ts`): `og:title`/`og:description` from the course, module or item `title`/`description` (an item without a description uses its course's), `og:type` (`article` for items, else `website`), `og:site_name` Clar, `og:locale` `ro_RO`, `twitter:card` `summary_large_image`, and one 1200×630 PNG with width, height and alt:
 
