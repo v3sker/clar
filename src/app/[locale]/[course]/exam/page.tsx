@@ -7,11 +7,22 @@ import { SiteHeader } from "@/components/ui/SiteHeader";
 import { examEligible, getCourse, itemHref, localize, type CourseEntry } from "@/content/loader";
 import { courseParams } from "@/content/params";
 import { strings } from "@/i18n";
+import { courseOgImage, pageMetadata } from "@/og/metadata";
 
 export const dynamicParams = false;
 export const generateStaticParams = courseParams;
 
-export const metadata: Metadata = { title: "Examen de probă" };
+export async function generateMetadata({ params }: { params: Promise<{ locale: string; course: string }> }): Promise<Metadata> {
+  const { locale, course: slug } = await params;
+  const course = getCourse(slug);
+  return pageMetadata({
+    title: "Examen de probă",
+    description: course && `${localize(course.meta.title, locale)}: ${localize(course.meta.description, locale)}`,
+    path: `/${locale}/${slug}/exam/`,
+    locale,
+    image: course && courseOgImage(course, locale),
+  });
+}
 
 /** Where to send a student who missed a question: the lessons that carry a Check for it, else the quiz. */
 function reviewLink(course: CourseEntry, locale: string, moduleSlug: string, quizId: string, questionId: string) {

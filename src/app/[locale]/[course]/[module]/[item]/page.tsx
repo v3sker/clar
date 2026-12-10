@@ -19,6 +19,7 @@ import { renderMdx, type TocEntry } from "@/content/mdx";
 import { itemParams } from "@/content/params";
 import type { Locale } from "@/content/schema";
 import { strings } from "@/i18n";
+import { courseOgImage, pageMetadata } from "@/og/metadata";
 
 export const dynamicParams = false;
 export const generateStaticParams = itemParams;
@@ -28,10 +29,19 @@ type Params = { params: Promise<{ locale: string; course: string; module: string
 const REPO = "https://github.com/v3sker/clar";
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
-  const { course: c, module: m, item: i } = await params;
+  const { locale, course: c, module: m, item: i } = await params;
   const course = getCourse(c);
   const found = course && findItem(course, m, i);
-  return found ? { title: found.item.title, description: found.item.description } : {};
+  if (!found) return {};
+  return pageMetadata({
+    title: found.item.title,
+    // Quizzes and some items have no description; the course one keeps the preview informative.
+    description: found.item.description || localize(course.meta.description, locale),
+    path: itemHref(locale, found.item),
+    locale,
+    type: "article",
+    image: courseOgImage(course, locale),
+  });
 }
 
 export default async function ItemPage({ params }: Params) {

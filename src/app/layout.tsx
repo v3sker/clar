@@ -7,6 +7,7 @@ import { getContentIndex } from "@/content/loader";
 import { strings } from "@/i18n";
 import { ProgressInit } from "@/progress/ProgressInit";
 import { THEME_INIT_SCRIPT } from "@/components/ui/theme";
+import { pageMetadata, SITE_URL } from "@/og/metadata";
 
 // Inter for non-Apple platforms, self-hosted at build time. Apple devices match
 // -apple-system / BlinkMacSystemFont first (see --font-sans in globals.css), so
@@ -18,9 +19,12 @@ const inter = Inter({
   preload: false,
 });
 
+// metadataBase makes og:image and og:url absolute (NEXT_PUBLIC_SITE_URL, ARCHITECTURE.md §10).
+// The defaults cover pages without their own metadata (404, dev showcase).
 export const metadata: Metadata = {
+  ...pageMetadata({ path: "/", description: strings("ro").siteTagline }),
+  metadataBase: SITE_URL,
   title: { default: "Clar", template: "%s · Clar" },
-  description: strings("ro").siteTagline,
 };
 
 export const viewport: Viewport = {
