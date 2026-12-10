@@ -21,5 +21,6 @@ export const SHARED_MDX_COMPONENTS = [
   "Num",
   "Eq",
   "LetterGrid",
+  "BitGrid",
   "Table",
 ] as const;

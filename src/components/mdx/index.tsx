@@ -16,6 +16,7 @@ import type { MdxComponents } from "@/content/mdx";
 import { CheckCard } from "@/assess/CheckCard";
 import { prepareQuestion } from "@/assess/inline";
 import type { Question } from "@/content/schema";
+import { BitGrid } from "./BitGrid";
 import { Callout } from "./Callout";
 import { Example } from "./Example";
 import { Figure } from "./Figure";
@@ -62,6 +63,7 @@ export const sharedComponents = {
   Num,
   Eq,
   LetterGrid,
+  BitGrid,
   Table,
   table: Table,
   a: Anchor,
