@@ -1,10 +1,197 @@
 ---
 title: "DES: funcția de rundă"
-description: "Expansiunea E, cutiile S și permutarea P."
+description: "Ce face f(R, K): expansiunea E, XOR cu subcheia, cele opt cutii S și permutarea P, pe runda 1 a exemplului profesorului."
 overview:
-  - "Expansiunea E, cutiile S și permutarea P."
-draft: true
-sources: ["Criptografie_Tema_4_prezentare_2026", "Material teoretic - Tema N4 (ro, ru)", "Cifruri_bloc_Probleme_rezolvari_variante_evaluare", "Criptografie_Laborator_3_Cifruri_bloc_2026", "Tema 4. Sarcini pentru lucrul individual"]
+  - "Expansiunea E: cum devin 32 de biți 48."
+  - "Cum citești o cutie S: linia din biții exteriori, coloana din cei interiori."
+  - "Runda 1 a exemplului profesorului, de la R₀ la R₁, pas cu pas."
+  - "De ce DES se decriptează deși cutiile S pierd informație."
+  - "Criteriile de proiectare ale cutiilor S."
+duration: 25
+draft: false
+sources:
+  - "Criptografie_Tema_4_prezentare_2026, slides 49–63 (funcția f, expansiunea E, cutiile S1–S8, permutarea P), 71 (Tabelul 2.3.5, runda 1), 78–79 și 82 (criterii de proiectare, vulnerabilități)"
+  - "Material teoretic - Tema N4 (ru), pp. 29–45"
+  - "Cifruri_bloc_Probleme_rezolvari_variante_evaluare, problema 5"
 ---
 
-În pregătire.
+## Introducere
+
+O rundă DES are o parte simplă și una grea. Partea simplă e schimbul jumătăților și un XOR. Partea grea e funcția $f$: primește jumătatea dreaptă de 32 de biți și subcheia de 48 de biți și scoate 32 de biți. Tot ce e neliniar în DES se află în $f$, mai exact în opt tabele mici de 4 × 16 numere, cutiile S (S-box). Restul cifrului e alcătuit din permutări și XOR (slide-urile 37 și 78).
+
+Iată și o întrebare. O cutie S primește 6 biți și scoate 4, deci informația se pierde. Cum poate atunci Bob să decripteze? Răspunsul e la sfârșitul lecției.
+
+<Figure caption="Funcția de rundă f(R, K) = P(S(E(R) ⊕ K)): 32 de biți se extind la 48, se amestecă cu subcheia, se comprimă la 32 prin cutiile S și se permută." description="Flux de sus în jos. R, 32 de biți, intră în caseta E și iese pe 48 de biți. Un nod XOR combină acești 48 de biți cu subcheia Kᵢ de 48 de biți, venită din dreapta. Rezultatul B se împarte în opt grupe de câte 6 biți, B₁ … B₈, fiecare intrând în câte o cutie S1 … S8, desenate una lângă alta. Fiecare cutie scoate 4 biți; împreună dau 32 de biți, care trec prin caseta P și ies ca f(R, K), 32 de biți.">
+  <svg viewBox="0 0 600 330" width="600" role="presentation" fontFamily="var(--font-sans)">
+    <defs>
+      <marker id="des-f-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0 0 10 5 0 10z" fill="var(--fg-muted)" />
+      </marker>
+    </defs>
+    <text x="300" y="20" fontSize="13" textAnchor="middle" fill="var(--fg)" fontWeight="600">R · 32 de biți</text>
+    <g stroke="var(--fg-muted)" strokeWidth="1.3" fill="none" markerEnd="url(#des-f-arrow)">
+      <path d="M300 28V44" />
+      <path d="M300 74V96" />
+      <path d="M300 122V146" />
+      <path d="M300 268V280" />
+      <path d="M300 306V318" />
+    </g>
+    <rect x="220" y="46" width="160" height="28" rx="8" fill="var(--note-soft)" stroke="var(--note)" strokeWidth="1.5" />
+    <text x="300" y="65" fontSize="13" textAnchor="middle" fill="var(--note)" fontWeight="600">E · 32 → 48</text>
+    <circle cx="300" cy="109" r="12" fill="var(--bg-elevated)" stroke="var(--accent)" strokeWidth="1.5" />
+    <text x="300" y="114" fontSize="15" textAnchor="middle" fill="var(--accent)">⊕</text>
+    <path d="M470 109H314" stroke="var(--success)" strokeWidth="1.3" strokeDasharray="4 3" fill="none" markerEnd="url(#des-f-arrow)" />
+    <text x="476" y="113" fontSize="12" fill="var(--success)" fontWeight="600">Kᵢ · 48 de biți</text>
+    <text x="312" y="140" fontSize="11" fill="var(--fg-muted)">B = B₁ ∥ … ∥ B₈, câte 6 biți</text>
+    <path d="M40 150H560" stroke="var(--separator)" strokeWidth="1" />
+    <g fontSize="12" textAnchor="middle">
+      <g fill="var(--accent-soft)" stroke="var(--accent)" strokeWidth="1.3">
+        <rect x="44" y="176" width="56" height="44" rx="6" />
+        <rect x="108" y="176" width="56" height="44" rx="6" />
+        <rect x="172" y="176" width="56" height="44" rx="6" />
+        <rect x="236" y="176" width="56" height="44" rx="6" />
+        <rect x="300" y="176" width="56" height="44" rx="6" />
+        <rect x="364" y="176" width="56" height="44" rx="6" />
+        <rect x="428" y="176" width="56" height="44" rx="6" />
+        <rect x="492" y="176" width="56" height="44" rx="6" />
+      </g>
+      <g fill="var(--accent)" fontWeight="600">
+        <text x="72" y="203">S1</text>
+        <text x="136" y="203">S2</text>
+        <text x="200" y="203">S3</text>
+        <text x="264" y="203">S4</text>
+        <text x="328" y="203">S5</text>
+        <text x="392" y="203">S6</text>
+        <text x="456" y="203">S7</text>
+        <text x="520" y="203">S8</text>
+      </g>
+      <g fill="var(--fg-muted)" fontSize="10">
+        <text x="72" y="168">6</text>
+        <text x="136" y="168">6</text>
+        <text x="200" y="168">6</text>
+        <text x="264" y="168">6</text>
+        <text x="328" y="168">6</text>
+        <text x="392" y="168">6</text>
+        <text x="456" y="168">6</text>
+        <text x="520" y="168">6</text>
+        <text x="72" y="236">4</text>
+        <text x="136" y="236">4</text>
+        <text x="200" y="236">4</text>
+        <text x="264" y="236">4</text>
+        <text x="328" y="236">4</text>
+        <text x="392" y="236">4</text>
+        <text x="456" y="236">4</text>
+        <text x="520" y="236">4</text>
+      </g>
+    </g>
+    <path d="M40 244H560" stroke="var(--separator)" strokeWidth="1" />
+    <text x="300" y="260" fontSize="11" textAnchor="middle" fill="var(--fg-muted)">S(B) · 32 de biți</text>
+    <rect x="220" y="282" width="160" height="24" rx="8" fill="var(--note-soft)" stroke="var(--note)" strokeWidth="1.5" />
+    <text x="300" y="299" fontSize="13" textAnchor="middle" fill="var(--note)" fontWeight="600">P · 32 → 32</text>
+    <text x="400" y="326" fontSize="13" fill="var(--fg)" fontWeight="600">f(R, Kᵢ) · 32 de biți</text>
+  </svg>
+</Figure>
+
+## Expansiunea E
+
+<Example title="Runda 1 a exemplului profesorului">
+În Tabelul 2.3.5, $R_0$ = `18CA18AD`:
+
+<BitGrid rows={[{ label: "R₀", value: "00011000110010100001100010101101" }]} />
+
+E îl scrie în opt grupe de câte 6 biți. Prima grupă este $(r_{32}, r_1, r_2, r_3, r_4, r_5)$ = `100011`: ultimul bit al lui $R_0$, apoi primii cinci. A doua grupă începe cu $r_4, r_5$, care apăruseră deja. Rezultatul are 48 de biți: $E(R_0)$ = `8F16540F155A`.
+</Example>
+
+<Callout kind="def" title="Expansiunea E (slide-urile 51–53, Tabelul 2.3.2)">
+$E : \{0,1\}^{32} \to \{0,1\}^{48}$ ia biții în ordinea
+
+| | | | | | |
+|---|---|---|---|---|---|
+| 32 | 1 | 2 | 3 | 4 | 5 |
+| 4 | 5 | 6 | 7 | 8 | 9 |
+| 8 | 9 | 10 | 11 | 12 | 13 |
+| 12 | 13 | 14 | 15 | 16 | 17 |
+| 16 | 17 | 18 | 19 | 20 | 21 |
+| 20 | 21 | 22 | 23 | 24 | 25 |
+| 24 | 25 | 26 | 27 | 28 | 29 |
+| 28 | 29 | 30 | 31 | 32 | 1 |
+
+Fiecare rând este o grupă de 6 biți: patru biți proprii și câte un vecin din fiecare parte, cu R privit ca un cerc (după 32 vine 1).
+</Callout>
+
+<Callout kind="warn">
+E **nu** este o permutare: 16 biți ai lui R apar de două ori (biții 1, 4, 5, 8, 9, …, 28, 29, 32), iar ceilalți 16 o singură dată. Și nu uita capetele: prima grupă începe cu bitul 32, nu cu bitul 1, iar ultima se termină cu bitul 1.
+</Callout>
+
+Apoi $B = E(R_{i-1}) \oplus K_i$. Subcheia intră în rundă numai în acest loc. B se taie în opt grupe de 6 biți, $B_1, \dots, B_8$, câte una pentru fiecare cutie S.
+
+## Cutiile S
+
+<Example title="Problema 5: o grupă prin S1">
+Grupa după expansiune este `110110`, iar primii 6 biți ai subcheii sunt `101101`. După XOR: `110110` ⊕ `101101` = `011011`.
+
+- **Linia** vine din biții exteriori $b_1 b_6$ = `01` = 1.
+- **Coloana** vine din cei patru biți interiori $b_2 b_3 b_4 b_5$ = `1101` = 13.
+- Citești în S1 linia 1, coloana 13: valoarea 5, adică `0101`.
+
+<SboxTable box={1} input="011011" />
+
+Dacă inversezi ultimul bit, intrarea devine `011010`: linia `00` = 0, aceeași coloană 13, valoarea 9 = `1001`. Un singur bit schimbat la intrare a schimbat doi biți la ieșire: `0101` ⊕ `1001` = `1100`.
+</Example>
+
+<Callout kind="def" title="O cutie S (slide-ul 54)">
+$S_j : \{0,1\}^6 \to \{0,1\}^4$, $j = 1, \dots, 8$. Pentru intrarea $b_1 b_2 b_3 b_4 b_5 b_6$:
+
+$$\text{linia} = (b_1 b_6)_2 \in \{0,\dots,3\}, \qquad \text{coloana} = (b_2 b_3 b_4 b_5)_2 \in \{0,\dots,15\}.$$
+
+Ieșirea este numărul din tabel, scris pe 4 biți. Cele opt ieșiri, puse una după alta, dau $S(B)$ pe 32 de biți. Tabelele S1–S8 sunt pe slide-urile 57–60.
+</Callout>
+
+<Callout kind="warn">
+Două confuzii frecvente. Linia vine din biții **exteriori** (primul și ultimul), nu din primii doi. Și liniile și coloanele se numără de la **0**: `01` înseamnă linia 1, a doua din tabel. Dacă iei linia din $b_1 b_2$ = `01` și coloana din $b_3 b_4 b_5 b_6$ = `1011` = 11, citești S1[1, 11] = 11, o valoare greșită.
+</Callout>
+
+## Permutarea P și runda întreagă
+
+După cutiile S, P rearanjează cei 32 de biți (slide-ul 53, Tabelul 2.3.2): bitul 16 al lui $S(B)$ devine primul, bitul 7 al doilea, apoi 20, 21, 29, 12, 28, 17, 1, 15, 23, 26, 5, 18, 31, 10, 2, 8, 24, 14, 32, 27, 3, 9, 19, 13, 30, 6, 22, 11, 4, 25. Cei 4 biți ieșiți dintr-o cutie ajung la intrarea a patru cutii diferite în runda următoare. Așa se împrăștie efectul fiecărei cutii (difuzie).
+
+<Example title="Runda 1 din Tabelul 2.3.5, de la R₀ la R₁">
+Ai $L_0$ = `14A7D678`, $R_0$ = `18CA18AD` și $K_1$ = `194CD072DE8C`. Treci prin cei șase pași:
+
+<DesRoundSteps round={1} title="Runda 1: f(R₀, K₁) și R₁" />
+
+La final $R_1 = L_0 \oplus f(R_0, K_1)$ = `14A7D678` ⊕ `4EDF35EC` = `5A78E394`, iar $L_1 = R_0$ = `18CA18AD`. Exact rândul 1 din Tabelul 2.3.5 (slide-ul 71).
+</Example>
+
+<Callout kind="def" title="Funcția de rundă (slide-urile 49 și 61)">
+$$f(R_{i-1}, K_i) = P\big(S(E(R_{i-1}) \oplus K_i)\big)$$
+
+în ordinea: expansiune E (32 → 48), XOR cu $K_i$, opt cutii S (48 → 32), permutarea P (32 → 32). Rezultatul se combină prin XOR cu $L_{i-1}$ și dă $R_i$.
+</Callout>
+
+<Callout kind="warn" title="Cutiile S nu se inversează">
+O cutie S are $2^6 = 64$ de intrări și doar $2^4 = 16$ ieșiri, deci nu e injectivă. Nu e nevoie să fie. La decriptare cunoști $R_{i-1} = L_i$, deci **recalculezi** $f(L_i, K_i)$ înainte, cu aceeași subcheie, și faci $L_{i-1} = R_i \oplus f(L_i, K_i)$ (problema 5c). Rețeaua Feistel e inversabilă oricare ar fi $f$.
+</Callout>
+
+## Cum au fost alese cutiile S
+
+Proiectanții au publicat criteriile cutiilor abia târziu, iar mult timp s-a bănuit că ascund o trapă (slide-ul 78). În 1976, NSA a menționat câteva dintre criterii (slide-ul 79):
+
+1. Fiecare linie a unei cutii S este o permutare a numerelor 0, 1, …, 15.
+2. Fiecare cutie S este neliniară: ieșirea nu e o transformare liniară, față de XOR, a intrării.
+3. Schimbarea unui singur bit la intrare schimbă cel puțin doi biți la ieșire.
+4. Dacă două intrări diferă doar prin biții 3 și 4 ($\beta = \alpha \oplus 001100$), ieșirile diferă prin cel puțin doi biți.
+
+Exemplul din problema 5 ilustrează criteriul 3: un bit schimbat la intrare a modificat doi biți la ieșire. Testele cursului verifică și criteriul 1 pe toate cele 32 de linii.
+
+<Callout kind="note">
+Slide-ul 82 notează și câteva slăbiciuni: două intrări diferite pot da aceeași ieșire într-o cutie, se poate obține aceeași ieșire a rundei modificând biții a trei cutii vecine, iar IP și IP⁻¹ nu adaugă nimic la securitate.
+</Callout>
+
+## Verifică-te
+
+<Check q="m4-quiz#des-expansion-group" />
+
+<Check q="m4-quiz#des-sbox-lookup" />
+
+<Check q="m4-quiz#des-f-order" />
