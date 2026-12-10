@@ -5,7 +5,6 @@
  * - lg and up: the sidebar is a sticky full-height column; the toggle collapses
  *   it (remembered per browser).
  * - Below lg: the sidebar is a drawer from the left over a scrim.
- * Exposes `--sidebar-w` so fixed layers (LessonBar) can centre on the lesson area.
  */
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";

@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 const COURSE = "/ro/sample-clock-arithmetic/";
 const LESSON = `${COURSE}clock-arithmetic/what-is-mod/`;
 
-test("catalog → course → lesson, mark complete, next, progress survives reload", async ({ page }, info) => {
+test("catalog → course → lesson, next marks it complete, progress survives reload", async ({ page }, info) => {
   await page.goto("/");
   await page.getByRole("link", { name: /aritmetica ceasului/ }).first().click();
   await expect(page).toHaveURL(COURSE);
@@ -22,17 +22,17 @@ test("catalog → course → lesson, mark complete, next, progress survives relo
     await expect(page.getByRole("navigation", { name: "Pe această pagină" })).toBeVisible();
   }
 
-  const mark = page.getByTestId("mark-complete");
-  await expect(mark).toBeEnabled();
-  await expect(mark).toHaveAttribute("aria-pressed", "false");
-  await mark.click();
-  await expect(mark).toHaveAttribute("aria-pressed", "true");
+  // No "mark complete" button: going to the next page marks this one done.
+  const status = page.locator('[data-sidebar-item="clock-arithmetic/what-is-mod"] [data-status]');
+  await expect(status).toHaveAttribute("data-status", "todo");
+  await expect(page.getByTestId("lesson-prev")).toHaveCount(0); // first item of the course
+  await page.getByTestId("lesson-next").click();
+  await expect(page).toHaveURL(`${COURSE}clock-arithmetic/modular-addition/`);
+  await expect(status).toHaveAttribute("data-status", "done");
 
   await page.reload();
-  await expect(page.getByTestId("mark-complete")).toHaveAttribute("aria-pressed", "true");
-
-  await page.getByRole("link", { name: /Lecția următoare|Următoarea/ }).click();
-  await expect(page).toHaveURL(`${COURSE}clock-arithmetic/modular-addition/`);
+  await expect(page.locator('[data-sidebar-item="clock-arithmetic/what-is-mod"] [data-status]')).toHaveAttribute("data-status", "done");
+  await expect(page.locator('[data-sidebar-item="clock-arithmetic/modular-addition"]')).toHaveAttribute("aria-current", "page");
 
   await page.goto(COURSE);
   await expect(page.locator("[data-progress]").first()).toHaveAttribute("data-progress", "1/7");

@@ -48,10 +48,10 @@ test("quiz: attempt, pass marks it complete, best score survives reload, retry w
   await expect(result).toContainText("4 din 5");
   await expect(page.locator('[data-question="remainder-steps"]')).toHaveAttribute("data-state", "incorrect");
   await expect(page.locator('[data-question="remainder-steps"] [data-feedback]')).toContainText("Răspunsul corect");
-  await expect(page.getByTestId("mark-complete")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator('[data-sidebar-item="clock-arithmetic/quiz"] [data-status]')).toHaveAttribute("data-status", "done");
 
   await page.reload();
-  await expect(page.getByTestId("mark-complete")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator('[data-sidebar-item="clock-arithmetic/quiz"] [data-status]')).toHaveAttribute("data-status", "done");
   await expect(page.locator("[data-quiz-best]")).toHaveCount(0); // fresh attempt form
   await expect(page.getByText("Cel mai bun rezultat: 80% · 1 încercare")).toBeVisible();
 
