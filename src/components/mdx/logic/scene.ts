@@ -57,11 +57,29 @@ export function bubbleBox(centre: number, width = 54): { left: number; width: nu
   return { left, width, tail: Math.min(92, Math.max(8, ((centre - left) / width) * 100)) };
 }
 
-/** Where the envelope sits: live mode animates from `from`, a static frame parks it midway. */
-export function envelopeSpan(xs: Record<Actor, number>, send: NonNullable<Beat["send"]>): { from: number; to: number; mid: number } {
-  const from = xs[send.from];
-  const to = xs[send.to];
-  return { from, to, mid: (from + to) / 2 };
+/** How far from a character's centre an envelope starts and stops, in percent of the stage, so it never covers a head. */
+export const ENVELOPE_GAP = 11;
+
+/**
+ * The envelope's route, in percent of the stage width. It leaves beside the
+ * sender and stops beside the receiver (never on top of a head). When the
+ * watcher (`seenBy`) stands between them, `via` is the point above the watcher
+ * where the envelope pauses so the reader sees who reads it. A static frame
+ * parks the envelope at `mid` (or `via`).
+ */
+export function envelopeSpan(
+  xs: Record<Actor, number>,
+  send: NonNullable<Beat["send"]>,
+): { from: number; to: number; mid: number; via: number | null } {
+  const a = xs[send.from];
+  const b = xs[send.to];
+  const dir = b >= a ? 1 : -1;
+  const gap = Math.min(ENVELOPE_GAP, Math.abs(b - a) / 3);
+  const from = a + dir * gap;
+  const to = b - dir * gap;
+  const w = send.seenBy && send.seenBy !== send.from && send.seenBy !== send.to ? xs[send.seenBy] : null;
+  const via = w !== null && (w - a) * (w - b) < 0 ? w : null;
+  return { from, to, mid: via ?? (from + to) / 2, via };
 }
 
 /** Beats that reference an actor missing from an explicit cast (for content authors' typos). */

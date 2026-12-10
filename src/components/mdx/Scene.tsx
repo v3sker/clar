@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useMemo, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { ControlButton, IconBack, IconForward, IconPause, IconPlay, IconReplay } from "./PlayerControls";
 import { Character } from "./SceneCharacters";
 import { bubbleBox, castOf, envelopeSpan, layout, resolveNames, type Actor, type Beat } from "./logic/scene";
@@ -37,19 +37,44 @@ function Envelope({ label, sealed }: { label?: string; sealed?: boolean }) {
           <path d="m1.8 2.4 8.2 6.2 8.2-6.2" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
         </svg>
         {sealed && <Lock />}
-        {label && <span className="font-mono text-[0.75rem] leading-none whitespace-nowrap">{label}</span>}
+        {label && <span className="font-mono text-[0.75rem] leading-tight break-words">{label}</span>}
       </div>
     </div>
   );
 }
 
-/** One frame. `live` animates the envelope and bubble; a static frame parks them. */
-function Stage({ beat, cast, names, live }: { beat: Beat; cast: Actor[]; names: Record<Actor, string>; live: boolean }) {
+/** What the watcher reads off the wire: the label as it travels (ciphertext when sealed). */
+function Seen({ who, label, sealed }: { who: string; label?: string; sealed?: boolean }) {
+  return (
+    <div className="rounded-[var(--radius-sm)] border border-dashed border-danger bg-bg-elevated px-2 py-1 text-center text-[0.7rem] leading-tight text-fg shadow-[var(--shadow-sm)] sm:text-[0.75rem]">
+      <span className="block font-semibold text-danger">{who} vede:</span>
+      <span className="inline-flex items-center gap-1 font-mono break-all">
+        {sealed && <Lock />}
+        {label ?? "un mesaj"}
+      </span>
+    </div>
+  );
+}
+
+/** How a frame is drawn: `live` animates, `waiting` holds the start (not on screen yet), `static` parks everything. */
+type Phase = "live" | "waiting" | "static";
+
+/** Flight times, kept in step with the keyframes in globals.css. */
+const FLY_MS = 1100;
+const FLY_VIA_MS = 2200;
+
+/** One frame. */
+function Stage({ beat, cast, names, phase }: { beat: Beat; cast: Actor[]; names: Record<Actor, string>; phase: Phase }) {
   const xs = layout(cast);
   const send = beat.send;
   const span = send ? envelopeSpan(xs, send) : null;
   const bubble = beat.say ? bubbleBox(xs[beat.say.who]) : null;
   const dim = (a: Actor) => !!beat.focus && !beat.focus.includes(a);
+  const live = phase === "live";
+  const envLeft = !span ? 0 : phase === "static" ? span.mid : phase === "waiting" ? span.from : span.to;
+  // The watcher's note appears when the envelope reaches them: mid-flight above a watcher in between, else on arrival.
+  const seenDelay = span?.via != null ? Math.round(FLY_VIA_MS * 0.4) : FLY_MS;
+  const watcher = send?.seenBy;
 
   return (
     <div data-scene-stage className="relative aspect-[1.45/1] w-full overflow-hidden rounded-[var(--radius-md)] bg-bg-sunken sm:aspect-[2/1]">
@@ -64,13 +89,21 @@ function Stage({ beat, cast, names, live }: { beat: Beat; cast: Actor[]; names: 
             style={{ left: `${Math.min(span.from, span.to)}%`, width: `${Math.abs(span.to - span.from)}%` }}
           />
           <div
-            key={live ? undefined : "static"}
-            className={`absolute top-[41%] z-10 -translate-x-1/2 -translate-y-1/2 ${live ? "scene-fly" : ""}`}
-            style={{ left: `${live ? span.to : span.mid}%`, "--x0": `${span.from}%`, "--x1": `${span.to}%` } as CSSProperties}
+            className={`absolute top-[41%] z-10 flex w-max max-w-[30%] -translate-x-1/2 -translate-y-1/2 justify-center ${live ? (span.via != null ? "scene-fly-via" : "scene-fly") : ""}`}
+            style={{ left: `${envLeft}%`, "--x0": `${span.from}%`, "--xv": `${span.via ?? span.mid}%`, "--x1": `${span.to}%` } as CSSProperties}
           >
             <Envelope label={send!.label} sealed={send!.sealed} />
           </div>
         </>
+      )}
+
+      {watcher && phase !== "waiting" && (
+        <div
+          className={`absolute top-[6%] z-20 w-max max-w-[34%] -translate-x-1/2 ${live ? "scene-pop" : ""}`}
+          style={{ left: `${Math.min(83, Math.max(17, xs[watcher]))}%`, animationDelay: live ? `${seenDelay}ms` : undefined } as CSSProperties}
+        >
+          <Seen who={names[watcher]} label={send!.label} sealed={send!.sealed} />
+        </div>
       )}
 
       {cast.map((a) => (
@@ -79,12 +112,12 @@ function Stage({ beat, cast, names, live }: { beat: Beat; cast: Actor[]; names: 
           className={`absolute bottom-[3%] w-[22%] -translate-x-1/2 transition-opacity duration-300 ${dim(a) ? "opacity-45" : ""}`}
           style={{ left: `${xs[a]}%` }}
         >
-          <Character actor={a} alert={send?.seenBy === a} speaking={beat.say?.who === a} />
+          <Character actor={a} alert={watcher === a} speaking={beat.say?.who === a} />
           <p className="text-caption -mt-0.5 text-center font-semibold text-fg">{names[a]}</p>
         </div>
       ))}
 
-      {beat.say && bubble && (
+      {beat.say && bubble && phase !== "waiting" && (
         <div
           className={`absolute top-[3%] z-20 ${live ? "scene-pop" : ""}`}
           style={{ left: `${bubble.left}%`, width: `${bubble.width}%`, "--tail": `${bubble.tail}%` } as CSSProperties}
@@ -104,13 +137,41 @@ function Stage({ beat, cast, names, live }: { beat: Beat; cast: Actor[]; names: 
  * of beats. Live mode has play / previous / next and dots; with reduced motion
  * (and in print) it becomes a row of static frames, one per beat.
  */
-export function Scene({ beats, names, cast: castProp, interval = 3400, title }: SceneProps) {
+export function Scene({ beats, names, cast: castProp, interval = 4200, title }: SceneProps) {
   const cast = useMemo(() => castOf(beats, castProp), [beats, castProp]);
   const label = useMemo(() => resolveNames(names), [names]);
   const count = beats.length;
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
   const i = clampIndex(index, count);
+
+  // Animate only once the stage is on screen, and replay the current beat each
+  // time the reader scrolls back to it; otherwise the first beat plays unseen
+  // while the page loads.
+  const stageRef = useRef<HTMLDivElement>(null);
+  const [inView, setInView] = useState(false);
+  const [visit, setVisit] = useState(0);
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") {
+      setInView(true);
+      return;
+    }
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setInView(true);
+          setVisit((v) => v + 1);
+        } else {
+          setInView(false);
+          setPlaying(false);
+        }
+      },
+      { threshold: 0.6 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
 
   useEffect(() => {
     if (!playing) return;
@@ -148,8 +209,13 @@ export function Scene({ beats, names, cast: castProp, interval = 3400, title }: 
 
       {/* Live: animated, one beat at a time. Hidden for reduced motion and print. */}
       <div role="group" aria-label={title ?? "Poveste"} tabIndex={0} onKeyDown={onKeyDown} className="scene-live motion-reduce:hidden print:hidden">
-        <Stage beat={beat} cast={cast} names={label} live />
+        <div ref={stageRef}>
+          <Stage key={`${i}-${visit}`} beat={beat} cast={cast} names={label} phase={inView ? "live" : "waiting"} />
+        </div>
         <p aria-live="polite" className="mt-3 min-h-[3.2em] px-2 text-[1rem] leading-relaxed">
+          <span className="text-caption mb-0.5 block font-medium text-fg-muted tabular-nums">
+            Pasul {i + 1} din {count}
+          </span>
           {beat.caption}
         </p>
         <div className="mt-2 flex items-center gap-3 px-1">
@@ -188,7 +254,7 @@ export function Scene({ beats, names, cast: castProp, interval = 3400, title }: 
       <ol className="scene-static hidden list-none gap-4 pl-0 motion-reduce:grid print:grid sm:grid-cols-2">
         {beats.map((b, n) => (
           <li key={n} className="break-inside-avoid">
-            <Stage beat={b} cast={cast} names={label} live={false} />
+            <Stage beat={b} cast={cast} names={label} phase="static" />
             <p className="mt-2 text-[0.95rem] leading-snug">
               <span className="font-semibold tabular-nums">{n + 1}. </span>
               {b.caption}

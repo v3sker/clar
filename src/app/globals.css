@@ -321,7 +321,15 @@
   from { left: var(--x0); }
   to { left: var(--x1); }
 }
-.scene-fly { animation: scene-fly 900ms var(--ease-spring) both; }
+.scene-fly { animation: scene-fly 1100ms var(--ease-spring) both; }
+/* Through a watcher: travel to them, pause so the reader sees who reads it, then go on. */
+@keyframes scene-fly-via {
+  0% { left: var(--x0); animation-timing-function: ease-in-out; }
+  40% { left: var(--xv); }
+  62% { left: var(--xv); animation-timing-function: ease-in-out; }
+  100% { left: var(--x1); }
+}
+.scene-fly-via { animation: scene-fly-via 2200ms both; }
 @keyframes scene-pop {
   from { opacity: 0; transform: scale(0.92); }
   to { opacity: 1; transform: none; }

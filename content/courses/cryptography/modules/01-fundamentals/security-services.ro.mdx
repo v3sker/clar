@@ -15,24 +15,27 @@ sources:
 
 ## Introducere
 
-Alice îi trimite băncii, prin aplicație, un ordin: „Plătește 200 lei lui Ion”. Ce poate merge prost? Privește patru variante ale aceleiași zile. În fiecare, altceva lipsește.
+Alice îi trimite băncii, prin aplicație, un ordin: „Plătește 200 lei lui Ion”. Ce poate merge prost? Patru lucruri diferite:
 
-<Scene
-  title="Patru lucruri care pot merge prost"
-  names={{ bob: "Banca" }}
-  beats={[
-    { caption: "1. Eva citește ordinul pe drum și află cui plătește Alice și cât. A lipsit confidențialitatea.", send: { from: "alice", to: "bob", label: "200 lei → Ion", seenBy: "eva" } },
-    { caption: "2. Eva schimbă suma pe drum, iar banca nu observă. A lipsit integritatea.", send: { from: "eva", to: "bob", label: "900 lei → Ion" } },
-    { caption: "3. Eva trimite un ordin semnat „Alice”, iar banca nu poate verifica cine l-a trimis. A lipsit autentificarea.", send: { from: "eva", to: "bob", label: "De la Alice: 500 lei → Eva" } },
-    { caption: "4. A doua zi Alice susține că n-a trimis niciodată ordinul, iar banca nu are o dovadă pe care s-o arate unui judecător. A lipsit non-repudierea.", say: { who: "alice", text: "Nu eu am trimis asta." }, focus: ["alice", "bob"] },
-  ]}
-/>
+1. cineva **citește** ordinul pe drum;
+2. cineva **schimbă** ordinul pe drum;
+3. cineva **trimite un ordin fals** în numele lui Alice;
+4. Alice **neagă** a doua zi că a trimis ordinul.
 
-Fiecare situație corespunde unui **serviciu de securitate**. Criptografia există ca să ofere aceste patru servicii.
+Fiecare problemă cere alt **serviciu de securitate**. Le iei pe rând, fiecare cu povestea ei.
 
 ## Confidențialitatea
 
 În prima situație nimic nu s-a stricat: banca a primit ordinul corect. Totuși, cineva neautorizat a aflat ceva ce nu trebuia.
+
+<Scene
+  title="Lipsește confidențialitatea"
+  names={{ bob: "Banca" }}
+  beats={[
+    { caption: "Alice trimite ordinul necriptat. Pe drum, Eva îl citește.", send: { from: "alice", to: "bob", label: "200 lei → Ion", seenBy: "eva" } },
+    { caption: "Banca primește ordinul corect. Dar Eva a aflat cui plătește Alice și cât.", say: { who: "bob", text: "Plătesc 200 lei lui Ion." }, focus: ["bob", "eva"] },
+  ]}
+/>
 
 <Callout kind="def" title="Confidențialitatea">
 Informația este accesibilă numai entităților autorizate.
@@ -43,6 +46,16 @@ Mecanismul tipic este **criptarea**: Eva vede textul criptat, dar fără cheie n
 ## Integritatea
 
 În a doua situație Eva nu a citit nimic important; a schimbat doar câțiva octeți. Modificările posibile sunt de patru feluri: **inserare**, **ștergere**, **substituție** sau **reordonare**.
+
+<Scene
+  title="Lipsește integritatea"
+  names={{ bob: "Banca" }}
+  beats={[
+    { caption: "Alice trimite ordinul. Eva îl oprește pe drum.", send: { from: "alice", to: "eva", label: "200 lei → Ion" } },
+    { caption: "Eva schimbă suma și trimite ordinul mai departe.", send: { from: "eva", to: "bob", label: "900 lei → Ion" } },
+    { caption: "Banca nu are cum să observe modificarea și plătește suma greșită.", say: { who: "bob", text: "Plătesc 900 lei lui Ion." }, focus: ["bob"] },
+  ]}
+/>
 
 <Callout kind="def" title="Integritatea">
 Modificările neautorizate ale datelor (inserare, ștergere, substituție, reordonare) pot fi detectate.
@@ -56,6 +69,17 @@ Integritatea nu înseamnă că modificarea este imposibilă. Eva poate oricând 
 
 În a treia situație ordinul este perfect formulat, dar nu vine de la Alice. Autentificarea are două forme:
 
+<Scene
+  title="Lipsește autentificarea"
+  names={{ bob: "Banca" }}
+  cast={["alice", "eva", "bob"]}
+  beats={[
+    { caption: "Alice nu trimite nimic. Eva scrie singură un ordin și pune pe el numele lui Alice.", say: { who: "eva", text: "Semnez: Alice." }, focus: ["eva"] },
+    { caption: "Eva trimite ordinul fals la bancă.", send: { from: "eva", to: "bob", label: "Alice: 500 lei → Eva" } },
+    { caption: "Banca nu poate verifica cine a trimis ordinul și îl execută.", say: { who: "bob", text: "Plătesc 500 lei Evei." }, focus: ["bob"] },
+  ]}
+/>
+
 - **Autentificarea sursei mesajului**: verifică cine a generat datele. Banca vrea să știe că ordinul acesta vine de la Alice.
 - **Autentificarea entității**: verifică identitatea participantului la o sesiune. Banca vrea să știe că persoana conectată acum la aplicație este Alice.
 
@@ -68,6 +92,16 @@ Verificarea sursei unui mesaj (autentificarea mesajului) sau a identității unu
 ## Non-repudierea
 
 În a patra situație nu a existat niciun atac pe canal. Problema apare **după**: Alice neagă o acțiune pe care a făcut-o.
+
+<Scene
+  title="Lipsește non-repudierea"
+  names={{ bob: "Banca" }}
+  beats={[
+    { caption: "Alice trimite un ordin real, iar banca îl execută. Pe canal nu s-a întâmplat nimic rău.", send: { from: "alice", to: "bob", label: "200 lei → Ion" } },
+    { caption: "A doua zi, Alice se răzgândește și neagă ordinul.", say: { who: "alice", text: "Nu eu am trimis ordinul." }, focus: ["alice"] },
+    { caption: "Banca știe că ordinul a venit de la Alice, dar nu are o dovadă pe care s-o poată arăta unui judecător.", say: { who: "bob", text: "Nu putem dovedi că l-ați trimis." }, focus: ["bob"] },
+  ]}
+/>
 
 <Callout kind="def" title="Non-repudierea">
 Împiedică negarea ulterioară a unei acțiuni relevante: trimiterea, primirea sau asumarea unui mesaj.
