@@ -129,10 +129,30 @@ export const questionSchema = z.discriminatedUnion("type", [
   z.object({ ...questionBase, type: z.literal("single"), options: z.array(z.string()).min(2), answer: z.number().int().min(0) }).strict(),
   z.object({ ...questionBase, type: z.literal("multiple"), options: z.array(z.string()).min(2), answer: z.array(z.number().int().min(0)).min(1) }).strict(),
   z.object({ ...questionBase, type: z.literal("numeric"), answer: z.number(), tolerance: z.number().min(0).default(0) }).strict(),
-  z.object({ ...questionBase, type: z.literal("text"), answer: z.union([z.string(), z.array(z.string()).min(1)]) }).strict(),
+  z
+    .object({
+      ...questionBase,
+      type: z.literal("text"),
+      answer: z.union([z.string(), z.array(z.string()).min(1)]),
+      /** Format-aware compare (§3.5): `hex` or `bits` ignore all whitespace (and `0x` for hex). */
+      format: z.enum(["hex", "bits"]).optional(),
+    })
+    .strict(),
   z.object({ ...questionBase, type: z.literal("order"), options: z.array(z.string()).min(2), answer: z.array(z.number().int().min(0)).min(2) }).strict(),
 ]);
 export type Question = z.infer<typeof questionSchema>;
+export type TextFormat = "hex" | "bits";
+
+/**
+ * Is `answer` a valid accepted answer for a `text` question with this `format`?
+ * `bits`: only 0/1 once whitespace is stripped. `hex`: only hex digits once
+ * whitespace and an optional leading `0x`/`0X` are stripped. Grading
+ * (`src/assess/grade.ts`) normalizes the same way.
+ */
+export function isValidFormatted(answer: string, format: TextFormat): boolean {
+  const s = answer.replace(/\s+/g, "");
+  return format === "bits" ? /^[01]+$/.test(s) : /^[0-9a-f]+$/i.test(s.replace(/^0x/i, ""));
+}
 
 export const quizSchema = z
   .object({
@@ -152,6 +172,15 @@ export const quizSchema = z
       const idx = q.type === "single" ? [q.answer] : q.type === "multiple" || q.type === "order" ? q.answer : [];
       for (const a of idx) {
         if (a >= n) ctx.addIssue({ code: "custom", path: ["questions", i, "answer"], message: `answer index ${a} out of range (${n} options)` });
+      }
+      if (q.type === "text" && q.format) {
+        const accepted = Array.isArray(q.answer) ? q.answer : [q.answer];
+        for (const a of accepted) {
+          if (!isValidFormatted(a, q.format)) {
+            const want = q.format === "bits" ? "only 0 and 1" : "only hex digits (with an optional 0x)";
+            ctx.addIssue({ code: "custom", path: ["questions", i, "answer"], message: `format: ${q.format} answer "${a}" must contain ${want}, spaces aside` });
+          }
+        }
       }
       if (q.type === "order" && (q.answer.length !== n || new Set(q.answer).size !== n)) {
         ctx.addIssue({ code: "custom", path: ["questions", i, "answer"], message: "order answer must be a permutation of all options" });
