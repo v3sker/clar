@@ -16,6 +16,76 @@ questions:
     explain: "XOR este propriul invers: $(m \\oplus k) \\oplus k = m$ (Tema 3, slide-urile 7–8). Varianta $c \\oplus m$ dă cheia, nu mesajul: așa o află Eva când cunoaște textul clar."
     tags: [exam]
 
+  - id: ascii-bits
+    type: text
+    format: bits
+    q: Litera Z are codul ASCII 90. Scrie-o pe 8 biți (cel mai semnificativ bit primul).
+    answer: "0101 1010"
+    explain: "90 = 64 + 16 + 8 + 2, deci biții 6, 4, 3 și 1 sunt 1: 0101 1010 (hex 5A). Cine scrie doar 7 cifre, 1011010, uită bitul 0 din față al octetului."
+    tags: [exam]
+
+  - id: vernam-hex
+    type: text
+    format: hex
+    q: "Mesajul Hi are codurile ASCII hexazecimale 48, 69. Cheia fluidă este (5A, C3). Calculează textul criptat Vernam, 2 octeți în hexazecimal."
+    answer: "12 AA"
+    explain: "0100 1000 ⊕ 0101 1010 = 0001 0010 = 12 și 0110 1001 ⊕ 1100 0011 = 1010 1010 = AA. Dacă aduni octeții ca numere (48 + 5A = A2) faci adunare cu transport, nu XOR."
+    tags: [exam]
+
+  - id: reuse-xor
+    type: text
+    format: bits
+    q: "Două mesaje de 8 biți sunt criptate cu aceeași cheie fluidă Z: c₁ = 1101 1110, c₂ = 1101 0100. Calculează m₁ ⊕ m₂ (8 biți)."
+    answer: "0000 1010"
+    explain: "c₁ ⊕ c₂ = (m₁ ⊕ Z) ⊕ (m₂ ⊕ Z) = m₁ ⊕ m₂, pentru că Z ⊕ Z = 0. Rezultatul nu depinde de Z, de aceea refolosirea cheii e periculoasă oricât de lungă ar fi ea."
+    tags: [exam]
+
+  - id: reuse-recover
+    type: text
+    format: bits
+    q: "Aceleași texte criptate, c₁ = 1101 1110 și c₂ = 1101 0100. Eva știe că m₁ = 0100 0100 (litera D). Află m₂ (8 biți)."
+    answer: "0100 1110"
+    explain: "Z = c₁ ⊕ m₁ = 1001 1010, apoi m₂ = c₂ ⊕ Z = 0100 1110 (litera N). Mai scurt: m₂ = (c₁ ⊕ c₂) ⊕ m₁. Răspunsul 1001 1010 este cheia, nu mesajul."
+    tags: [exam]
+
+  - id: otp-pad-conditions
+    type: multiple
+    q: Alice criptează cu Vernam. Care dintre aceste practici o fac să piardă secretul perfect al one-time pad?
+    options:
+      - Fluxul de cheie îl produce un generator pseudoaleator dintr-o cheie de 128 de biți
+      - Cheia, aleatoare și cât mesajul, i-a fost dusă lui Bob de un curier de încredere
+      - Aceeași porțiune de cheie criptează mesajul de luni și pe cel de marți
+      - Cheia de 16 octeți se repetă până acoperă mesajul
+      - Cheia este aleatoare, cât mesajul, secretă și folosită o singură dată
+    answer: [0, 2, 3]
+    explain: "Generatorul dă securitate doar computațională, refolosirea anulează cheia prin XOR, iar o cheie repetată este mai scurtă decât mesajul. Curierul este exact modul (scump) în care one-time pad își distribuie cheile."
+
+  - id: lfsr-keystream
+    type: text
+    format: bits
+    q: "Un LFSR are 4 celule b₃b₂b₁b₀, starea inițială 0011 și feedback-ul b₀ ⊕ b₁. La fiecare tact iese b₀, registrul se deplasează spre dreapta și feedback-ul intră în b₃. Scrie primii 8 biți de cheie fluidă."
+    answer: "1100 0100"
+    explain: "Stările sunt 0011, 0001, 1000, 0100, 0010, 1001, 1100, 0110, iar ieșirea este b₀ al fiecăreia: 1, 1, 0, 0, 0, 1, 0, 0. Cine citește bitul din stânga (b₃) obține alt șir."
+    tags: [exam]
+
+  - id: lfsr-period
+    type: numeric
+    q: "Același tip de registru cu 4 celule, dar cu feedback-ul b₀ ⊕ b₂, pornește din starea 0001. După câte tacte revine prima dată în 0001?"
+    answer: 6
+    explain: "Stările sunt 0001, 1000, 0100, 1010, 0101, 0010, apoi din nou 0001: perioada 6. Valoarea 15 = 2⁴ − 1 este doar maximul posibil; cu acest feedback registrul nu îl atinge."
+    tags: [exam]
+
+  - id: fsm-periodic
+    type: single
+    q: De ce cheia fluidă a oricărui generator determinist devine, până la urmă, periodică?
+    options:
+      - Pentru că XOR-ul cu textul clar repetă tiparele mesajului
+      - Pentru că generatorul are un număr finit de stări și o actualizare deterministă, deci o stare se repetă
+      - Pentru că vectorul de inițializare se refolosește la fiecare tact
+      - Pentru că cheia secretă K este mai scurtă decât mesajul și se repetă ca la Vigenère
+    answer: 1
+    explain: "După cel mult atâtea pași câte stări există, o stare revine, iar de acolo actualizarea și ieșirea se repetă identic. K nu se repetă ca la Vigenère: ea intră o singură dată, în starea inițială S₀."
+
   # --- A5/1 and RC4 (lessons a5-1, rc4) ---
 
   # --- Trivium and Salsa20 (lessons trivium, salsa20) ---

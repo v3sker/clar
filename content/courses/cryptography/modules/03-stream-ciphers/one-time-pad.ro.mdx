@@ -1,10 +1,145 @@
 ---
 title: "Vernam și one-time pad"
-description: "Secretul perfect și ce se întâmplă când cheia e refolosită."
+description: "Cifrul Vernam pe biți, condițiile care îl fac de nespart și ce află Eva când aceeași cheie fluidă criptează două mesaje."
 overview:
-  - "Secretul perfect și ce se întâmplă când cheia e refolosită."
-draft: true
-sources: ["Tema 3 - 2026", "Materialul teoretic - Tema N3 (ro, ru)", "Cifruri_fluide_Probleme_rezolvari_variante_evaluare", "Criptografie_Laborator_2_Cifruri_fluide_2026"]
+  - "Cifrul Vernam: XOR între mesaj și cheie, bit cu bit."
+  - "Cele patru condiții ale one-time pad și de ce dau secret perfect."
+  - "Cum recuperează Eva un mesaj când cheia fluidă e refolosită."
+  - "De ce cifrurile practice înlocuiesc cheia aleatoare cu un generator, o cheie scurtă și un IV."
+duration: 20
+draft: false
+sources:
+  - "Tema 3 - 2026, slides 9–11 (sistemul Vernam, schema one-time pad, de la one-time pad la cifrurile practice)"
+  - "Materialul teoretic - Tema N3 (ro), pp. 12–14 (sistemul Vernam și schema one-time pad)"
+  - "Cifruri_fluide_Probleme_rezolvari_variante_evaluare, problema 2"
 ---
 
-În pregătire.
+## Introducere
+
+Ai un text criptat de 8 biți: `10101101`. Ce scrie în el? Dacă cheia a fost aleasă la întâmplare și folosită o singură dată, răspunsul cinstit este: **orice**. Pentru fiecare mesaj posibil de 8 biți există exact o cheie care îl transformă în `10101101`, iar toate cheile sunt la fel de probabile. Nici un calculator cu putere infinită nu te ajută. Același cifru devine însă banal de spart dacă cheia e folosită de două ori. Lecția aceasta arată ambele fețe.
+
+## Cifrul Vernam
+
+<Example title="Un octet criptat (slide-ul 9)">
+<BitGrid
+  title="m ⊕ k = c"
+  rows={[
+    { label: "m", value: "11001010" },
+    { label: "k", value: "01100111", op: "xor" },
+    { label: "c", value: "10101101", result: true },
+  ]}
+/>
+
+Unde cheia are 1 (pozițiile 2, 3, 6, 7, 8), bitul mesajului se inversează; unde are 0, rămâne. Bob face același XOR cu aceeași cheie și primește înapoi `11001010`.
+</Example>
+
+Materialul teoretic dă un exemplu pe 9 biți (p. 13): `110010101` ⊕ `101001110` = `011011011`.
+
+<Callout kind="def" title="Sistemul Vernam">
+Peste alfabetul binar $\{0, 1\}$, cu biții mesajului $m_i$, ai cheii $k_i$ și ai textului criptat $c_i$:
+
+$$
+c_i = m_i \oplus k_i, \qquad m_i = c_i \oplus k_i, \qquad i = 1, 2, 3, \dots
+$$
+
+Ideea de a cripta prin XOR i-a aparținut lui G. Vernam, în 1917.
+</Callout>
+
+## One-time pad
+
+Vernam spune doar **cum** se combină mesajul cu cheia. Securitatea depinde de **ce cheie** folosești. Schema Vernam devine **one-time pad** (bloc de unică folosință) atunci când cheia (slide-ul 10):
+
+1. este generată **cu adevărat aleator**;
+2. are **aceeași lungime** ca mesajul;
+3. rămâne **secretă**;
+4. este folosită **o singură dată**.
+
+<Callout kind="key" title="Secret perfect">
+Cu toate cele patru condiții, textul criptat nu dă nicio informație despre textul clar: pentru fiecare $c$ și fiecare $m$ de aceeași lungime există exact o cheie, $k = m \oplus c$, și ea are aceeași probabilitate ca oricare alta. One-time pad este **necondiționat sigur** în fața atacurilor cu text criptat cunoscut. Ai întâlnit ideea în [modulul 1](/cryptography/fundamentals/confusion-and-diffusion/).
+</Callout>
+
+Prețul este practic: cheia aleatoare trebuie să fie cel puțin cât mesajul și trebuie să ajungă la Bob pe un drum sigur, înainte de comunicare. Pentru un gigabyte de date ai nevoie de un gigabyte de cheie.
+
+<Callout kind="warn">
+„Cheie lungă” nu ajunge. O cheie cât mesajul, dar derivată din data nașterii sau dintr-o carte, nu este aleatoare, iar Eva poate încerca variantele plauzibile. Și o cheie perfect aleatoare își pierde toată securitatea la a doua folosire.
+</Callout>
+
+## Cheia folosită de două ori
+
+<Example title="Două mesaje, aceeași cheie fluidă Z (problema 2)">
+Se cunosc $c_1$ = `10110110`, $c_2$ = `01110010` și mesajul $m_1$ = `01000001`.
+
+**Pasul 1.** Eva face XOR între cele două texte criptate. Cheia dispare, pentru că $Z \oplus Z = 0$:
+
+$$
+c_1 \oplus c_2 = (m_1 \oplus Z) \oplus (m_2 \oplus Z) = m_1 \oplus m_2.
+$$
+
+<BitGrid
+  title="c₁ ⊕ c₂ = m₁ ⊕ m₂"
+  rows={[
+    { label: "c₁", value: "10110110" },
+    { label: "c₂", value: "01110010", op: "xor" },
+    { label: "m₁ ⊕ m₂", value: "11000100", result: true },
+  ]}
+/>
+
+**Pasul 2.** Cu $m_1$ cunoscut, Eva află cheia, apoi al doilea mesaj:
+
+<BitGrid
+  title="Z = c₁ ⊕ m₁, apoi m₂ = c₂ ⊕ Z"
+  rows={[
+    { label: "c₁", value: "10110110" },
+    { label: "m₁", value: "01000001", op: "xor" },
+    { label: "Z", value: "11110111", result: true, tone: "warn" },
+    { label: "c₂", value: "01110010" },
+    { label: "Z", value: "11110111", op: "xor", tone: "warn" },
+    { label: "m₂", value: "10000101", result: true, tone: "danger" },
+  ]}
+/>
+
+Verificare: `10000101` ⊕ `11110111` = `01110010` = $c_2$.
+</Example>
+
+Același atac, cu litere. Alice trimite două comenzi, criptate cu aceeași porțiune de cheie fluidă `3E 91 5C D7`, iar Eva știe sau ghicește că prima este ATAC:
+
+<Scene
+  title="Eva exploatează o cheie fluidă refolosită"
+  cast={["alice", "eva", "bob"]}
+  beats={[
+    { caption: "Alice criptează comanda ATAC (41 54 41 43) cu cheia fluidă 3E 91 5C D7 și obține 7F C5 1D 94.", say: { who: "alice", text: "ATAC ⊕ Z = 7F C5 1D 94" }, focus: ["alice"] },
+    { caption: "Textul criptat trece pe canal. Eva îl copiază; fără alte informații, nu poate face nimic cu el.", send: { from: "alice", to: "bob", label: "7F C5 1D 94", sealed: true, seenBy: "eva" } },
+    { caption: "Generatorul lui Alice repornește din aceeași stare, deci produce din nou 3E 91 5C D7. Comanda PACE devine 6E D0 1F 92.", send: { from: "alice", to: "bob", label: "6E D0 1F 92", sealed: true, seenBy: "eva" } },
+    { caption: "Eva face XOR între cele două texte criptate. Cheia fluidă se anulează și rămâne XOR-ul mesajelor.", say: { who: "eva", text: "c₁ ⊕ c₂ = 11 15 02 06" }, focus: ["eva"] },
+    { caption: "Eva știe că atacurile încep cu ATAC. XOR cu 41 54 41 43 îi dă al doilea mesaj, fără să fi aflat cheia secretă K.", say: { who: "eva", text: "11 15 02 06 ⊕ ATAC = PACE" }, focus: ["eva"] },
+    { caption: "Bob citește ambele comenzi corect. Nimeni nu observă că Eva le-a citit și ea.", say: { who: "bob", text: "ATAC, apoi PACE." }, focus: ["bob"] },
+  ]}
+/>
+
+<Callout kind="warn">
+Chiar fără niciun mesaj cunoscut, $m_1 \oplus m_2$ îi arată Evei unde cele două mesaje coincid (octetul `00`) și îi permite să ghicească cuvinte probabile într-unul ca să le vadă pe celălalt. O cheie mai lungă nu repară nimic: anularea $Z \oplus Z = 0$ are loc oricare ar fi lungimea ei.
+</Callout>
+
+## De la one-time pad la cifrurile practice
+
+Cifrurile fluide reale păstrează formula $c_i = m_i \oplus z_i$, dar înlocuiesc cheia aleatoare cât mesajul cu o **cheie secretă scurtă** $K$ (de exemplu 128 de biți). Un **generator pseudoaleator** produce din ea un flux lung care **pare** aleator pentru un adversar (slide-ul 11).
+
+Ca să nu refolosească fluxul de la o sesiune la alta, generatorul primește și un **vector de inițializare** (*IV*, sau *nonce*), public și diferit la fiecare mesaj: aceeași cheie $K$ cu IV diferite dă fluxuri diferite.
+
+<Callout kind="key">
+Un astfel de cifru nu mai este necondiționat sigur, ci **computațional sigur**: un adversar cu resurse realiste nu poate deosebi fluxul de unul aleator. Regula din problema 2 rămâne: aceeași pereche $(K, IV)$ nu se folosește de două ori.
+</Callout>
+
+Cum arată un astfel de generator în interior vezi în lecția următoare, [Generatoare de cheie fluidă și LFSR](/cryptography/stream-ciphers/keystream-generators/).
+
+## Verifică-te
+
+<Check q="m3-quiz#reuse-xor" />
+
+<Check q="m3-quiz#reuse-recover" />
+
+<Check q="m3-quiz#otp-pad-conditions" />
+
+## Sarcină
+
+Rezolvă problema 2 din [Probleme](/cryptography/stream-ciphers/problems/) și variantele ei V1–V4.

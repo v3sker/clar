@@ -8,4 +8,6 @@ export { EuclidSteps, PlayfairSteps, AdfgxSteps } from "./ClassicalSteppers";
 export { CardanoGrille } from "./CardanoGrille";
 export { CipherWheel } from "./CipherWheel";
 export { FrequencyHistogram } from "./FrequencyHistogram";
+// Module 3 (stream-ciphers): logic in ../lib/stream.
+export { LfsrStepper } from "./LfsrStepper";
 export { TriviumRegisters, TriviumIterationSteps, SalsaState, QuarterroundSteps, SalsaRounds } from "./TriviumSalsa";
