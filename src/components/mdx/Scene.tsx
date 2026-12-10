@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useMemo, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { ControlButton, IconBack, IconForward, IconPause, IconPlay, IconReplay } from "./PlayerControls";
 import { Character } from "./SceneCharacters";
 import { bubbleBox, castOf, envelopeSpan, layout, resolveNames, type Actor, type Beat } from "./logic/scene";
@@ -56,7 +56,7 @@ function Seen({ who, label, sealed }: { who: string; label?: string; sealed?: bo
   );
 }
 
-/** How a frame is drawn: `live` animates, `waiting` holds the start (not on screen yet), `static` parks everything. */
+/** How a frame is drawn: `live` animates, `waiting` holds the start until the reader presses Play or a step, `static` parks everything. */
 type Phase = "live" | "waiting" | "static";
 
 /** Flight times, kept in step with the keyframes in globals.css. */
@@ -112,12 +112,12 @@ function Stage({ beat, cast, names, phase }: { beat: Beat; cast: Actor[]; names:
           className={`absolute bottom-[3%] w-[22%] -translate-x-1/2 transition-opacity duration-300 ${dim(a) ? "opacity-45" : ""}`}
           style={{ left: `${xs[a]}%` }}
         >
-          <Character actor={a} alert={watcher === a} speaking={beat.say?.who === a} />
+          <Character actor={a} alert={phase !== "waiting" && watcher === a} speaking={beat.say?.who === a} />
           <p className="text-caption -mt-0.5 text-center font-semibold text-fg">{names[a]}</p>
         </div>
       ))}
 
-      {beat.say && bubble && phase !== "waiting" && (
+      {beat.say && bubble && (
         <div
           className={`absolute top-[3%] z-20 ${live ? "scene-pop" : ""}`}
           style={{ left: `${bubble.left}%`, width: `${bubble.width}%`, "--tail": `${bubble.tail}%` } as CSSProperties}
@@ -145,33 +145,11 @@ export function Scene({ beats, names, cast: castProp, interval = 4200, title }: 
   const [playing, setPlaying] = useState(false);
   const i = clampIndex(index, count);
 
-  // Animate only once the stage is on screen, and replay the current beat each
-  // time the reader scrolls back to it; otherwise the first beat plays unseen
-  // while the page loads.
-  const stageRef = useRef<HTMLDivElement>(null);
-  const [inView, setInView] = useState(false);
-  const [visit, setVisit] = useState(0);
-  useEffect(() => {
-    const el = stageRef.current;
-    if (!el || typeof IntersectionObserver === "undefined") {
-      setInView(true);
-      return;
-    }
-    const io = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setInView(true);
-          setVisit((v) => v + 1);
-        } else {
-          setInView(false);
-          setPlaying(false);
-        }
-      },
-      { threshold: 0.6 },
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
+  // Nothing moves until the reader asks: the first frame waits in its start
+  // state, and only Play, a step button, a dot or an arrow key animates a beat.
+  // `run` re-keys the stage so the chosen beat plays from its start.
+  const [started, setStarted] = useState(false);
+  const [run, setRun] = useState(0);
 
   useEffect(() => {
     if (!playing) return;
@@ -185,11 +163,16 @@ export function Scene({ beats, names, cast: castProp, interval = 4200, title }: 
 
   const go = useCallback((n: number) => {
     setPlaying(false);
+    setStarted(true);
     setIndex(n);
+    setRun((r) => r + 1);
   }, []);
   const toggle = () => {
     if (playing) return setPlaying(false);
+    // Play animates the beat on screen first, then moves on.
     if (i >= count - 1) setIndex(0);
+    setStarted(true);
+    setRun((r) => r + 1);
     setPlaying(true);
   };
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -209,9 +192,7 @@ export function Scene({ beats, names, cast: castProp, interval = 4200, title }: 
 
       {/* Live: animated, one beat at a time. Hidden for reduced motion and print. */}
       <div role="group" aria-label={title ?? "Poveste"} tabIndex={0} onKeyDown={onKeyDown} className="scene-live motion-reduce:hidden print:hidden">
-        <div ref={stageRef}>
-          <Stage key={`${i}-${visit}`} beat={beat} cast={cast} names={label} phase={inView ? "live" : "waiting"} />
-        </div>
+        <Stage key={`${i}-${run}`} beat={beat} cast={cast} names={label} phase={started ? "live" : "waiting"} />
         <p aria-live="polite" className="mt-3 min-h-[3.2em] px-2 text-[1rem] leading-relaxed">
           <span className="text-caption mb-0.5 block font-medium text-fg-muted tabular-nums">
             Pasul {i + 1} din {count}
