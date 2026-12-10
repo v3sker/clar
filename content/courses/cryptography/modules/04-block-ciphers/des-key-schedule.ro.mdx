@@ -1,10 +1,177 @@
 ---
 title: "DES: generarea subcheilor"
-description: "PC-1, rotații circulare, PC-2 și cheile slabe."
+description: "Cum se obțin cele 16 subchei de 48 de biți din cheie: PC-1, rotații circulare, PC-2, și ce sunt cheile slabe și semi-slabe."
 overview:
-  - "PC-1, rotații circulare, PC-2 și cheile slabe."
-draft: true
-sources: ["Criptografie_Tema_4_prezentare_2026", "Material teoretic - Tema N4 (ro, ru)", "Cifruri_bloc_Probleme_rezolvari_variante_evaluare", "Criptografie_Laborator_3_Cifruri_bloc_2026", "Tema 4. Sarcini pentru lucrul individual"]
+  - "PC-1: din cei 64 de biți ai cheii rămân C₀ și D₀, câte 28."
+  - "Rotațiile circulare: o poziție în rundele 1, 2, 9, 16, două în rest."
+  - "PC-2: 48 din cei 56 de biți devin subcheia Kᵢ."
+  - "Cheile slabe și semi-slabe, și de ce trebuie evitate."
+duration: 20
+draft: false
+sources:
+  - "Criptografie_Tema_4_prezentare_2026, slides 64–69 (PC-1, rotații, PC-2, Tabelul 2.3.4), 70–72 (Tabelul 2.3.5, subcheile), 86–91 (chei slabe, semi-slabe și potențial slabe, Exemplul 2.3.3, Tabelele 2.3.8 și 2.3.9)"
+  - "Material teoretic - Tema N4 (ru), pp. 45–72"
+  - "Cifruri_bloc_Probleme_rezolvari_variante_evaluare, problemele 6 și 7"
 ---
 
-În pregătire.
+## Introducere
+
+DES are nevoie de 16 subchei diferite, câte una pe rundă, fiecare de 48 de biți. Le scoate toate din aceeași cheie de 56 de biți efectivi, fără niciun calcul neliniar: doar permutări și rotații. Fiecare subcheie e o altă selecție de 48 de biți din cheie.
+
+Acum imaginează-ți cheia formată numai din biți 0, plus paritatea. Orice rotație a unui șir de zerouri dă tot zerouri. Atunci toate cele 16 subchei sunt egale, iar DES are o surpriză: criptarea de două ori te aduce înapoi la textul clar. La finalul lecției vezi de ce.
+
+<Figure caption="Generarea subcheilor: PC-1 împarte cheia în C₀ și D₀, fiecare rundă rotește ambele jumătăți la stânga, iar PC-2 alege 48 de biți din Cᵢ ∥ Dᵢ." description="Sus, cheia K de 64 de biți intră în caseta PC-1, care scoate două jumătăți de 28 de biți, C₀ în stânga și D₀ în dreapta. Sub fiecare jumătate urmează o coloană de casete „rotire la stânga cu vᵢ”, una pe rundă, din care rezultă C₁, D₁, apoi C₂, D₂ și așa mai departe până la C₁₆, D₁₆. Din fiecare pereche Cᵢ, Dᵢ pleacă spre dreapta o săgeată către o casetă PC-2, care produce subcheia Kᵢ de 48 de biți.">
+  <svg viewBox="0 0 560 330" width="560" role="presentation" fontFamily="var(--font-sans)">
+    <defs>
+      <marker id="des-ks-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0 0 10 5 0 10z" fill="var(--fg-muted)" />
+      </marker>
+    </defs>
+    <text x="180" y="20" fontSize="13" textAnchor="middle" fill="var(--fg)" fontWeight="600">K · 64 de biți</text>
+    <rect x="100" y="32" width="160" height="28" rx="8" fill="var(--note-soft)" stroke="var(--note)" strokeWidth="1.5" />
+    <text x="180" y="51" fontSize="13" textAnchor="middle" fill="var(--note)" fontWeight="600">PC-1 · 64 → 56</text>
+    <text x="300" y="51" fontSize="11" fill="var(--fg-muted)">scoate biții de paritate</text>
+    <g stroke="var(--fg-muted)" strokeWidth="1.3" fill="none" markerEnd="url(#des-ks-arrow)">
+      <path d="M140 60V78" />
+      <path d="M220 60V78" />
+      <path d="M140 104V122" />
+      <path d="M220 104V122" />
+      <path d="M140 148V166" />
+      <path d="M220 148V166" />
+      <path d="M140 192V210" />
+      <path d="M220 192V210" />
+      <path d="M140 250V268" />
+      <path d="M220 250V268" />
+    </g>
+    <g fontSize="12" textAnchor="middle" fill="var(--fg)">
+      <rect x="105" y="80" width="70" height="24" rx="5" fill="var(--bg-elevated)" stroke="var(--separator)" />
+      <rect x="185" y="80" width="70" height="24" rx="5" fill="var(--bg-elevated)" stroke="var(--separator)" />
+      <text x="140" y="96">C₀ · 28</text>
+      <text x="220" y="96">D₀ · 28</text>
+      <rect x="105" y="124" width="150" height="24" rx="5" fill="var(--success-soft)" stroke="var(--success)" />
+      <text x="180" y="140" fill="var(--success)">rotire la stânga cu v₁</text>
+      <rect x="105" y="168" width="70" height="24" rx="5" fill="var(--bg-elevated)" stroke="var(--separator)" />
+      <rect x="185" y="168" width="70" height="24" rx="5" fill="var(--bg-elevated)" stroke="var(--separator)" />
+      <text x="140" y="184">C₁</text>
+      <text x="220" y="184">D₁</text>
+      <text x="180" y="232" fill="var(--fg-muted)">⋮ rundele 2 … 15 ⋮</text>
+      <rect x="105" y="270" width="70" height="24" rx="5" fill="var(--bg-elevated)" stroke="var(--separator)" />
+      <rect x="185" y="270" width="70" height="24" rx="5" fill="var(--bg-elevated)" stroke="var(--separator)" />
+      <text x="140" y="286">C₁₆</text>
+      <text x="220" y="286">D₁₆</text>
+    </g>
+    <g stroke="var(--accent)" strokeWidth="1.3" fill="none" markerEnd="url(#des-ks-arrow)">
+      <path d="M255 180H340" />
+      <path d="M255 282H340" />
+    </g>
+    <g fontSize="12" textAnchor="middle">
+      <rect x="342" y="168" width="90" height="24" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" strokeWidth="1.5" />
+      <rect x="342" y="270" width="90" height="24" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" strokeWidth="1.5" />
+      <text x="387" y="184" fill="var(--accent)" fontWeight="600">PC-2</text>
+      <text x="387" y="286" fill="var(--accent)" fontWeight="600">PC-2</text>
+      <text x="490" y="184" fill="var(--fg)">K₁ · 48</text>
+      <text x="490" y="286" fill="var(--fg)">K₁₆ · 48</text>
+    </g>
+    <g stroke="var(--fg-muted)" strokeWidth="1.3" fill="none" markerEnd="url(#des-ks-arrow)">
+      <path d="M432 180H460" />
+      <path d="M432 282H456" />
+    </g>
+    <text x="180" y="320" fontSize="11" textAnchor="middle" fill="var(--fg-muted)">după 16 runde, C₁₆ = C₀ și D₁₆ = D₀</text>
+  </svg>
+</Figure>
+
+## PC-1: cheia se împarte în două
+
+<Example title="Cheia din Tabelul 2.3.5">
+Pornești de la $K$ = `AABB09182736CCDD`. PC-1 citește biții în ordinea 57, 49, 41, … (slide-ul 68): primii 28 dau $C_0$ = `C3C033A`, ultimii 28 dau $D_0$ = `33F0CFA`. Biții de paritate 8, 16, …, 64 nu apar în tabel. Primul pas al stepper-ului de mai jos arată cheia și cele două jumătăți.
+</Example>
+
+<Callout kind="def" title="PC-1 (slide-urile 64, 66 și 68, Tabelul 2.3.4)">
+$PC1(K) = C_0 \parallel D_0$, cu $|C_0| = |D_0| = 28$. PC-1 alege cei 56 de biți efectivi și îi rearanjează. $C_0$ ia, în ordine, biții
+
+57, 49, 41, 33, 25, 17, 9, 1, 58, 50, 42, 34, 26, 18, 10, 2, 59, 51, 43, 35, 27, 19, 11, 3, 60, 52, 44, 36,
+
+iar $D_0$ ia biții
+
+63, 55, 47, 39, 31, 23, 15, 7, 62, 54, 46, 38, 30, 22, 14, 6, 61, 53, 45, 37, 29, 21, 13, 5, 28, 20, 12, 4.
+</Callout>
+
+<Callout kind="warn">
+PC-1 nu e o simplă tăiere în două a cheii: $C_0$ **nu** este „primii 28 de biți ai cheii”. Și biții de paritate sunt eliminați aici, de aceea schimbarea unuia dintre ei nu schimbă nicio subcheie (problema 6c).
+</Callout>
+
+## Rotațiile circulare
+
+<Example title="Problema 6: C₀ = 4000001, D₀ = 8000000">
+Jumătățile au 28 de biți, scriși în 7 cifre hexazecimale. $C_0$ = `4000001` are biți 1 în pozițiile 2 și 28 (numerotare de la 1, din stânga). În rundele 1 și 2 rotația este cu o poziție:
+
+| $i$ | $C_i$ | $D_i$ |
+|---|---|---|
+| 0 | `4000001` | `8000000` |
+| 1 | `8000002` | `0000001` |
+| 2 | `0000005` | `0000002` |
+
+La rotirea lui $D_0$ = `8000000`, bitul cel mai din stânga nu se pierde: trece în dreapta și dă `0000001`.
+</Example>
+
+<Callout kind="def" title="Rotațiile (slide-ul 67)">
+În runda $i$, $C_i = \mathrm{rotl}_{v_i}(C_{i-1})$ și $D_i = \mathrm{rotl}_{v_i}(D_{i-1})$, cu
+
+$$v_i = \begin{cases} 1, & i \in \{1, 2, 9, 16\},\\ 2, & \text{în celelalte runde.}\end{cases}$$
+
+În total, $4 \cdot 1 + 12 \cdot 2 = 28$ de poziții: după runda 16 fiecare jumătate a făcut un tur complet, deci $C_{16} = C_0$ și $D_{16} = D_0$.
+</Callout>
+
+<Callout kind="warn">
+Rotația e **circulară**: bitul care iese prin stânga intră prin dreapta. O deplasare cu completare cu zero ar transforma `8000000` în `0000000` și ar pierde un bit al cheii. Și cele două jumătăți se rotesc separat, fiecare pe 28 de biți, nu ca un singur șir de 56.
+</Callout>
+
+## PC-2: 48 de biți din 56
+
+<Example title="Primii șase biți ai lui K₁ din problema 6">
+PC-2 începe cu pozițiile 14, 17, 11, 24, 1, 5 din $C_1 \parallel D_1$. Toate cad în $C_1$ = `8000002`, care are biți 1 doar în pozițiile 1 și 27. Citești bitul din fiecare poziție, în ordinea dată: 0, 0, 0, 0, 1, 0. Primii șase biți ai lui $K_1$ sunt `000010`.
+</Example>
+
+<Callout kind="def" title="PC-2 (slide-urile 68–69)">
+$K_i = PC2(C_i \parallel D_i)$. PC-2 alege 48 dintre cei 56 de biți și îi permută. Primele 24 de poziții sunt din $C_i$ (1…28), ultimele 24 din $D_i$ (29…56); 8 poziții (9, 18, 22, 25, 35, 38, 43, 54) nu sunt folosite niciodată în runda respectivă.
+</Callout>
+
+Treci prin toate cele 16 runde pentru cheia exemplului. Subcheile coincid cu ultima coloană a Tabelului 2.3.5:
+
+<KeyScheduleSteps title="Subcheile pentru K = AABB09182736CCDD" />
+
+<Callout kind="warn">
+PC-2 se aplică pe $C_i \parallel D_i$ **după** rotație, nu pe $C_{i-1} \parallel D_{i-1}$. Iar $C_i$, $D_i$ se transmit mai departe întregi, cu toți cei 28 de biți: PC-2 doar citește din ele, nu le scurtează.
+</Callout>
+
+## Chei slabe și semi-slabe
+
+<Example title="Exemplul 2.3.3: criptezi de două ori cu 0101010101010101">
+Cu cheia slabă $K$ = `0101010101010101`, blocul `1234567887654321` devine `814FE938589154F7`. Criptezi încă o dată, cu aceeași cheie, și obții din nou `1234567887654321` (slide-ul 88).
+
+Explicația e în PC-1. Toți biții nenuli ai acestei chei sunt biți de paritate, deci $C_0 = D_0 = \{0\}^{28}$. Rotațiile nu schimbă un șir de zerouri, așa că $K_1 = K_2 = \dots = K_{16}$. Decriptarea folosește subcheile în ordine inversă, dar ordinea inversă a 16 subchei egale e aceeași. Deci $D_K = E_K$.
+</Example>
+
+<Callout kind="def" title="Chei slabe, semi-slabe și potențial slabe (slide-urile 86–91)">
+- O cheie e **slabă** dacă toate subcheile coincid. Atunci $D_K = E_K$ și $E_K(E_K(X)) = X$. DES are 4 chei slabe (Tabelul 2.3.8): `0101010101010101`, `FEFEFEFEFEFEFEFE`, `1F1F1F1F0E0E0E0E`, `E0E0E0E0F1F1F1F1`. La toate, $C_0$ și $D_0$ sunt formate numai din 0 sau numai din 1.
+- Două chei $K^1, K^2$ formează o pereche **semi-slabă** dacă $E_{K^1} = D_{K^2}$, adică $E_{K^1}(E_{K^2}(X)) = X$. Subcheile lui $K^1$ sunt subcheile lui $K^2$ în ordine inversă. DES are 6 astfel de perechi (Tabelul 2.3.9), de exemplu `01FE01FE01FE01FE` și `FE01FE01FE01FE01`.
+- O cheie **potențial slabă** produce doar patru subchei distincte; DES are 48.
+</Callout>
+
+<Callout kind="slide-erratum">
+Tabelul 2.3.9 (slide-ul 90) inversează peste tot $\{01\}^{14}$ și $\{10\}^{14}$ în coloanele $C_0$, $D_0$. Pentru `01FE01FE01FE01FE`, primul bit al lui $C_0$ este bitul 57 al cheii, adică primul bit al octetului `FE`, deci 1: $C_0 = D_0 = \{10\}^{14}$ = `1010…10`, nu $\{01\}^{14}$. Partenerul `FE01FE01FE01FE01` are $C_0 = D_0 = \{01\}^{14}$. La fel în celelalte cinci rânduri: unde slide-ul scrie $\{01\}^{14}$ trebuie $\{10\}^{14}$ și invers; coloanele cu $\{0\}^{28}$ și $\{1\}^{28}$ sunt corecte, la fel perechile de chei (lib/block/des.ts, testul „Table 2.3.9”).
+</Callout>
+
+<Callout kind="warn">
+Nu confunda cele două definiții. La o pereche semi-slabă, cele două chei **nu** criptează la fel: $E_{K^1} \ne E_{K^2}$. Relația este $E_{K^1} = D_{K^2}$, deci a doua **criptare**, cu cealaltă cheie, reface textul clar. O cheie slabă e cazul în care perechea unei chei este chiar ea însăși.
+</Callout>
+
+Probabilitatea ca o cheie aleasă uniform să cadă în una dintre aceste categorii e foarte mică: $(4 + 12 + 48)/2^{56} = 2^{-50}$ (problema 7). Cheile speciale se evită ușor. Problema reală a DES rămâne lungimea cheii, nu aceste excepții.
+
+## Verifică-te
+
+<Check q="m4-quiz#des-c-rotation" />
+
+<Check q="m4-quiz#des-shift-sum" />
+
+<Check q="m4-quiz#des-weak-involution" />

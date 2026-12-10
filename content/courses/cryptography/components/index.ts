@@ -12,6 +12,8 @@ export { FrequencyHistogram } from "./FrequencyHistogram";
 export { LfsrStepper } from "./LfsrStepper";
 export { TriviumRegisters, TriviumIterationSteps, SalsaState, QuarterroundSteps, SalsaRounds } from "./TriviumSalsa";
 export { A51Steps, Rc4KsaSteps, Rc4PrgaSteps } from "./StreamSteppers";
+// Module 4 (block-ciphers), DES: logic in ../lib/block/des.
+export { DesRoundSteps, DesRoundsSteps, SboxTable, KeyScheduleSteps, DesDiff } from "./DesSteppers";
 // Module 4a (block-ciphers: concept, SP, Feistel): logic in ../lib/block.
 export { FeistelSteps } from "./BlockSteppers";
 export { AesState, AesRoundSteps, AesCipherRounds, AesKeyExpansionSteps, AesRoundKeys, AesSbox } from "./AesSteppers";

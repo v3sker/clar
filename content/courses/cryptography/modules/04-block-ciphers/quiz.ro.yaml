@@ -108,6 +108,75 @@ questions:
     explain: "DES are 16 runde (Tema 4, prezentarea 2026, slide-ul 41). 15 este numărul de interschimbări între jumătăți, fiindcă după ultima rundă jumătățile nu se mai schimbă."
     tags: [exam]
 
+  - id: des-effective-key
+    type: numeric
+    q: Cheia DES se scrie pe 64 de biți. Câți dintre ei influențează subcheile de rundă?
+    answer: 56
+    explain: "PC-1 elimină cei 8 biți de paritate (8, 16, …, 64) și păstrează 56, deci spațiul cheilor are $2^{56}$ elemente. Răspunsul 64 numără și biții de paritate, care nu schimbă nicio subcheie; 48 este lungimea unei subchei, nu a cheii."
+    tags: [exam]
+
+  - id: des-feistel-xor
+    type: text
+    format: hex
+    q: "Într-o rundă DES, $L_{i-1}$ = 0F0F0F0F și $f(R_{i-1}, K_i)$ = 12345678. Calculează $R_i$ (8 cifre hexazecimale)."
+    answer: "1D3B5977"
+    explain: "$R_i = L_{i-1} \\oplus f(R_{i-1}, K_i)$, cifră cu cifră: 0 ⊕ 1 = 1, F ⊕ 2 = D, 0 ⊕ 3 = 3, F ⊕ 4 = B și așa mai departe. Dacă aduni în loc de XOR (0F0F0F0F + 12345678 = 21436587) amesteci transportul între cifre."
+    tags: [exam]
+
+  - id: des-expansion-group
+    type: text
+    format: bits
+    q: "$R$ = 9C3A51E7 (32 de biți). Scrie prima grupă de 6 biți a lui $E(R)$."
+    answer: "110011"
+    explain: "Prima grupă este $(r_{32}, r_1, r_2, r_3, r_4, r_5)$. Ultimul bit al lui R este 1 (E7 se termină în 0111), iar primii cinci sunt 10011 (9 = 1001, apoi C = 1100). Răspunsul 100111 ia primii șase biți ai lui R și uită că E începe cu bitul 32."
+    tags: [exam]
+
+  - id: des-sbox-lookup
+    type: numeric
+    q: "Intrarea în cutia S5 este 101110. Ce valoare zecimală scoate S5? (S5, linia 2: 4, 2, 1, 11, 10, 13, 7, 8, 15, 9, 12, 5, 6, 3, 0, 14; linia 3: 11, 8, 12, 7, 1, 14, 2, 13, 6, 15, 0, 9, 10, 4, 5, 3; coloanele de la 0.)"
+    answer: 8
+    explain: "Biții exteriori 1 și 0 dau linia 10₂ = 2, cei interiori 0111 dau coloana 7; S5[2, 7] = 8. Cine ia linia din primii doi biți (10₂ = 2) și coloana din ultimii patru (1110₂ = 14) citește S5[2, 14] = 0."
+    tags: [exam]
+
+  - id: des-f-order
+    type: order
+    q: Ordonează pașii prin care o rundă DES calculează $R_i$ din $R_{i-1}$.
+    options:
+      - "Expansiunea E: 32 → 48 de biți"
+      - "XOR cu subcheia $K_i$"
+      - "Substituția prin cele opt cutii S: 48 → 32 de biți"
+      - "Permutarea P"
+      - "XOR cu $L_{i-1}$"
+    answer: [0, 1, 2, 3, 4]
+    explain: "$f(R, K) = P(S(E(R) \\oplus K))$, iar $R_i = L_{i-1} \\oplus f$. XOR-ul cu subcheia trebuie să vină după E, pentru că abia atunci blocul are 48 de biți, cât subcheia; P vine după cutiile S și le împrăștie ieșirile."
+
+  - id: des-c-rotation
+    type: text
+    format: hex
+    q: "După PC-1, $C_0$ = 8000003 (28 de biți, 7 cifre hexazecimale). Calculează $C_2$ (7 cifre hexazecimale)."
+    answer: "000000E"
+    explain: "În rundele 1 și 2 rotația este cu o poziție: $C_1$ = 0000007 (bitul 1 din stânga trece în dreapta), apoi $C_2$ = 000000E. Cine deplasează cu zerouri în loc să rotească pierde bitul din stânga și obține 000000C."
+    tags: [exam]
+
+  - id: des-shift-sum
+    type: numeric
+    q: Cu câte poziții, în total, se rotește jumătatea $C$ a cheii de-a lungul celor 16 runde DES?
+    answer: 28
+    explain: "Rundele 1, 2, 9 și 16 rotesc cu 1, celelalte 12 cu 2: 4 + 24 = 28, exact lungimea lui C, deci $C_{16} = C_0$. Răspunsul 32 presupune 2 poziții în fiecare rundă."
+    tags: [exam]
+
+  - id: des-weak-involution
+    type: single
+    q: "$K$ este o cheie slabă DES și $C = E_K(M)$. Ce obții dacă criptezi $C$ încă o dată cu $K$?"
+    options:
+      - "Un criptotext nou, ca la orice altă cheie"
+      - "Complementul lui $M$"
+      - "Textul clar $M$"
+      - "Tot $C$: cheia slabă nu schimbă blocul"
+    answer: 2
+    explain: "La o cheie slabă toate subcheile sunt egale, deci ordinea inversă de la decriptare nu schimbă nimic: $D_K = E_K$ și $E_K(E_K(M)) = M$. Complementul apare la proprietatea de complementaritate, care schimbă și cheia, nu doar blocul."
+    tags: [exam]
+
   # --- 3DES, DES-X and modes (lessons triple-des-and-desx, ecb-and-cbc, cfb-ofb-ctr) ---
 
   # --- AES (lessons aes-overview, aes-round, aes-key-expansion) ---

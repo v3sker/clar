@@ -1,10 +1,187 @@
 ---
 title: "DES: structura generală"
-description: "Permutarea inițială, 16 runde Feistel și permutarea finală."
+description: "Un bloc de 64 de biți, o cheie de 56 de biți efectivi, permutarea inițială, 16 runde Feistel și permutarea finală."
 overview:
-  - "Permutarea inițială, 16 runde Feistel și permutarea finală."
-draft: true
-sources: ["Criptografie_Tema_4_prezentare_2026", "Material teoretic - Tema N4 (ro, ru)", "Cifruri_bloc_Probleme_rezolvari_variante_evaluare", "Criptografie_Laborator_3_Cifruri_bloc_2026", "Tema 4. Sarcini pentru lucrul individual"]
+  - "Ce intră în DES și ce iese: blocuri de 64 de biți, cheie de 64 de biți din care 56 contează."
+  - "Drumul unui bloc: IP, 16 runde Feistel, interschimbarea finală, IP⁻¹."
+  - "Exemplul profesorului, rundă cu rundă: 123456ABCD132536 devine C0B7A8D05F3A829C."
+  - "De ce decriptarea folosește aceeași rețea, cu subcheile în ordine inversă."
+  - "Avalanșa, complementaritatea și de ce cheia de 56 de biți nu mai ajunge."
+duration: 25
+draft: false
+sources:
+  - "Criptografie_Tema_4_prezentare_2026, slides 34–49 (istoric, cheia, IP și IP⁻¹, rundele Feistel), 70–77 (Tabelul 2.3.5, decriptarea, Exemplul 2.3.1 și Tabelul 2.3.6), 80–85 (atacuri, complementaritatea, Exemplul 2.3.2)"
+  - "Material teoretic - Tema N4 (ru), pp. 29–53 (Exemplul 2.3.1, cu blocurile și cheia)"
+  - "Cifruri_bloc_Probleme_rezolvari_variante_evaluare, problema 6c (biții de paritate)"
 ---
 
-În pregătire.
+## Introducere
+
+Iei blocul `0000000000000000` și îl criptezi cu DES și cheia `22234512987ABB23`. Apoi schimbi **un singur bit**, ultimul, și criptezi `0000000000000001` cu aceeași cheie. Cele două criptotexte nu au aproape nimic în comun:
+
+<DesDiff a="4789FD476E82A5F1" b="0A4ED5C15A63FEA3" labels={["din …00", "din …01"]} title="Exemplul 2.3.1: 29 din 64 de biți diferă" />
+
+Diferă 29 de biți din 64, aproape jumătate (slide-urile 76–77). Totuși DES nu face nimic complicat. Repetă de 16 ori aceeași rundă mică, construită pe rețeaua Feistel din [lecția anterioară](/cryptography/block-ciphers/sp-and-feistel/). Lecția aceasta urmărește blocul de la intrare până la ieșire. Ce se întâmplă în interiorul unei runde vezi în [funcția de rundă](/cryptography/block-ciphers/des-round-function/), iar de unde vin subcheile, în [generarea subcheilor](/cryptography/block-ciphers/des-key-schedule/).
+
+DES (Data Encryption Standard) a fost standard federal american și a influențat puternic criptografia modernă. Azi nu mai e considerat sigur, din cauza cheii scurte, dar rămâne modelul pe care se învață cifrurile bloc (slide-urile 35–36).
+
+## Cheia: 64 de biți, din care 56 contează
+
+<Example title="Cheia din exemplul profesorului">
+Cheia din Tabelul 2.3.5 este `AABB09182736CCDD`, adică 16 cifre hexazecimale, 64 de biți. Scrisă pe octeți:
+
+<BitGrid format="bin" group={8} rows={[{ label: "K", value: "1010101010111011000010010001100000100111001101101100110011011101", highlight: "7, 15, 23, 31, 39, 47, 55, 63", tone: "warn" }]} />
+
+Biții colorați, 8, 16, 24, …, 64, sunt **biți de paritate** (slide-ul 38). Algoritmul nu îi folosește: dacă schimbi bitul 8, toate cele 16 subchei rămân aceleași (problema 6c). Rămân 56 de biți efectivi.
+</Example>
+
+<Callout kind="def" title="Datele DES (slide-urile 38 și 46)">
+- Blocul de text clar $M = m_1 m_2 \dots m_{64}$ și criptotextul $C$ au câte **64 de biți**.
+- Cheia $K = k_1 \dots k_{64}$ are 64 de biți, dintre care **56 efectivi**; biții 8, 16, …, 64 sunt de paritate.
+- Spațiul cheilor are $2^{56}$ elemente.
+- Din $K$ se generează 16 subchei de rundă $K_1, \dots, K_{16}$, fiecare de 48 de biți.
+
+Biții se numerotează de la 1, de la stânga la dreapta.
+</Callout>
+
+<Callout kind="warn">
+Spațiul cheilor are $2^{56}$ elemente, nu $2^{64}$: biții de paritate nu adaugă nicio cheie nouă. Nici paritatea nu e verificată de algoritm. În cheia de mai sus, octetul `AA` are patru biți 1, deci paritate pară, și DES o folosește fără probleme. Doar o implementare care verifică explicit paritatea ar respinge-o (problema 6c).
+</Callout>
+
+## Drumul unui bloc
+
+<Figure caption="Structura DES: permutarea inițială, 16 runde Feistel cu subcheile K₁…K₁₆, interschimbarea finală și IP⁻¹." description="Schemă verticală. Sus, blocul M de 64 de biți intră în caseta IP. IP îl împarte în două jumătăți de 32 de biți, L₀ în stânga și R₀ în dreapta. Urmează o casetă mare „16 runde Feistel”: în fiecare rundă, R trece neschimbat în stânga, iar noua jumătate dreaptă este L ⊕ f(R, Kᵢ). În dreapta, o coloană „generarea subcheilor” trimite K₁, K₂, …, K₁₆ în runde. Sub runde, cele două jumătăți se interschimbă (R₁₆ ∥ L₁₆) și intră în caseta IP⁻¹, din care iese criptotextul C de 64 de biți.">
+  <svg viewBox="0 0 600 420" width="600" role="presentation" fontFamily="var(--font-sans)">
+    <defs>
+      <marker id="des-ov-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0 0 10 5 0 10z" fill="var(--fg-muted)" />
+      </marker>
+    </defs>
+    <g fontSize="13" fill="var(--fg)" textAnchor="middle">
+      <text x="230" y="22" fontWeight="600">M · 64 de biți</text>
+      <text x="230" y="410" fontWeight="600">C · 64 de biți</text>
+    </g>
+    <g stroke="var(--fg-muted)" strokeWidth="1.3" fill="none" markerEnd="url(#des-ov-arrow)">
+      <path d="M230 30V48" />
+      <path d="M170 98V118" />
+      <path d="M290 98V118" />
+      <path d="M170 288L290 316" />
+      <path d="M290 288L170 316" />
+      <path d="M230 352V392" />
+    </g>
+    <rect x="130" y="50" width="200" height="30" rx="8" fill="var(--note-soft)" stroke="var(--note)" strokeWidth="1.5" />
+    <text x="230" y="70" fontSize="13" textAnchor="middle" fill="var(--note)" fontWeight="600">IP · permutarea inițială</text>
+    <g fontSize="12" fill="var(--fg-muted)" textAnchor="middle">
+      <text x="170" y="94">L₀ · 32</text>
+      <text x="290" y="94">R₀ · 32</text>
+    </g>
+    <rect x="110" y="120" width="240" height="166" rx="10" fill="var(--bg-elevated)" stroke="var(--fg-muted)" strokeWidth="1.2" />
+    <text x="230" y="142" fontSize="13" textAnchor="middle" fill="var(--fg)" fontWeight="600">16 runde Feistel</text>
+    <g fontSize="12" fill="var(--fg)" textAnchor="middle">
+      <rect x="135" y="156" width="70" height="26" rx="5" fill="var(--bg)" stroke="var(--separator)" />
+      <rect x="255" y="156" width="70" height="26" rx="5" fill="var(--bg)" stroke="var(--separator)" />
+      <text x="170" y="174">Lᵢ₋₁</text>
+      <text x="290" y="174">Rᵢ₋₁</text>
+      <rect x="255" y="250" width="70" height="26" rx="5" fill="var(--bg)" stroke="var(--separator)" />
+      <rect x="135" y="250" width="70" height="26" rx="5" fill="var(--bg)" stroke="var(--separator)" />
+      <text x="170" y="268">Lᵢ</text>
+      <text x="290" y="268">Rᵢ</text>
+    </g>
+    <g stroke="var(--fg-muted)" strokeWidth="1.2" fill="none">
+      <path d="M290 182V200H262" markerEnd="url(#des-ov-arrow)" />
+      <path d="M290 200V224L170 240V250" markerEnd="url(#des-ov-arrow)" />
+      <path d="M170 182V198" />
+      <path d="M170 222V230L290 244V250" markerEnd="url(#des-ov-arrow)" />
+      <path d="M222 210H182" markerEnd="url(#des-ov-arrow)" />
+    </g>
+    <rect x="222" y="198" width="34" height="24" rx="5" fill="var(--accent-soft)" stroke="var(--accent)" strokeWidth="1.5" />
+    <text x="239" y="215" fontSize="13" textAnchor="middle" fill="var(--accent)" fontWeight="600">f</text>
+    <circle cx="170" cy="210" r="11" fill="var(--bg-elevated)" stroke="var(--accent)" strokeWidth="1.5" />
+    <text x="170" y="215" fontSize="14" textAnchor="middle" fill="var(--accent)">⊕</text>
+    <rect x="420" y="120" width="150" height="166" rx="10" fill="var(--success-soft)" stroke="var(--success)" strokeWidth="1.2" />
+    <g fontSize="12" fill="var(--success)" textAnchor="middle">
+      <text x="495" y="142" fontWeight="600">generarea</text>
+      <text x="495" y="158" fontWeight="600">subcheilor</text>
+      <text x="495" y="190">K₁, K₂, …, K₁₆</text>
+      <text x="495" y="208">48 de biți fiecare</text>
+      <text x="495" y="250">din cheia K</text>
+      <text x="495" y="266">(56 de biți efectivi)</text>
+    </g>
+    <path d="M420 210H258" stroke="var(--success)" strokeWidth="1.3" strokeDasharray="4 3" fill="none" markerEnd="url(#des-ov-arrow)" />
+    <text x="380" y="204" fontSize="12" textAnchor="middle" fill="var(--success)">Kᵢ</text>
+    <text x="310" y="306" fontSize="12" fill="var(--fg-muted)">interschimbare: R₁₆ ∥ L₁₆</text>
+    <rect x="130" y="320" width="200" height="30" rx="8" fill="var(--note-soft)" stroke="var(--note)" strokeWidth="1.5" />
+    <text x="230" y="340" fontSize="13" textAnchor="middle" fill="var(--note)" fontWeight="600">IP⁻¹ · permutarea finală</text>
+    <g fontSize="11" fill="var(--fg-muted)">
+      <text x="20" y="70">pasul 2</text>
+      <text x="20" y="210">pasul 3</text>
+      <text x="20" y="340">pasul 4</text>
+    </g>
+  </svg>
+</Figure>
+
+<Example title="Tabelul 2.3.5: M = 123456ABCD132536, K = AABB09182736CCDD">
+Exemplul profesorului (slide-urile 70–72) urmărește blocul prin toate rundele. Treci prin pași: fiecare rând dă jumătățile $L_i$, $R_i$ și subcheia $K_i$ folosită în runda respectivă.
+
+<DesRoundsSteps title="DES pe exemplul profesorului" />
+
+După IP, blocul `14A7D67818CA18AD` se rupe în $L_0$ = `14A7D678` și $R_0$ = `18CA18AD`. Observă pe coloane: fiecare $L_i$ e chiar $R_{i-1}$ de pe rândul de deasupra. Criptotextul final este `C0B7A8D05F3A829C`.
+</Example>
+
+<Callout kind="def" title="Algoritmul DES (slide-urile 40–41 și 47–49)">
+1. **Expandarea cheii:** din $K$ se calculează $K_1, \dots, K_{16}$, câte 48 de biți.
+2. **Permutarea inițială:** $IP(M) = L_0 \parallel R_0$, cu $|L_0| = |R_0| = 32$.
+3. **16 runde Feistel:** pentru $i = 1, \dots, 16$,
+   $$L_i = R_{i-1}, \qquad R_i = L_{i-1} \oplus f(R_{i-1}, K_i).$$
+4. **Permutarea finală:** jumătățile se interschimbă și $C = IP^{-1}(R_{16} \parallel L_{16})$.
+</Callout>
+
+Tabelele IP și IP⁻¹ (slide-ul 48, Tabelul 2.3.1) se citesc rând cu rând: primul bit al lui $IP(M)$ este bitul 58 al lui $M$, al doilea este bitul 50 și așa mai departe. IP⁻¹ face exact drumul invers, deci $IP^{-1}(IP(M)) = M$.
+
+<Callout kind="warn" title="Ultima rundă și Tabelul 2.3.5">
+După runda 16 jumătățile **se interschimbă** înainte de IP⁻¹. De aceea, pe rândul 16, Tabelul 2.3.5 scrie direct blocul fără interschimbarea finală: `19BA9212` și `CF26B472`. În notația din formula de mai sus, $L_{16} = R_{15}$ = `CF26B472` și $R_{16}$ = `19BA9212`. IP⁻¹ primește $R_{16} \parallel L_{16}$ = `19BA9212CF26B472`, exact blocul „după combinare” de pe slide-ul 72. Ambele scrieri descriu același calcul; nu amesteca convențiile când compari rândurile.
+</Callout>
+
+## Decriptarea: aceeași rețea, cheile pe dos
+
+<Example title="Decriptezi C0B7A8D05F3A829C">
+Pui criptotextul prin aceeași schemă, cu subcheile în ordinea $K_{16}, K_{15}, \dots, K_1$:
+
+- IP(`C0B7A8D05F3A829C`) = `19BA9212CF26B472`. IP anulează IP⁻¹, deci ești exact în blocul de la sfârșitul rundei 16.
+- Prima rundă de decriptare folosește $K_{16}$ și dă jumătățile `CF26B472` și `BD2DD2AB`: sunt $R_{15}$ și $L_{15}$ din tabel, interschimbate.
+- După 16 runde și IP⁻¹ obții din nou `123456ABCD132536`.
+</Example>
+
+<Callout kind="def" title="Decriptarea DES (slide-urile 43 și 73)">
+$D_K$ folosește aceeași structură Feistel și aceeași funcție $f$ ca $E_K$, cu subcheile în ordine inversă: $K_{16}, K_{15}, \dots, K_1$. Atunci $D_K(E_K(M)) = M$.
+</Callout>
+
+<Callout kind="warn">
+La decriptare **nu** se inversează funcția $f$. Din $(L_i, R_i)$ recuperezi $R_{i-1} = L_i$, apoi $L_{i-1} = R_i \oplus f(L_i, K_i)$: recalculezi $f$ pe o valoare pe care o ai deja. De aceea $f$ poate pierde informație (cutiile S transformă 6 biți în 4) fără ca decriptarea să sufere.
+</Callout>
+
+## Cât de sigur este DES
+
+**Avalanșa.** În Exemplul 2.3.1 de la început, numărul de biți diferiți după fiecare rundă este (Tabelul 2.3.6, slide-ul 77; testele cursului reproduc toate cele 16 valori):
+
+| Runda | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Biți diferiți | 1 | 6 | 20 | 29 | 30 | 33 | 32 | 29 | 32 | 39 | 33 | 28 | 30 | 31 | 30 | 29 |
+
+De la runda a 3-a diferența devine mare, apoi oscilează în jurul jumătății blocului. O schimbare de 1 bit din 64 (aproximativ 1,5%) atinge circa 45% din criptotext.
+
+**Complementaritatea.** Dacă $\overline{X}$ înseamnă complementul bit cu bit, atunci $DES_{\overline{K}}(\overline{M}) = \overline{DES_K(M)}$ (slide-ul 84). Exemplul 2.3.2: cu cheia `1234123412341234`, `12345678ABCDEF12` devine `E112BE1DEFC7A367`; cu cheia complementară `EDCBEDCBEDCBEDCB`, textul complementar `EDCBA987543210ED` devine `1EED41E210385C98`, exact complementul. Proprietatea reduce, în anumite scenarii, efortul căutării exhaustive, pentru că cheile pot fi analizate în perechi complementare.
+
+**Cheia scurtă.** Principala slăbiciune practică este cheia de 56 de biți (slide-urile 80 și 83). O căutare exhaustivă încearcă cel mult $2^{56}$ chei, iar hardware-ul specializat și calculul distribuit au arătat că o cheie DES se găsește într-un timp realist. De aceea, pentru compatibilitate, s-a trecut la [Triple DES](/cryptography/block-ciphers/triple-des-and-desx/).
+
+<Callout kind="note">
+Rundele contează și ele: după 8 runde fiecare bit al criptotextului depinde de toți biții textului clar și ai cheii, dar variantele cu mai puțin de 16 runde sunt mult mai ușor de atacat decât prin forță brută (slide-ul 81).
+</Callout>
+
+## Verifică-te
+
+<Check q="m4-quiz#des-effective-key" />
+
+<Check q="m4-quiz#des-feistel-xor" />
+
+<Check q="m4-quiz#des-rounds" />
