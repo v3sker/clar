@@ -2,14 +2,16 @@
  * Build-time validation (ARCHITECTURE.md §6). Used by `npm run content:check`
  * and by tests. Schema/structure problems come from the loader; this adds the
  * checks that need the MDX bodies: lesson layout, Check references, links,
- * component names, and repo hygiene (no source materials).
+ * component names, and repo hygiene (no source materials). Assessment-quality
+ * lints (lint-assess.ts) are warnings only.
  */
 import fs from "node:fs";
 import path from "node:path";
 import { SHARED_MDX_COMPONENTS } from "@/components/mdx/names";
 import { strings } from "@/i18n";
+import { codepoint, findCedillas, lintExamPool, lintQuiz } from "./lint-assess";
 import { hasLocalePrefix, localizeHref } from "./links";
-import { loadContent, type ContentIndex, type ContentIssue, type CourseEntry } from "./loader";
+import { examEligible, loadContent, type ContentIndex, type ContentIssue, type CourseEntry } from "./loader";
 import { analyzeMdx } from "./mdx";
 import type { Locale } from "./schema";
 
@@ -53,6 +55,14 @@ export async function validateContent(opts: ValidateOptions = {}): Promise<Check
     }
   }
 
+  // Romanian uses comma-below ș ț, never the cedilla forms (warning).
+  for (const file of walk(index.root)) {
+    if (!/\.(mdx|ya?ml)$/.test(file)) continue;
+    for (const c of findCedillas(fs.readFileSync(file, "utf8"))) {
+      warn(`${file}:${c.line}`, `cedilla "${c.char}" (${codepoint(c.char)}) at column ${c.column}: use "${c.fix}" (${codepoint(c.fix)})`);
+    }
+  }
+
   const routes = routeSet(index);
   const registered = opts.courseComponents ?? {};
 
@@ -62,6 +72,7 @@ export async function validateContent(opts: ValidateOptions = {}): Promise<Check
     }
     const known = new Set<string>([...SHARED_MDX_COMPONENTS, ...(registered[course.slug] ?? [])]);
     await validateCourse(course, known, routes, error, warn);
+    lintAssessment(course, warn);
   }
   for (const slug of Object.keys(registered)) {
     if (!index.courses.some((c) => c.slug === slug)) {
@@ -154,6 +165,25 @@ async function validateCourse(
         if (new Set(ids).size !== ids.length) error(item.sources.ro!.file, "checklist ids must be unique");
       }
     }
+  }
+}
+
+/** PEDAGOGY §3 checks that are mechanical. Warnings only; drafts are exempt. */
+function lintAssessment(course: CourseEntry, warn: (file: string, message: string) => void) {
+  for (const mod of course.modules) {
+    for (const item of mod.items) {
+      if (!item.quiz || item.draft) continue;
+      const file = item.sources.ro!.file;
+      for (const f of lintQuiz(item.quiz)) warn(file, f.questionId ? `question "${f.questionId}": ${f.message}` : f.message);
+    }
+  }
+  if (!course.exam) return;
+  const efile = path.join(course.dir, "exam.yaml");
+  for (const pool of course.exam.pools) {
+    const mod = course.modules.find((m) => m.slug === pool.module);
+    if (!mod) continue; // the loader already reports this as an error
+    const msg = lintExamPool(pool.module, examEligible(mod).length, pool.count);
+    if (msg) warn(efile, msg);
   }
 }
 
