@@ -1,11 +1,8 @@
-# Module 3 quiz. Parallel workers append only under their own section marker
-# (one block per issue), so their PRs don't conflict. The quiz + problems
-# worker (last) completes it, removes `draft`, and adds exercises.ro.yaml if
-# it passes 25 questions (PEDAGOGY §3.1).
+# Module 3 quiz: 25 questions, one section per lesson group. The problem-type
+# exam questions with new numbers live in exercises.ro.yaml (PEDAGOGY §3.1).
 id: m3-quiz
 title: "Test: cifruri fluide"
 description: XOR, one-time pad, generatoare de cheie fluidă, A5/1, RC4, Trivium și Salsa20.
-draft: true
 questions:
   # --- bits, XOR, one-time pad, keystream generators (lessons bits-and-xor, one-time-pad, keystream-generators) ---
   - id: xor-self-inverse
@@ -204,3 +201,14 @@ questions:
     explain: "Un doubleround are două runde (columnround și rowround), deci 12 runde înseamnă 6 doubleround-uri; Salsa20/20 face 10. Răspunsul 12 confundă rundele cu rundele duble."
 
   # --- test-paper questions (quiz + problems worker) ---
+  - id: stream-vs-block
+    type: single
+    q: "Care este diferența esențială dintre un cifru fluid și un cifru bloc?"
+    options:
+      - "Cifrul bloc folosește cheie secretă, iar cifrul fluid nu"
+      - "Cifrul fluid combină fiecare bit sau octet cu un element diferit al cheii fluide; cifrul bloc aplică aceeași transformare pe blocuri de lungime fixă"
+      - "Cifrul fluid este întotdeauna necondiționat sigur, ca one-time pad"
+      - "Cifrul bloc lucrează doar în hardware, iar cifrul fluid doar în software"
+    answer: 1
+    explain: "Unitatea și modul de lucru diferă: fluxul $z_1, z_2, \\dots$ se schimbă de la o poziție la alta, blocul are o transformare fixă pentru o cheie (slide-ul 5). Ambele folosesc cheie secretă, iar un cifru fluid cu generator are doar securitate computațională."
+    tags: [exam]

@@ -121,7 +121,7 @@ Module 1: every value on the Tema 1 slides (Caesar example, slides 73–78; form
 |---|---|---|---|---|
 | 1 | fundamentals | done | #26 | #44 |
 | 2 | classical-ciphers | written, in review | #27 | |
-| 3 | stream-ciphers | skeleton | | |
+| 3 | stream-ciphers | written, in review | #28 | #71, #72, #73 |
 | 4 | block-ciphers | skeleton | | |
 | 5 | public-key | skeleton | | |
 | 6 | hash-functions | skeleton | | |

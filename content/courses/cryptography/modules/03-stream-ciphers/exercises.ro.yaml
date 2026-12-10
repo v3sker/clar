@@ -1,0 +1,225 @@
+# Module 3 exercises: every problem type from the professor's evaluation set
+# (Cifruri_fluide_Probleme_rezolvari_variante_evaluare, problems 1–8) with new
+# numbers, plus the evaluation questions of Tema 3, slides 100–101, and
+# Materialul teoretic - Tema N3, p. 88. Every computed answer is checked in
+# lib/stream/module3.test.ts. The professor's unsolved variants V1–V4 get no
+# answer keys here.
+id: m3-exercises
+title: "Exerciții: cifruri fluide"
+description: "Problemele din setul de evaluare, cu date noi: Vernam, reutilizarea cheii fluide, A5/1, RC4, Trivium; plus întrebările de evaluare de la sfârșitul temei."
+questions:
+  # --- problem 1: Vernam ---
+  - id: vernam-encrypt
+    type: text
+    format: hex
+    q: "Mesajul NU are codurile ASCII hexazecimale 4E, 55. Cheia fluidă este (D3, 6A). Calculează textul criptat Vernam, 2 octeți în hexazecimal."
+    answer: "9D 3F"
+    explain: "0100 1110 ⊕ 1101 0011 = 1001 1101 = 9D și 0101 0101 ⊕ 0110 1010 = 0011 1111 = 3F. Dacă aduni octeții (4E + D3) obții alt rezultat: XOR nu are transport. Metoda din [problema 1](/cryptography/stream-ciphers/problems/)."
+    tags: [exam]
+
+  - id: vernam-decrypt
+    type: text
+    q: "Un text criptat Vernam este (1C, A7), iar cheia fluidă este (5F, E2), în hexazecimal. Decriptează și scrie mesajul ca 2 litere ASCII (A = 41, B = 42, …, Z = 5A)."
+    answer: "CE"
+    explain: "1C ⊕ 5F = 43 = C și A7 ⊕ E2 = 45 = E. Decriptarea este tot XOR cu aceeași cheie fluidă: (m ⊕ z) ⊕ z = m. [Problema 1](/cryptography/stream-ciphers/problems/)."
+    tags: [exam]
+
+  # --- problem 2: keystream reuse ---
+  - id: reuse-keystream
+    type: text
+    format: bits
+    q: "Două mesaje de 8 biți sunt criptate cu aceeași cheie fluidă Z: c₁ = 0110 1001, c₂ = 1101 0100. Eva află că m₁ = 0101 0011 (litera S). Care este cheia fluidă Z (8 biți)?"
+    answer: "0011 1010"
+    explain: "Z = c₁ ⊕ m₁ = 0110 1001 ⊕ 0101 0011 = 0011 1010. Cine face XOR cu c₂ în loc de c₁ obține o valoare care nu criptează m₁ în c₁: verifică întotdeauna prin criptare. [Problema 2](/cryptography/stream-ciphers/problems/)."
+    tags: [exam]
+
+  - id: reuse-second-message
+    type: text
+    format: bits
+    q: "Continuare: cu c₂ = 1101 0100 și cheia fluidă găsită, află m₂ (8 biți)."
+    answer: "1110 1110"
+    explain: "m₂ = c₂ ⊕ Z = 1101 0100 ⊕ 0011 1010 = 1110 1110; la fel, m₂ = (c₁ ⊕ c₂) ⊕ m₁. Răspunsul 1011 1101 este m₁ ⊕ m₂, nu m₂. [Problema 2](/cryptography/stream-ciphers/problems/)."
+    tags: [exam]
+
+  # --- problem 3: A5/1 ---
+  - id: a51-first-clock
+    type: single
+    q: "În A5/1 (convențiile din [problema 3](/cryptography/stream-ciphers/problems/)), singurele poziții cu 1 sunt R1: {8, 13, 17}, R2: {20, 21}, R3: {7, 10, 22}. Ce registre se deplasează la primul tact?"
+    options: ["R1 și R3", "Numai R2", "Toate trei", "R2 și R3"]
+    answer: 0
+    explain: "Biții de tact sunt R1₈ = 1, R2₁₀ = 0, R3₁₀ = 1, deci majoritatea F = 1 și se deplasează R1 și R3. „Numai R2” deplasează exact registrul care diferă de majoritate, adică inversează regula."
+    tags: [exam]
+
+  - id: a51-four-bits
+    type: text
+    format: bits
+    q: "Aceeași stare A5/1: R1: {8, 13, 17}, R2: {20, 21}, R3: {7, 10, 22}. Calculează primii 4 biți ai cheii fluide, z₁z₂z₃z₄ (4 biți, fără spații)."
+    answer: "0010"
+    explain: "z₁ = 0 ⊕ 1 ⊕ 1 = 0. După primul tact (R1, R3 se deplasează), z₂ = R1₁₈ ⊕ R2₂₁ ⊕ R3₂₂ = 1 ⊕ 1 ⊕ 0 = 0; apoi toate trei registrele se deplasează, iar z₃ = 0 ⊕ 1 ⊕ 0 = 1 și z₄ = 0. Cine deplasează și R2 la primul tact ignoră votul: un registru se deplasează doar când bitul lui de tact este egal cu F."
+    tags: [exam]
+
+  - id: a51-r1-after
+    type: text
+    q: "Aceeași stare A5/1. Scrie pozițiile cu 1 ale lui R1 după primul tact, în ordine crescătoare, separate prin spațiu."
+    answer: "9 14 18"
+    explain: "Feedback-ul lui R1 este R1₁₃ ⊕ R1₁₆ ⊕ R1₁₇ ⊕ R1₁₈ = 1 ⊕ 0 ⊕ 1 ⊕ 0 = 0, deci poziția 0 primește 0, iar 8, 13, 17 devin 9, 14, 18. Cine uită feedback-ul calculat din starea veche pune 1 în poziția 0."
+    tags: [exam]
+
+  # --- problem 4: RC4 KSA ---
+  - id: ksa-j-values
+    type: text
+    q: "Model RC4 cu N = 8 și cheia (3, 6, 1), S = (0, …, 7), j = 0. Scrie valorile lui j la primii patru pași KSA (i = 0, 1, 2, 3), separate prin spațiu."
+    answer: "3 2 4 7"
+    explain: "j = 0 + 0 + 3 = 3; apoi (3 + 1 + 6) mod 8 = 2; (2 + 1 + 1) mod 8 = 4, pentru că S₂ = 1 după a doua interschimbare; (4 + 0 + 3) mod 8 = 7, cu S₃ = 0. Cine ia S_i din tabloul inițial obține 3 2 5 … la pasul 3."
+    tags: [exam]
+
+  - id: ksa-state
+    type: text
+    q: "Continuare: scrie tabloul S după primii patru pași KSA, 8 numere separate prin spațiu."
+    answer: "3 2 4 7 1 5 6 0"
+    explain: "Interschimbările sunt S₀ ↔ S₃, S₁ ↔ S₂, S₂ ↔ S₄ și S₃ ↔ S₇, fiecare pe tabloul deja modificat. Tabloul rămâne o permutare a lui 0, …, 7: o valoare repetată arată o atribuire în loc de interschimbare."
+    tags: [exam]
+
+  - id: ksa-256-j
+    type: text
+    q: "RC4 real, N = 256, cheia de 5 octeți (7, 1, 9, 3, 5). Scrie valorile lui j la primii patru pași KSA, separate prin spațiu."
+    answer: "7 9 20 26"
+    explain: "j = 0 + 0 + 7 = 7; j = 7 + 1 + 1 = 9; j = 9 + 2 + 9 = 20; j = 20 + 3 + 3 = 26 (S₁, S₂, S₃ nu au fost încă atinse). Cu N = 256, reducerea modulo nu intervine încă. Cine uită termenul T_i obține 0 1 3 6."
+    tags: [exam]
+
+  # --- problem 5: RC4 PRGA ---
+  - id: prga-keystream
+    type: text
+    q: "Model RC4 cu N = 8, starea S = (5, 2, 7, 0, 4, 1, 6, 3), i = j = 0. Calculează primele trei elemente ale cheii fluide, separate prin spațiu."
+    answer: "7 6 4"
+    explain: "Pasul 1: i = 1, j = 2, S devine (5, 7, 2, 0, 4, 1, 6, 3), t = 7 + 2 = 9 mod 8 = 1, z = S₁ = 7. Pasul 2: i = 2, j = 4, t = 6, z = 6. Pasul 3: i = 3, j = 4, t = 2, z = 4. Dacă citești S_t înainte de interschimbare, primul element iese 2."
+    tags: [exam]
+
+  - id: prga-encrypt
+    type: text
+    q: "Cu cheia fluidă de mai sus, criptează mesajul (6, 1, 4) prin XOR pe 3 biți. Scrie cele trei numere separate prin spațiu."
+    answer: "1 7 0"
+    explain: "110 ⊕ 111 = 001, 001 ⊕ 110 = 111, 100 ⊕ 100 = 000. Adunarea modulo 8 (6 + 7 = 5) este altă operație: RC4 combină cheia fluidă cu mesajul prin XOR."
+    tags: [exam]
+
+  # --- problem 6: RC4 in fragments ---
+  - id: fragments-continue
+    type: text
+    q: "Un model RC4 generează Z = (2, 4, 7, 1, …), elemente de 3 biți. Mesajul (5, 0, 3, 6) se criptează în două fragmente de câte 2 elemente, continuând generarea între fragmente. Scrie textul criptat, 4 numere separate prin spațiu."
+    answer: "7 4 4 7"
+    explain: "5 ⊕ 2 = 7, 0 ⊕ 4 = 4, 3 ⊕ 7 = 4, 6 ⊕ 1 = 7. Starea (S, i, j) se păstrează, deci al doilea fragment folosește elementele 7 și 1 ale fluxului. [Problema 6](/cryptography/stream-ciphers/problems/)."
+    tags: [exam]
+
+  - id: fragments-restart
+    type: text
+    q: "Același mesaj și același Z = (2, 4, 7, 1, …), dar aplicația reia KSA și PRGA cu aceeași cheie înaintea celui de-al doilea fragment. Scrie textul criptat, 4 numere separate prin spațiu."
+    answer: "7 4 1 2"
+    explain: "Al doilea fragment primește din nou (2, 4): 3 ⊕ 2 = 1, 6 ⊕ 4 = 2. Acum XOR-ul fragmentelor criptate, (7 ⊕ 1, 4 ⊕ 2) = (6, 6), este exact (5 ⊕ 3, 0 ⊕ 6): Eva vede XOR-ul textelor clare."
+    tags: [exam]
+
+  # --- problem 7: one Trivium iteration ---
+  - id: trivium-iter-z
+    type: numeric
+    q: "Trivium (convențiile din [problema 7](/cryptography/stream-ciphers/problems/)). Pentru pozițiile (66, 93, 91, 92, 171) biții sunt (1, 0, 1, 1, 1), pentru (162, 177, 175, 176, 264) sunt (1, 1, 1, 1, 0), iar pentru (243, 288, 286, 287, 69) sunt (1, 1, 0, 1, 0). Cât este bitul de ieșire z?"
+    answer: 1
+    explain: "t₁ = 1 ⊕ 0 = 1, t₂ = 1 ⊕ 1 = 0, t₃ = 1 ⊕ 1 = 0, deci z = 1. Termenii AND și bitul XOR de feedback nu intră în z."
+    tags: [exam]
+
+  - id: trivium-iter-new-bits
+    type: text
+    format: bits
+    q: "Aceeași stare Trivium. Scrie noii biți (s′₁, s′₉₄, s′₁₇₈), 3 biți fără spații."
+    answer: "011"
+    explain: "u₁ = 1 ⊕ (1 AND 1) ⊕ 1 = 1, u₂ = 0 ⊕ (1 AND 1) ⊕ 0 = 1, u₃ = 0 ⊕ (0 AND 1) ⊕ 0 = 0, iar (s′₁, s′₉₄, s′₁₇₈) = (u₃, u₁, u₂) = (0, 1, 1). Cine scrie (u₁, u₂, u₃) = 110 pune fiecare bit în registrul greșit."
+    tags: [exam]
+
+  - id: trivium-iter-wrong-order
+    type: numeric
+    q: "Aceeași stare Trivium. Cât este u₁ ⊕ u₂ ⊕ u₃, valoarea pe care ar da-o calculul ieșirii după feedback?"
+    answer: 0
+    explain: "1 ⊕ 1 ⊕ 0 = 0, în timp ce z = 1. Aici ordinea greșită dă alt bit de cheie fluidă, deci criptarea nu mai e Trivium. O potrivire într-un alt exemplu nu justifică schimbarea ordinii."
+    tags: [exam]
+
+  # --- problem 8: Trivium initialization ---
+  - id: trivium-load-ones
+    type: text
+    q: "Trivium: singurii biți 1 ai cheii sunt K₃ și K₇₅, iar al IV-ului este IV₂₀ (numerotare de la 1, încărcare ca în [problema 8](/cryptography/stream-ciphers/problems/)). Scrie toate pozițiile globale cu 1 ale stării inițiale, în ordine crescătoare, separate prin spațiu."
+    answer: "3 75 113 286 287 288"
+    explain: "K_i ajunge în s_i, IV_i în s_(93 + i), deci IV₂₀ în s₁₁₃; ultimii trei biți ai registrului C, s₂₈₆, s₂₈₇, s₂₈₈, sunt 1 prin construcție. Cine uită acești trei biți scrie doar 3 75 113."
+    tags: [exam]
+
+  - id: trivium-load-z
+    type: numeric
+    q: "Pentru aceeași stare inițială, cât este z = s₆₆ ⊕ s₉₃ ⊕ s₁₆₂ ⊕ s₁₇₇ ⊕ s₂₄₃ ⊕ s₂₈₈, calculat înainte de încălzire?"
+    answer: 1
+    explain: "Dintre cele șase poziții, doar s₂₈₈ este 1, deci z = 1. Acest bit nu se folosește la criptare: cheia fluidă începe abia după cele 4 · 288 = 1152 de iterații de încălzire."
+    tags: [exam]
+
+  # --- evaluation questions (Tema 3, slides 100–101; Materialul teoretic, p. 88) ---
+  - id: hardware-software
+    type: multiple
+    q: "Care dintre aceste cifruri fluide sunt orientate spre implementare hardware?"
+    options: ["RC4", "A5/1", "Salsa20", "Trivium"]
+    answer: [1, 3]
+    explain: "A5/1 (GSM) și Trivium lucrează pe biți cu registre de deplasare, ieftine în circuite. RC4 (octeți, permutare) și Salsa20 (cuvinte de 32 de biți, ARX) folosesc instrucțiunile unui procesor, deci sunt orientate spre software."
+    tags: [exam]
+
+  - id: a51-majority-role
+    type: single
+    q: "Ce rol are funcția majoritară în A5/1?"
+    options:
+      - "Calculează bitul de ieșire din cei trei biți terminali"
+      - "Hotărăște, din cei trei biți de tact, ce registre se deplasează, ceea ce face tactarea neregulată"
+      - "Combină cheia secretă cu Count la încărcare"
+      - "Alege care registru primește feedback-ul celorlalte două"
+    answer: 1
+    explain: "Se deplasează registrele al căror bit de tact este egal cu majoritatea, deci cel puțin două la fiecare tact. Bitul de ieșire este XOR-ul biților terminali, nu majoritatea lor."
+    tags: [exam]
+
+  - id: ksa-vs-prga
+    type: single
+    q: "Care este diferența dintre KSA și PRGA în RC4?"
+    options:
+      - "KSA produce cheia fluidă, iar PRGA amestecă permutarea cu cheia"
+      - "KSA folosește XOR, iar PRGA folosește adunarea modulo N"
+      - "KSA rulează o singură dată și amestecă S cu cheia extinsă T; PRGA continuă din starea obținută și dă câte un element de cheie fluidă la fiecare pas"
+      - "PRGA reia KSA înaintea fiecărui octet al mesajului"
+    answer: 2
+    explain: "KSA (N pași) construiește permutarea inițială din cheie; PRGA nu mai folosește cheia, doar S, i și j. Reluarea KSA înaintea fiecărui fragment ar repeta fluxul, ca în problema 6."
+    tags: [exam]
+
+  - id: trivium-and-role
+    type: single
+    q: "Ce rol au cele trei operații AND din feedback-ul Trivium?"
+    options:
+      - "Calculează bitul de ieșire z"
+      - "Încarcă IV-ul în registrul B"
+      - "Reduc numărul de iterații de încălzire"
+      - "Introduc termeni neliniari; fără ele, starea ar evolua liniar, ca un LFSR, și ar fi mai ușor de reconstituit din biții de ieșire"
+    answer: 3
+    explain: "AND este produsul a doi biți, deci singura operație neliniară din Trivium (problema 7). Bitul z se calculează doar din XOR-ul t₁ ⊕ t₂ ⊕ t₃."
+    tags: [exam]
+
+  - id: salsa-quarterround-order
+    type: order
+    q: "Ordonează cele patru operații ale quarterround-ului Salsa20 pentru $(y_0, y_1, y_2, y_3)$."
+    options:
+      - "$z_1 = y_1 \\oplus \\text{rol}(y_0 \\boxplus y_3, 7)$"
+      - "$z_2 = y_2 \\oplus \\text{rol}(z_1 \\boxplus y_0, 9)$"
+      - "$z_3 = y_3 \\oplus \\text{rol}(z_2 \\boxplus z_1, 13)$"
+      - "$z_0 = y_0 \\oplus \\text{rol}(z_3 \\boxplus z_2, 18)$"
+    answer: [0, 1, 2, 3]
+    explain: "Fiecare linie folosește rezultatul celei de dinainte, iar $z_0$ se calculează ultimul, deși are indicele cel mai mic. Cine începe cu $z_0$ nu are încă $z_3$ și $z_2$."
+    tags: [exam]
+
+  - id: rc4-vulnerability
+    type: single
+    q: "Primii octeți ai cheii fluide RC4 au bias-uri statistice. Ce procedeu menționează materialul pentru a le reduce și ce limită are?"
+    options:
+      - "Mărirea cheii la 256 de octeți; elimină complet bias-urile"
+      - "Aruncarea primilor octeți ai fluxului (RC4-drop); reduce unele bias-uri, dar RC4 tot nu se recomandă pentru sisteme noi"
+      - "Reluarea KSA înaintea fiecărui octet; face fluxul aleator"
+      - "Criptarea de două ori cu RC4; anulează bias-urile"
+    answer: 1
+    explain: "Materialul menționează eliminarea primilor octeți (de exemplu 1024), cu rezerva că nu rezolvă toate slăbiciunile statistice. Dubla criptare cu XOR doar combină două fluxuri, iar reluarea KSA repetă fluxul."
+    tags: [exam]
