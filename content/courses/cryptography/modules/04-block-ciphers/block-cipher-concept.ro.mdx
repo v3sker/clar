@@ -1,10 +1,161 @@
 ---
 title: "Ce este un cifru bloc"
-description: "Lungimea blocului și a cheii, completarea mesajului, efectul de avalanșă."
+description: "Blocuri de lungime fixă, o transformare inversabilă pentru fiecare cheie, completarea ultimului bloc și efectul de avalanșă."
 overview:
-  - "Lungimea blocului și a cheii, completarea mesajului, efectul de avalanșă."
-draft: true
-sources: ["Criptografie_Tema_4_prezentare_2026", "Material teoretic - Tema N4 (ro, ru)", "Cifruri_bloc_Probleme_rezolvari_variante_evaluare", "Criptografie_Laborator_3_Cifruri_bloc_2026", "Tema 4. Sarcini pentru lucrul individual"]
+  - "Ce primește și ce întoarce un cifru bloc: blocul de n biți și cheia de m biți."
+  - "Câte blocuri are un mesaj și câți octeți adaugi la completare."
+  - "De ce completarea cu zerouri e ambiguă și cum o repari cu „un bit 1, apoi zerouri”."
+  - "Cum măsori efectul de avalanșă cu distanța Hamming și de ce un singur test nu dovedește nimic."
+duration: 20
+draft: false
+sources:
+  - "Criptografie_Tema_4_prezentare_2026, slides 4–16 (conceptul, lungimea blocului, completarea, aceeași cheie pe fiecare bloc, cifrul compus, confuzie, difuzie, avalanșă)"
+  - "Material teoretic - Tema N4 (ro), pp. 4–15; (ru), pp. 2–12"
+  - "Cifruri_bloc_Probleme_rezolvari_variante_evaluare, problemele 1–2"
 ---
 
-În pregătire.
+## Introducere
+
+Alice trimite mesajul de trei biți 101. Ziua următoare trimite mesajul de patru biți 1010. Cifrul lor lucrează doar cu blocuri de 8 biți, așa că fiecare mesaj e completat cu zerouri până la 8 biți. Cu aceeași cheie, Eva vede pe canal **același** text criptat de două ori. Bob decriptează și el corect, dar nu poate spune care dintre cele două mesaje a primit.
+
+Nimic nu e spart aici: nici cheia, nici algoritmul. Problema stă în felul în care un mesaj de lungime oarecare încape în blocuri de lungime fixă. Lecția aceasta pornește de la această cutie de lungime fixă și arată ce trebuie să facă un cifru bloc ca să fie util: să fie inversabil, să completeze corect ultimul bloc și să răspândească orice schimbare peste tot blocul.
+
+## Blocul, cheia și transformarea
+
+<Example title="DES și AES-128 (problema 1a)">
+DES lucrează cu blocuri de 64 de biți și chei efective de 56 de biți. AES-128 lucrează cu blocuri de 128 de biți și chei de 128 de biți. Un bloc DES are deci $64 / 8 = 8$ octeți, iar unul AES are $128 / 8 = 16$ octeți. Lungimea cheii și lungimea blocului sunt doi parametri diferiți: la DES nici nu sunt egale.
+</Example>
+
+Un **cifru bloc** (block cipher) prelucrează blocuri de biți de lungime fixă. Are doi algoritmi: criptarea $E$ și decriptarea $D$. Fiecare primește un bloc și cheia secretă și întoarce un bloc de **aceeași lungime** (slide-ul 4).
+
+<Callout kind="def" title="Cifrul bloc (slide-ul 9)">
+Pentru o cheie $k$ de $m$ biți și un bloc de text clar $P$ de $n$ biți,
+
+$$
+E_k(P) : \{0,1\}^m \times \{0,1\}^n \to \{0,1\}^n, \qquad C = E_k(P).
+$$
+
+Pentru fiecare cheie fixată, $E_k$ trebuie să fie **inversabilă** pe $\{0,1\}^n$. Inversa ei este decriptarea, $D_k = E_k^{-1}$, deci $D_k(E_k(P)) = P$ și $E_k(D_k(C)) = C$. Cheia este aceeași la criptare și la decriptare.
+</Callout>
+
+Cu cheia fixată, $E_k$ doar **amestecă** cele $2^n$ blocuri posibile: fiecare bloc clar primește un bloc criptat diferit. Altfel, două blocuri clare ar da același text criptat și Bob n-ar ști pe care să-l aleagă.
+
+Cât de lung să fie blocul (slide-ul 7)? Dacă e prea scurt, sunt puține blocuri posibile ($2^n$), iar Eva își poate face un dicționar de perechi „bloc clar, bloc criptat”. Dacă e prea lung, crește costul de calcul și de memorie. În practică, lungimea blocului este de obicei un multiplu de 8 biți.
+
+<Callout kind="warn">
+Nu confunda lungimea blocului cu lungimea cheii. Cheia stabilește **câte** amestecări posibile există (câte chei încearcă un atac prin forță brută), iar blocul stabilește **ce** se amestecă. O cheie mai lungă nu schimbă nimic din felul în care împarți mesajul în blocuri (problema 1c).
+</Callout>
+
+## Mesaje mai lungi: blocuri și completare
+
+<Example title="Un mesaj de 13 octeți (problema 1a)">
+- **DES**, blocuri de 8 octeți: $13 = 8 + 5$, deci ai nevoie de 2 blocuri. Ultimul are doar 5 octeți și primește $8 - 5 = 3$ octeți de completare.
+- **AES-128**, blocuri de 16 octeți: un singur bloc ajunge, completat cu $16 - 13 = 3$ octeți.
+</Example>
+
+Mesajul se împarte în blocuri de lungimea acceptată de cifru. Fiecare bloc se prelucrează după **modul de operare** ales, iar rezultatele se concatenează. Dacă ultimul bloc e incomplet, îl completezi (padding) până la lungimea blocului (slide-ul 6).
+
+<Callout kind="def" title="Numărul de blocuri (problema 1a)">
+Pentru un mesaj de $m > 0$ octeți și blocuri de $b$ octeți, dacă completezi doar ultimul bloc incomplet:
+
+$$
+N = \left\lceil \frac{m}{b} \right\rceil \text{ blocuri}, \qquad Nb - m \text{ octeți adăugați}.
+$$
+</Callout>
+
+### De ce zerourile nu ajung
+
+<Example title="Mesajele 101 și 1010 în blocuri de 8 biți (problema 1b–c)">
+Completate cu zerouri, ambele devin același bloc:
+
+<BitGrid
+  title="Completare cu zerouri"
+  rows={[
+    { label: "101", value: "10100000", highlight: "3-7", tone: "warn" },
+    { label: "1010", value: "10100000", highlight: "4-7", tone: "warn" },
+  ]}
+/>
+
+Cu regula „un bit 1, apoi zerouri”, blocurile diferă, iar Bob știe unde se termină mesajul: șterge zerourile de la final și primul 1 întâlnit de la dreapta.
+
+<BitGrid
+  title="Un bit 1, apoi zerouri"
+  rows={[
+    { label: "101", value: "10110000", highlight: "3", tone: "accent" },
+    { label: "1010", value: "10101000", highlight: "4", tone: "accent" },
+  ]}
+/>
+</Example>
+
+<Callout kind="def" title="Completarea neambiguă (problema 1c)">
+Adaugi un bit 1, apoi atâția biți 0 câți trebuie ca lungimea să devină multiplu al lungimii blocului. Regula se aplică **întotdeauna**, și unui mesaj care umple deja exact blocurile: el primește un bloc întreg în plus. O alternativă este să transmiți lungimea inițială a mesajului, protejată împotriva modificării.
+</Callout>
+
+<Callout kind="warn">
+Dacă sari peste blocul suplimentar când mesajul umple exact blocurile, regula redevine ambiguă: blocul 1000 0000 ar putea fi atunci și un mesaj complet de opt biți, și completarea unui mesaj gol. Același lucru se întâmplă dacă un mesaj se termină el însuși în zerouri și folosești doar zerouri: nu mai știi câte să ștergi.
+</Callout>
+
+### Aceeași cheie pe fiecare bloc
+
+Dacă aplici cifrul direct și independent fiecărui bloc, cu aceeași cheie, două blocuri clare egale dau două blocuri criptate egale. Repetițiile din mesaj rămân vizibile în textul criptat (slide-ul 8). De aceea mesajele de mai multe blocuri se protejează cu **moduri de operare**, care stabilesc cum se combină blocurile, cheia și eventualele valori de inițializare. Le vezi în lecția [ECB și CBC](/cryptography/block-ciphers/ecb-and-cbc/).
+
+## Confuzie, difuzie și avalanșă
+
+Ai întâlnit confuzia și difuzia în [modulul 1](/cryptography/fundamentals/confusion-and-diffusion/). La un cifru bloc le poți măsura direct pe biți.
+
+<Example title="Două cifruri didactice pe 8 biți (problema 2)">
+Mesajele $P = 1011\,0000$ și $P' = 1011\,0001$ diferă printr-un singur bit. Cu aceeași cheie, cifrul A dă $C = \mathrm{A6}$ și $C' = \mathrm{3C}$, iar cifrul B dă $C = \mathrm{A6}$ și $C' = \mathrm{A7}$.
+
+<BitGrid
+  title="Cifrul A"
+  rows={[
+    { label: "C = A6", value: "10100110" },
+    { label: "C′ = 3C", value: "00111100", op: "xor" },
+    { label: "9A", value: "10011010", result: true },
+  ]}
+  diff={[0, 1]}
+/>
+
+<BitGrid
+  title="Cifrul B"
+  rows={[
+    { label: "C = A6", value: "10100110" },
+    { label: "C′ = A7", value: "10100111", op: "xor" },
+    { label: "01", value: "00000001", result: true },
+  ]}
+  diff={[0, 1]}
+/>
+
+La A se schimbă 4 biți din 8 (50 %), la B unul singur (12,5 %). În acest experiment, A se apropie mai mult de comportamentul dorit.
+</Example>
+
+<Callout kind="def" title="Efectul de avalanșă (slide-urile 13–14)">
+**Distanța Hamming** $d_H(u, v)$ este numărul de biți egali cu 1 din $u \oplus v$. Dacă schimbi un singur bit al blocului clar, sau al cheii, atunci, **în medie**, ar trebui să se schimbe aproximativ jumătate dintre biții textului criptat: în jur de $n/2$ biți pentru un bloc de $n$ biți.
+
+- **Confuzia** face relația dintre cheie și textul criptat cât mai complexă și neliniară.
+- **Difuzia** răspândește influența fiecărui bit al textului clar asupra multor biți ai textului criptat.
+</Callout>
+
+O avalanșă insuficientă îi permite Evei să lege schimbările din textul clar sau din cheie de schimbările din textul criptat (slide-ul 15).
+
+<Callout kind="warn">
+Un singur experiment nu dovedește că A e sigur (problema 2c). Avalanșa e o proprietate **statistică**: repeți testul pe multe mesaje, chei și poziții ale bitului schimbat și te uiți la media distanțelor, la distribuția lor și la cât de des se schimbă fiecare bit de ieșire. O distanță de exact $n/2$ într-un singur test nu demonstrează securitatea cifrului.
+</Callout>
+
+## Cum se ajunge la avalanșă: cifruri compuse iterative
+
+Ideea vine de la Shannon: combini transformări simple, fiecare slabă luată separat, ca rezultatul să fie mai rezistent decât fiecare componentă (slide-ul 11). La cifrurile moderne, **permutarea** schimbă ordinea biților, iar **substituția** înlocuiește grupuri de biți cu alte grupuri. Separat nu oferă securitate; repetate în mai multe **runde**, fiecare cu o **subcheie** derivată din cheia secretă, produc confuzie și difuzie (slide-urile 10–12 și 16).
+
+Sunt două feluri consacrate de a construi o rundă: rețeaua substituție-permutare și rețeaua Feistel. Le iei pe rând în [lecția următoare](/cryptography/block-ciphers/sp-and-feistel/).
+
+## Verifică-te
+
+<Check q="m4-quiz#block-pad-bytes" />
+
+<Check q="m4-quiz#block-pad-one-zeros" />
+
+<Check q="m4-quiz#block-avalanche-hamming" />
+
+## Sarcină
+
+Rezolvă [problemele 1 și 2](/cryptography/block-ciphers/problems/): numărul de blocuri și completarea, apoi un experiment de avalanșă.
