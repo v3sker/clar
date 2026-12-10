@@ -1,10 +1,134 @@
 ---
 title: "RC4"
-description: "KSA și PRGA: o permutare de 256 de octeți care generează cheia."
+description: "O permutare a octeților 0–255, amestecată de cheie (KSA) și apoi la fiecare octet al cheii fluide (PRGA)."
 overview:
-  - "KSA și PRGA: o permutare de 256 de octeți care generează cheia."
-draft: true
-sources: ["Tema 3 - 2026", "Materialul teoretic - Tema N3 (ro, ru)", "Cifruri_fluide_Probleme_rezolvari_variante_evaluare", "Criptografie_Laborator_2_Cifruri_fluide_2026"]
+  - "Starea RC4: tabloul S, indicii i și j și cheia extinsă T."
+  - "KSA: cum construiește cheia permutarea inițială."
+  - "PRGA: cum produce fiecare pas un octet al cheii fluide."
+  - "De ce starea se păstrează între fragmentele unui mesaj."
+  - "Slăbiciunile statistice care au scos RC4 din uz."
+duration: 25
+draft: false
+sources:
+  - "Tema 3 - 2026, slides 37–54 (context, tabloul S, cheia extinsă, KSA, PRGA, vulnerabilități, nonce, comparația cu A5/1)"
+  - "Materialul teoretic - Tema N3 (ro), pp. 19–33"
+  - "Cifruri_fluide_Probleme_rezolvari_variante_evaluare, problemele 4–6"
 ---
 
-În pregătire.
+## Introducere
+
+Ia un pachet cu 256 de cărți numerotate de la 0 la 255. Cheia îți spune cum să-l amesteci. Apoi, pentru fiecare octet al mesajului, schimbi între ele două cărți și citești o a treia: numărul ei e octetul cheii fluide. Asta e tot RC4. Nu are registre, nu are tabele complicate, doar adunări modulo 256, interschimbări și XOR. Ron Rivest l-a elaborat în 1987, iar simplitatea și viteza în software l-au dus în WEP, WPA și multe produse (slide-urile 37 și 49). Tot RC4 este exemplul clasic că un algoritm simplu nu e neapărat sigur.
+
+## Starea: un tablou și doi indici
+
+RC4 lucrează pe octeți. Starea are trei părți (slide-ul 38):
+
+- tabloul $S = (S_0, \dots, S_{255})$, o **permutare** a numerelor 0, 1, …, 255: fiecare valoare apare exact o dată;
+- doi indici, $i$ și $j$. $i$ avansează determinist, iar $j$ depinde de conținutul lui $S$.
+
+Cheia secretă are $n$ octeți, $1 \le n \le 256$, de obicei între 5 și 16. Pentru inițializare o repeți ciclic până la 256 de octeți: $T_i = k_{i \bmod n}$ (slide-ul 40). $T$ nu e o stare separată, e doar cheia scrisă de mai multe ori.
+
+Algoritmul are două etape: **KSA** (Key Scheduling Algorithm) amestecă $S$ după cheie, apoi **PRGA** (Pseudo-Random Generation Algorithm) produce cheia fluidă.
+
+Ca să urmărești pașii de mână, problemele profesorului folosesc un model cu $N = 8$: tabloul are 8 elemente, iar toate adunările se fac modulo 8. Algoritmul e același; RC4 real are $N = 256$.
+
+## KSA: cheia amestecă tabloul
+
+<Example title="KSA cu N = 8 și cheia (1, 3) (problema 4)">
+Cheia extinsă este $T = (1, 3, 1, 3, 1, 3, 1, 3)$. Pornești de la $S = (0, 1, \dots, 7)$ și $j = 0$.
+
+<Rc4KsaSteps keyBytes={[1, 3]} n={8} title="KSA, N = 8, cheia (1, 3)" />
+
+La $i = 0$: $j = (0 + S_0 + T_0) \bmod 8 = (0 + 0 + 1) \bmod 8 = 1$; interschimbi $S_0$ și $S_1$ și obții (1, 0, 2, 3, 4, 5, 6, 7). La $i = 1$: $j = (1 + 0 + 3) \bmod 8 = 4$. Observă că $S_1$ este acum 0, nu 1: citești mereu din tabloul **deja actualizat**. După primii patru pași, $S = (1, 4, 7, 5, 0, 3, 6, 2)$.
+</Example>
+
+<Callout kind="def" title="KSA (slide-urile 43–44)">
+Pentru $i = 0, \dots, N-1$: $S_i \leftarrow i$, $T_i \leftarrow k_{i \bmod n}$. Apoi $j \leftarrow 0$ și, pentru $i = 0, \dots, N-1$:
+
+$$
+j \leftarrow (j + S_i + T_i) \bmod N, \qquad S_i \leftrightarrow S_j.
+$$
+</Callout>
+
+<Callout kind="warn">
+Operația este o **interschimbare**, nu o atribuire. Dacă la primul pas scrii doar $S_0 \leftarrow S_1$, tabloul devine (1, 1, 2, …): valoarea 1 apare de două ori, 0 dispare și $S$ nu mai e o permutare (problema 4c). Interschimbarea doar mută valori, deci $S$ rămâne permutare după fiecare pas. Când $i = j$, interschimbarea nu schimbă nimic.
+</Callout>
+
+## PRGA: un octet pe pas
+
+<Example title="PRGA cu N = 8 (problema 5)">
+Starea după KSA este $S = (1, 4, 2, 5, 3, 0, 6, 7)$, cu $i = j = 0$. În grilă sunt marcate pozițiile $i$ și $j$ interschimbate, iar cu verde poziția $t$, de unde citești octetul.
+
+<Rc4PrgaSteps S={[1, 4, 2, 5, 3, 0, 6, 7]} count={3} title="PRGA, N = 8, trei pași" />
+
+Primul pas: $i = 1$, $j = (0 + S_1) \bmod 8 = 4$; interschimbi $S_1$ și $S_4$, deci $S = (1, 3, 2, 5, 4, 0, 6, 7)$. Apoi $t = (S_1 + S_4) \bmod 8 = (3 + 4) \bmod 8 = 7$ și $z_1 = S_7 = 7$. Cheia fluidă este $Z = (7, 1, 6)$.
+
+Criptezi mesajul (5, 2, 7) prin XOR pe 3 biți: $101 \oplus 111 = 010$, $010 \oplus 001 = 011$, $111 \oplus 110 = 001$. Textul criptat este (2, 3, 1).
+</Example>
+
+<Callout kind="def" title="Un pas PRGA (slide-urile 45–47)">
+Pornești cu $i = j = 0$ și, pentru fiecare octet $m_r$ al mesajului:
+
+$$
+i \leftarrow (i + 1) \bmod N, \quad j \leftarrow (j + S_i) \bmod N, \quad S_i \leftrightarrow S_j, \quad t \leftarrow (S_i + S_j) \bmod N, \quad z_r = S_t,
+$$
+
+apoi $c_r = m_r \oplus z_r$. La decriptare, aceeași cheie fluidă dă $m_r = c_r \oplus z_r$.
+</Callout>
+
+<Callout kind="warn">
+Starea $(S, i, j)$ **continuă** de la un pas la altul și de la un fragment al mesajului la următorul. Dacă repornești PRGA înaintea fiecărui pas, obții la nesfârșit primul octet, 7 în exemplu.
+</Callout>
+
+### Fragmente și reluarea generatorului
+
+<Example title="Mesajul (4, 3, 2, 1) în două fragmente (problema 6)">
+Cheia fluidă este $Z = (7, 1, 6, 5, \dots)$.
+
+- **Corect**, cu starea păstrată: $C = (4 \oplus 7,\ 3 \oplus 1,\ 2 \oplus 6,\ 1 \oplus 5) = (3, 2, 4, 4)$.
+- **Greșit**, cu KSA și PRGA reluate înaintea fragmentului al doilea: acesta folosește din nou (7, 1), deci $C' = (3, 2, 5, 0)$.
+
+În al doilea caz, Eva calculează XOR-ul fragmentelor criptate: $(3 \oplus 5,\ 2 \oplus 0) = (6, 2)$, adică exact $(4 \oplus 2,\ 3 \oplus 1)$, XOR-ul fragmentelor de text clar. Este reutilizarea cheii fluide din [one-time pad](/cryptography/stream-ciphers/one-time-pad/), produsă de o eroare de implementare.
+</Example>
+
+## RC4 real: N = 256
+
+Cu $N = 256$ pașii sunt identici, doar tabloul e mai lung. Testele cursului verifică implementarea pe vectorii oficiali din RFC 6229: cheia de 5 octeți 01 02 03 04 05 produce cheia fluidă care începe cu
+
+<BitGrid format="hex" rows={[{ label: "z", value: "b2 39 63 05 f0 3d c0 27 cc c3 52 4a 0a 11 18 a8" }]} />
+
+(Vectorul RFC depășește materialul profesorului; îl folosim doar ca verificare.)
+
+## De ce nu se mai folosește
+
+Simplitatea nu garantează securitatea (slide-urile 52–53):
+
+- **Bias-uri statistice.** Primii octeți ai cheii fluide nu sunt distribuiți suficient de uniform, iar abaterile pot dezvălui informații despre cheie sau date. În 2001, Fluhrer, Mantin și Shamir au arătat cât de grav este efectul asupra protocoalelor care foloseau RC4 incorect.
+- **Nonce lipit de cheie.** Pentru chei de sesiune diferite, unele protocoale au concatenat pur și simplu un IV cu cheia. Structura rezultată a fost exploatată și a spart WEP, folosit în rețelele fără fir 802.11.
+- **Aruncarea începutului.** Eliminarea primilor octeți ai fluxului (RC4-drop; materialul teoretic menționează 1024 de octeți) reduce unele bias-uri, dar nu face din RC4 un algoritm recomandat.
+
+<Callout kind="key">
+RC4 se studiază pentru valoarea istorică și algoritmică, nu pentru sisteme noi. Iar regula de bază a oricărui cifru fluid rămâne: aceeași porțiune de cheie fluidă nu se folosește de două ori.
+</Callout>
+
+## A5/1 și RC4, alăturat
+
+| | [A5/1](/cryptography/stream-ciphers/a5-1/) | RC4 |
+|---|---|---|
+| Unitatea de lucru | bit | octet |
+| Stare internă | 3 LFSR, 64 de biți în total | permutare de 256 de octeți, plus $i$, $j$ |
+| Actualizare | tactare neregulată prin majoritate | interschimbări succesive |
+| Ieșire | XOR-ul a 3 biți terminali | un octet ales din $S$ |
+| Orientare istorică | hardware, GSM | software |
+
+## Verifică-te
+
+<Check q="m3-quiz#rc4-ksa-j" />
+
+<Check q="m3-quiz#rc4-prga-z" />
+
+<Check q="m3-quiz#rc4-restart-fragments" />
+
+## Sarcină
+
+Rezolvă [problemele 4, 5 și 6](/cryptography/stream-ciphers/problems/): KSA, PRGA și criptarea unui mesaj în fragmente, pe modelul cu $N = 8$.

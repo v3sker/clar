@@ -11,3 +11,4 @@ export { FrequencyHistogram } from "./FrequencyHistogram";
 // Module 3 (stream-ciphers): logic in ../lib/stream.
 export { LfsrStepper } from "./LfsrStepper";
 export { TriviumRegisters, TriviumIterationSteps, SalsaState, QuarterroundSteps, SalsaRounds } from "./TriviumSalsa";
+export { A51Steps, Rc4KsaSteps, Rc4PrgaSteps } from "./StreamSteppers";

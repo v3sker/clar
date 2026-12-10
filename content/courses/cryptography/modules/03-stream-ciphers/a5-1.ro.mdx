@@ -1,10 +1,191 @@
 ---
 title: "A5/1"
-description: "Trei registre și tactul majoritar din telefonia GSM."
+description: "Trei registre de deplasare care votează la fiecare tact: generatorul de cheie fluidă din telefonia GSM."
 overview:
-  - "Trei registre și tactul majoritar din telefonia GSM."
-draft: true
-sources: ["Tema 3 - 2026", "Materialul teoretic - Tema N3 (ro, ru)", "Cifruri_fluide_Probleme_rezolvari_variante_evaluare", "Criptografie_Laborator_2_Cifruri_fluide_2026"]
+  - "Cele trei registre ale A5/1, biții lor de tact și bitul de ieșire."
+  - "Un tact pas cu pas: bitul emis, majoritatea și registrele care se deplasează."
+  - "De ce se deplasează la fiecare tact cel puțin două registre."
+  - "Inițializarea cu cheia de 64 de biți, Count și 100 de tacte de încălzire."
+duration: 25
+draft: false
+sources:
+  - "Tema 3 - 2026, slides 17–36 (context, registrele R1–R3, feedback, funcția majoritară, bitul de ieșire, exemplul cu 5 tacte, inițializarea) și 54 (comparația cu RC4)"
+  - "Materialul teoretic - Tema N3 (ro), pp. 35–48 (Exemplul 2.2.2, cu stările registrelor după fiecare tact)"
+  - "Cifruri_fluide_Probleme_rezolvari_variante_evaluare, problema 3"
 ---
 
-În pregătire.
+## Introducere
+
+Un telefon GSM criptează convorbirea cu o cheie fluidă, bit cu bit. Generatorul trebuie să fie mic și rapid, deci e construit din registre de deplasare: un șir de biți care la fiecare tact se mută cu o poziție, iar în locul liber intră XOR-ul câtorva biți din registru. Un astfel de registru singur e liniar și, de aceea, previzibil. A5/1 folosește trei registre și adaugă o regulă simplă: la fiecare tact, registrele **votează** care dintre ele se mișcă. Un registru care nu e de acord cu majoritatea stă pe loc. Din acest vot vine neliniaritatea cifrului.
+
+A5/1 a fost elaborat în anii 1980 și folosit pe scară largă în Europa. Îl studiezi aici ca mecanism, nu ca soluție recomandată: după publicarea structurii au apărut atacuri criptanalitice care îi arată limitele (slide-urile 17 și 36).
+
+## Trei registre
+
+<Figure caption="Cele trei registre ale A5/1. Verde: bitul de tact; prima celulă din stânga: bitul de ieșire. Feedback-ul intră în poziția 0, în dreapta." description="Trei benzi orizontale de celule, etichetate R1 (19 biți), R2 (22 de biți) și R3 (23 de biți), aliniate la stânga. În fiecare bandă, celula cea mai din stânga este bitul cel mai semnificativ și duce la o poartă XOR comună din stânga, care produce bitul z al cheii fluide. Celulele R1 8, R2 10 și R3 10 sunt colorate și duc la un bloc „majoritate” din dreapta sus, care decide ce registre se deplasează. Săgeți scurte din dreapta fiecărei benzi arată bitul nou de feedback care intră în poziția 0.">
+  <svg viewBox="0 0 640 250" width="640" role="presentation" fontFamily="var(--font-sans)">
+    <defs>
+      <marker id="a51-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0 0 10 5 0 10z" fill="var(--fg-muted)" />
+      </marker>
+    </defs>
+    <g fontSize="11" fill="var(--fg-muted)">
+      <text x="120" y="89"><tspan fontWeight="600" fill="var(--fg)">R1</tspan> · 19 biți</text>
+      <text x="120" y="149"><tspan fontWeight="600" fill="var(--fg)">R2</tspan> · 22 de biți</text>
+      <text x="120" y="209"><tspan fontWeight="600" fill="var(--fg)">R3</tspan> · 23 de biți</text>
+    </g>
+    <g stroke="var(--fg-muted)" strokeWidth="1" fill="var(--bg-elevated)">
+      <rect x="120" y="48" width="361" height="26" rx="4" />
+      <rect x="120" y="108" width="418" height="26" rx="4" />
+      <rect x="120" y="168" width="437" height="26" rx="4" />
+    </g>
+    <g stroke="var(--separator)" strokeWidth="1">
+      <path d="M139 48v26M158 48v26M177 48v26M196 48v26M215 48v26M234 48v26M253 48v26M272 48v26M291 48v26M310 48v26M329 48v26M348 48v26M367 48v26M386 48v26M405 48v26M424 48v26M443 48v26M462 48v26" />
+      <path d="M139 108v26M158 108v26M177 108v26M196 108v26M215 108v26M234 108v26M253 108v26M272 108v26M291 108v26M310 108v26M329 108v26M348 108v26M367 108v26M386 108v26M405 108v26M424 108v26M443 108v26M462 108v26M481 108v26M500 108v26M519 108v26" />
+      <path d="M139 168v26M158 168v26M177 168v26M196 168v26M215 168v26M234 168v26M253 168v26M272 168v26M291 168v26M310 168v26M329 168v26M348 168v26M367 168v26M386 168v26M405 168v26M424 168v26M443 168v26M462 168v26M481 168v26M500 168v26M519 168v26M538 168v26" />
+    </g>
+    <g fill="var(--accent-soft)" stroke="var(--accent)" strokeWidth="1.5">
+      <rect x="120" y="48" width="19" height="26" rx="3" />
+      <rect x="120" y="108" width="19" height="26" rx="3" />
+      <rect x="120" y="168" width="19" height="26" rx="3" />
+    </g>
+    <g fill="var(--success-soft)" stroke="var(--success)" strokeWidth="1.5">
+      <rect x="310" y="48" width="19" height="26" rx="3" />
+      <rect x="329" y="108" width="19" height="26" rx="3" />
+      <rect x="348" y="168" width="19" height="26" rx="3" />
+    </g>
+    <g fontSize="10" fill="var(--fg-muted)" textAnchor="middle">
+      <text x="129" y="42">18</text>
+      <text x="319" y="42">8</text>
+      <text x="471" y="42">0</text>
+      <text x="129" y="102">21</text>
+      <text x="338" y="102">10</text>
+      <text x="528" y="102">0</text>
+      <text x="129" y="162">22</text>
+      <text x="357" y="162">10</text>
+      <text x="547" y="162">0</text>
+    </g>
+    <g stroke="var(--accent)" strokeWidth="1.5" fill="none">
+      <path d="M120 61H70V121" />
+      <path d="M120 121H82" />
+      <path d="M120 181H70V133" />
+    </g>
+    <circle cx="70" cy="127" r="12" fill="var(--bg-elevated)" stroke="var(--accent)" strokeWidth="1.5" />
+    <text x="70" y="132" fontSize="15" textAnchor="middle" fill="var(--accent)">⊕</text>
+    <path d="M58 127H20" stroke="var(--accent)" strokeWidth="1.5" markerEnd="url(#a51-arrow)" />
+    <text x="24" y="118" fontSize="13" fontWeight="600" fill="var(--fg)">z</text>
+    <g stroke="var(--success)" strokeWidth="1.2" strokeDasharray="3 3" fill="none">
+      <path d="M319 48V20H540" />
+      <path d="M338 108V96H585V34" />
+      <path d="M357 168V150H600V34" />
+    </g>
+    <rect x="540" y="6" width="94" height="28" rx="8" fill="var(--success-soft)" stroke="var(--success)" strokeWidth="1.5" />
+    <text x="587" y="25" fontSize="12" textAnchor="middle" fill="var(--success)" fontWeight="600">majoritate</text>
+    <g stroke="var(--fg-muted)" strokeWidth="1.3" fill="none">
+      <path d="M500 61H485" markerEnd="url(#a51-arrow)" />
+      <path d="M560 121H542" markerEnd="url(#a51-arrow)" />
+      <path d="M580 181H561" markerEnd="url(#a51-arrow)" />
+    </g>
+    <g fontSize="11" fill="var(--fg-muted)">
+      <text x="503" y="65">feedback</text>
+      <text x="557" y="232" textAnchor="end">deplasare: fiecare bit trece în poziția următoare, spre stânga</text>
+    </g>
+  </svg>
+</Figure>
+
+Starea internă are trei registre, cu biții indexați de la cel mai puțin semnificativ (poziția 0, în dreapta) spre cel mai semnificativ (în stânga). Ca pe slide-uri, un registru se scrie cu bitul cel mai semnificativ primul.
+
+| Registru | Lungime | Bit de tact | Bit de ieșire |
+|---|---|---|---|
+| R1 | 19 biți | $R1_8$ | $R1_{18}$ |
+| R2 | 22 de biți | $R2_{10}$ | $R2_{21}$ |
+| R3 | 23 de biți | $R3_{10}$ | $R3_{22}$ |
+
+La deplasare, bitul nou din poziția 0 este feedback-ul (slide-ul 22):
+
+$$
+\begin{aligned}
+R1_0 &:= R1_{13} \oplus R1_{16} \oplus R1_{17} \oplus R1_{18},\\
+R2_0 &:= R2_{20} \oplus R2_{21},\\
+R3_0 &:= R3_7 \oplus R3_{20} \oplus R3_{21} \oplus R3_{22}.
+\end{aligned}
+$$
+
+Împreună au $19 + 22 + 23 = 64$ de biți de stare. Fiecare registru, luat separat, e un registru de deplasare cu feedback liniar (LFSR), ca în [generatoarele de cheie fluidă](/cryptography/stream-ciphers/keystream-generators/).
+
+## Un tact pas cu pas
+
+<Example title="Cinci tacte din starea de pe slide-ul 30">
+Pornești de la
+
+- R1 = <Ct group={4}>0110101110101001011</Ct>
+- R2 = <Ct group={4}>1010110000101101100111</Ct>
+- R3 = <Ct group={4}>11000101101100101010010</Ct>
+
+În grilă, prima coloană conține cei trei biți de ieșire, iar coloanele 10–12 conțin biții de tact $R1_8$, $R2_{10}$, $R3_{10}$. Semnul ≪ și culoarea verde arată registrele care se deplasează; portocaliu, registrul care rămâne pe loc. Pe un ecran îngust, grila se derulează orizontal.
+
+<A51Steps clocks={5} title="A5/1: exemplul de pe slide-urile 30–32" />
+
+La primul tact, $z_1 = 0 \oplus 1 \oplus 1 = 0$. Biții de tact sunt (1, 0, 0): majoritatea e 0, deci se deplasează R2 și R3, iar R1 stă. După cinci tacte, cheia fluidă începe cu <Ct>01100</Ct>, exact ca pe slide-ul 32. Stările intermediare coincid cu cele din Exemplul 2.2.2 al materialului teoretic.
+</Example>
+
+<Callout kind="def" title="Un tact al A5/1 (slide-urile 25 și 28–29)">
+1. Emiți bitul cheii fluide: $z_i = R1_{18} \oplus R2_{21} \oplus R3_{22}$.
+2. Citești biții de tact $u_1 = R1_8$, $u_2 = R2_{10}$, $u_3 = R3_{10}$ și calculezi majoritatea $F = (u_1 \land u_2) \lor (u_1 \land u_3) \lor (u_2 \land u_3)$.
+3. Fiecare registru cu $u_m = F$ calculează bitul de feedback din starea curentă, se deplasează cu o poziție spre stânga și primește bitul nou în poziția 0. Registrele cu $u_m \ne F$ rămân neschimbate.
+</Callout>
+
+<Callout kind="warn">
+Trei greșeli frecvente. Bitul $z_i$ se emite **înainte** de deplasare. Feedback-ul se calculează din starea **veche** a registrului. Și registrul care diferă de majoritate e cel care **stă**, nu cel care se mișcă: la biții de tact (1, 0, 0) se deplasează R2 și R3, nu R1.
+</Callout>
+
+## Votul majoritar
+
+| $u_1$ | $u_2$ | $u_3$ | $F$ | Se deplasează |
+|---|---|---|---|---|
+| 0 | 0 | 0 | 0 | R1, R2, R3 |
+| 0 | 0 | 1 | 0 | R1, R2 |
+| 0 | 1 | 0 | 0 | R1, R3 |
+| 1 | 0 | 0 | 0 | R2, R3 |
+| 0 | 1 | 1 | 1 | R2, R3 |
+| 1 | 0 | 1 | 1 | R1, R3 |
+| 1 | 1 | 0 | 1 | R1, R2 |
+| 1 | 1 | 1 | 1 | R1, R2, R3 |
+
+Dintre trei biți, cel puțin doi sunt egali, deci majoritatea coincide cu cel puțin doi biți de tact.
+
+<Callout kind="key">
+La fiecare tact se deplasează **cel puțin două** registre, uneori toate trei (slide-ul 24). Fiecare registru se mișcă neregulat, în funcție de biții celorlalte două: așa apare neliniaritatea, deși fiecare feedback e liniar (slide-ul 22).
+</Callout>
+
+## Inițializarea
+
+Exemplul de mai sus pornește dintr-o stare dată. În GSM, starea se obține dintr-o cheie secretă $K$ de 64 de biți și dintr-o valoare publică $Count$ de 22 de biți (slide-urile 33–35):
+
+1. Pui toate cele trei registre pe zero.
+2. Pentru $i = 0, \dots, 63$: faci XOR între $K_i$ și bitul din poziția 0 al fiecărui registru, apoi deplasezi **toate** registrele, fără vot.
+3. La fel pentru cei 22 de biți ai lui $Count$.
+4. Execuți 100 de tacte complete, cu vot majoritar, și **ignori** biții emiși. Aceasta e încălzirea.
+5. Abia apoi generezi un bloc de 114 biți ai cheii fluide.
+
+Până la primul bit folosit, registrele au trecut prin $64 + 22 + 100 = 186$ de tacte.
+
+<Callout kind="warn">
+Încălzirea face parte din algoritm: în cele 100 de tacte, biții cheii și ai lui $Count$ se amestecă prin toate registrele, iar biții emiși atunci nu se folosesc. Iar $Count$ este numărul cadrului (materialul teoretic, p. 48): diferă de la un bloc la altul, deci aceeași cheie pornește de fiecare dată din altă stare.
+</Callout>
+
+<Callout kind="note">
+Implementarea de referință publicată de Briceno, Goldberg și Wagner (1999) ordonează pașii puțin diferit: la încărcare întâi deplasează, apoi face XOR, iar la generare întâi execută tactul, apoi citește bitul de ieșire. Testele cursului verifică registrele, feedback-ul și votul pe vectorul ei de test (cheia 12 23 45 67 89 AB CD EF, cadrul 0x134). Pe acest subiect lecția depășește materialul profesorului.
+</Callout>
+
+## Verifică-te
+
+<Check q="m3-quiz#a51-majority" />
+
+<Check q="m3-quiz#a51-first-bits" />
+
+<Check q="m3-quiz#a51-warmup-clocks" />
+
+## Sarcină
+
+Rezolvă [problema 3](/cryptography/stream-ciphers/problems/): o stare dată prin pozițiile biților 1, din care calculezi doi biți ai cheii fluide și starea după primul tact.
