@@ -1,6 +1,6 @@
 # Clar design system
 
-Owner: **Chief Design** (`docs/ORG.md`). Status: **v0.1** (2026-12-10), written from what is on `main`.
+Owner: **Chief Design** (`docs/ORG.md`). Status: **v0.2** (2026-12-10). v0.1 was written from `main`; v0.2 adds the Odin lesson layout, completion on Next, the manual theme choice, BitGrid/LetterGrid, and the Scene start behaviour.
 
 How Clar looks, moves and lays out pages, and which lesson component to reach for. Follow it without reading code; when it and the code disagree, file a `design` issue. Structure comes from The Odin Project, feel from the `apple-design` skill (load it before UI work).
 
@@ -11,7 +11,7 @@ How Clar looks, moves and lays out pages, and which lesson component to reach fo
 3. **Content first.** Chrome is translucent and thin; the lesson text column is the page. No hero banners on lesson pages.
 4. **Light, dark, contrast, transparency.** Everything works in all four: tokens already switch on `prefers-color-scheme`, `prefers-contrast: more` and `prefers-reduced-transparency`. Readers can override the system theme in the settings menu (Sistem / Luminos / Întunecat, stored in `localStorage` as `clar:theme`); a script in `<head>` sets `data-theme="light"|"dark"` on `<html>` before paint. So any dark rule keys on both `@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) … }` and `:root[data-theme="dark"] …`; never on the media query alone. Check both themes, and the reverse case (dark OS + Luminos), before merging.
 5. **Readable without JavaScript and in print.** Interactive components render a static fallback (full step table, static scene frames, open solutions in print).
-6. **Romanian UI strings**, short and plain ("Marchează ca finalizat", not "Finalizează această lecție acum").
+6. **Romanian UI strings**, short and plain ("Lecția următoare", not "Mergi la lecția următoare acum").
 
 ## 2. Type
 
@@ -63,7 +63,7 @@ Motion explains where something came from; it never decorates.
 - **Interruptible:** any manual input stops autoplay and takes over from the current state (Stepper, Scene do this). Animate with CSS transitions or springs that start from the on-screen value; never block input while animating.
 - **Spatial consistency:** a popover grows from its trigger (`origin-*`) and leaves the way it came.
 - **No idle motion:** nothing pulses, bounces or loops unless it shows a real ongoing process (e.g. "Eva is listening" ring in a Scene).
-- **Reduced motion:** `globals.css` collapses animations globally. Additionally, components replace movement with a cross-fade or a static form (`motion-reduce:transition-opacity`, Scene shows static frames). Autoplay never starts on its own under reduced motion.
+- **Reduced motion:** `globals.css` collapses animations globally. Additionally, components replace movement with a cross-fade or a static form (`motion-reduce:transition-opacity`, Scene shows static frames). Nothing autoplays on load: a `Scene` waits in its start state until the reader presses Play, a step, a dot or an arrow key (jumping ahead replays skipped beats fast, then plays the target at normal speed).
 
 ## 6. Page patterns (Odin structure)
 
@@ -95,8 +95,10 @@ Use the simplest component that does the job. Order of preference: prose → `Fi
 | Answer the reader should try first | `Solution` (collapsed) | Inside `Example` or after a `## Sarcină` task. |
 | A picture | `Figure caption="…" description="…"` | Original SVG only, tokens for colour, `description` is the alt text. Auto-numbered "Figura N". |
 | An algorithm with several states | `Stepper` with `<Step title values>` or `steps={fn()}` | Values computed by tested `lib/` code. Always renders the full table too. Prefer over a GIF or a long list of equations. |
-| Who sends what to whom (protocols, attacks) | `Scene beats=[…]` | Fixed cast Alice / Bob / Eva; relabel with `names={{ bob: "Serverul" }}`, never draw new characters. 3–8 beats, captions carry the meaning. |
+| Who sends what to whom (protocols, attacks) | `Scene beats=[…]` | Fixed cast Alice / Bob / Eva; relabel with `names={{ bob: "Serverul" }}`, never draw new characters. 3–8 beats, captions carry the meaning (shown as "Pasul N din M"). `send.seenBy` pauses the envelope at the watcher and shows what they read. |
 | Ciphertext, bits, hex, keys | `Ct value="…" group={4} highlight="0-3"` | `block` for long values. Never put bit strings in plain text or `code`. |
+| Rows of bits or hex bytes combined by an operator (XOR, OTP, LFSR, DES/AES blocks, padding, avalanche) | `BitGrid rows=[{label, value, op?, result?, highlight?, tone?}] format wrap diff spans` | Display only: values from tested `lib/`. Labels stay sticky while a long row scrolls. Spec: issue #33. |
+| A table of letters (Playfair, Polybius, transposition, tabula recta, AES state) | `LetterGrid cells cols colHeaders rowHeaders marks notes` | Display only. Marks: `cells`, `rect`, `row`, `col` with a `tone`; 0-based `[row, col]`. Spec: issue #34. |
 | A number in a base | `Num base={2}` | |
 | A display equation that is referenced | `Eq` | Auto-numbered (1), (2). Inline math stays `$…$`. |
 | A wide table | `Table` (or a Markdown table) | Scrolls horizontally on phones. |
@@ -118,4 +120,13 @@ Live examples of every shared component: `/dev/components/`.
 
 Design decisions that someone could re-argue get a record in `docs/decisions/` and a line here.
 
-- *(none yet)*
+- 2026-12-10: lesson pages use Odin's three columns (sidebar · lesson · TOC); the header scrolls away there (owner, PR #48).
+- 2026-12-10: no "Mark complete" button; the Next card marks a page done, quizzes complete by passing (owner, PR #49).
+- 2026-12-10: Scenes never autoplay; they wait for the reader (owner, PR #53).
+- 2026-12-10: manual theme choice via `data-theme`; dark rules key on both the media query and the attribute (PR #56).
+
+## 10. State and open work
+
+For the next Chief Design session. Open `design` issues: #19 table scroll hint (p2), #35 FlowDiagram and #36 ProtocolDiagram shared components (p2, requested by Cryptography), #21 mobile TOC disclosure, #22 exam input placeholder and targets, #23 catalog card before start + footer (p3). For #23, the footer copy (licence, GitHub, Despre) stays a placeholder until the CEO sends it.
+
+How this chief worked: settle a component's API in an issue comment first, then one worker per issue; workers never touch `globals.css` in parallel; merge only after CI passes (a loop that merged on a failing check once turned `main` red).
