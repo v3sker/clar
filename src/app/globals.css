@@ -53,8 +53,15 @@
   --content-width: 42rem;
 }
 
+/*
+ * Dark tokens, twice: once for the system setting (unless the reader picked
+ * Luminos in the settings menu) and once for a manual Întunecat. Keep the two
+ * blocks identical; theme.test.ts checks it.
+ */
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --bg: #0b0b0d;
     --bg-elevated: #1c1c1f;
     --bg-sunken: #151517;
@@ -84,6 +91,37 @@
     --shadow-md: 0 4px 16px rgb(0 0 0 / 0.4), 0 0 0 1px rgb(255 255 255 / 0.07);
     --shadow-lg: 0 12px 40px rgb(0 0 0 / 0.55), 0 0 0 1px rgb(255 255 255 / 0.08);
   }
+}
+
+:root[data-theme="dark"] {
+  --bg: #0b0b0d;
+  --bg-elevated: #1c1c1f;
+  --bg-sunken: #151517;
+  --fg: #f5f5f7;
+  --fg-muted: #a1a1a6;
+  --fg-subtle: #7c7c82;
+  --separator: rgb(255 255 255 / 0.1);
+  --separator-strong: rgb(255 255 255 / 0.18);
+
+  --accent: #4c9dff;
+  --accent-fg: #0b0b0d;
+  --accent-soft: rgb(76 157 255 / 0.14);
+  --success: #3fbf74;
+  --success-soft: rgb(63 191 116 / 0.15);
+  --warn: #f0a33a;
+  --warn-soft: rgb(240 163 58 / 0.13);
+  --danger: #ff6b61;
+  --danger-soft: rgb(255 107 97 / 0.13);
+  --note: #9d9dff;
+  --note-soft: rgb(157 157 255 / 0.13);
+
+  --material: rgb(22 22 24 / 0.72);
+  --material-edge: rgb(255 255 255 / 0.08);
+  --scrim: rgb(0 0 0 / 0.5);
+
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4), 0 0 0 1px rgb(255 255 255 / 0.06);
+  --shadow-md: 0 4px 16px rgb(0 0 0 / 0.4), 0 0 0 1px rgb(255 255 255 / 0.07);
+  --shadow-lg: 0 12px 40px rgb(0 0 0 / 0.55), 0 0 0 1px rgb(255 255 255 / 0.08);
 }
 
 @media (prefers-reduced-transparency: reduce) {
@@ -270,8 +308,9 @@
 /* Shiki dual themes: light by default, dark via the token switch. */
 .shiki, .shiki span { color: var(--shiki-light); }
 @media (prefers-color-scheme: dark) {
-  .shiki, .shiki span { color: var(--shiki-dark); }
+  :root:not([data-theme="light"]) :is(.shiki, .shiki span) { color: var(--shiki-dark); }
 }
+:root[data-theme="dark"] :is(.shiki, .shiki span) { color: var(--shiki-dark); }
 
 /* Heading anchors appear on hover only. */
 .prose .heading-anchor { color: inherit; text-decoration: none; }
