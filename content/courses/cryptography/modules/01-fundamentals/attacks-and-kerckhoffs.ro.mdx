@@ -1,10 +1,165 @@
 ---
-title: "Criptanaliză, Kerckhoffs și tipuri de atac"
-description: "Ce știe adversarul: text criptat, text clar cunoscut sau ales; forța brută."
+title: "Atacuri, forța brută și principiul Kerckhoffs"
+description: "Ce știe adversarul, cele patru modele de atac și cât costă încercarea tuturor cheilor."
 overview:
-  - "Ce știe adversarul: text criptat, text clar cunoscut sau ales; forța brută."
-draft: true
-sources: ["Tema 1 - 2026 CrSI", "Materialul teoretic - Tema N1 (ro, ru)"]
+  - "De ce presupunem că adversarul cunoaște algoritmul (principiul Kerckhoffs)."
+  - "Cele patru modele de atac, de la text criptat cunoscut la text criptat ales."
+  - "Câte încercări cere forța brută, în cel mai rău caz și în medie."
+  - "Spațiul cheilor în biți, lungimea unei parole și entropia ei."
+duration: 25
+draft: false
+sources:
+  - "Tema 1 - 2026 CrSI, slides 38, 42–54 (criptanaliză, Kerckhoffs, modele de atac, forța brută), 110–111 (exerciții despre spațiul cheilor)"
+  - "Materialul teoretic - Tema N1 (ro), slides 34–43"
 ---
 
-În pregătire.
+## Introducere
+
+Cifrul Caesar are 26 de chei. Dacă Eva încearcă una pe secundă, în cel mult **26 de secunde** a citit mesajul, fără nicio idee ingenioasă. Nu are nevoie să știe ce cheie au ales Alice și Bob; îi ajunge să știe că au folosit Caesar.
+
+Lecția răspunde la două întrebări: ce presupunem că știe Eva și ce poate face cu ce știe.
+
+## Principiul Kerckhoffs
+
+Ar fi tentant să ții secret și algoritmul, nu doar cheia. Experiența arată că nu merge: algoritmii ajung să fie cunoscuți (prin documentație, prin cod, prin dispozitive capturate), iar un algoritm pe care nu l-a analizat nimeni din afară are de obicei slăbiciuni nedescoperite.
+
+<Callout kind="def" title="Principiul Kerckhoffs">
+Se presupune că adversarul cunoaște sistemul: algoritmul, specificația și, adesea, implementarea. Secretul trebuie concentrat în cheie.
+</Callout>
+
+Consecințele:
+
+- obscuritatea algoritmului nu este o bază solidă pentru securitate;
+- analiza se face în cel mai nefavorabil model realist;
+- publicarea algoritmului permite examinarea lui independentă.
+
+## Criptografie și criptanaliză
+
+| Criptografie | Criptanaliză |
+| --- | --- |
+| proiectează și analizează mecanisme de protecție, presupunând că utilizatorii legitimi dețin cheile necesare | studiază metodele prin care un adversar încearcă să recupereze informația sau cheia fără acces legitim la ea |
+
+Împreună formează **criptologia**. Bob, care decriptează legitim, și Eva, care face criptanaliză, pot avea aceeași țintă (textul clar), dar pornesc de la informații și drepturi diferite: Bob are cheia, Eva nu.
+
+Un **atac criptanalitic** exploatează informația disponibilă adversarului. Ținta lui poate fi cheia, textul clar, falsificarea unui mesaj sau doar **distingerea** sistemului de un ideal sigur. Un atac poate fi relevant chiar dacă nu recuperează complet cheia.
+
+## Cele patru modele de atac
+
+Modelele diferă prin ce informație și ce acces are Eva. Pentru fiecare, o situație:
+
+<Example title="Text criptat cunoscut">
+Eva interceptează mesaje criptate și nimic altceva. Încearcă să deducă textul clar sau cheia. Este **modelul minim** pentru confidențialitate: orice cifru trebuie să-i reziste, chiar dacă structura lui e cunoscută. Forța brută este exemplul generic de atac în acest model.
+</Example>
+
+<Example title="Text clar cunoscut">
+Eva știe că fiecare mesaj al unei aplicații începe cu același antet standard. Are deci perechi $(m, E_k(m))$ pentru aceeași cheie: o bucată de text clar și criptarea ei. Încearcă să afle cheia sau să prezică alte criptări. Perechile apar ușor din formatele previzibile; un cifru modern trebuie să rămână sigur chiar în prezența multor astfel de perechi.
+</Example>
+
+<Example title="Text clar ales">
+Eva poate face ca sistemul să cripteze mesaje **alese de ea**, $m_1, m_2, \dots$, sub cheia țintă (de exemplu, îi trimite lui Alice un document pe care știe că Alice îl va cripta). Alegerea intrărilor îi permite să testeze controlat structura cifrului. În varianta **adaptivă**, alege mesajul următor în funcție de răspunsurile precedente.
+</Example>
+
+<Example title="Text criptat ales">
+Eva trimite texte criptate construite de ea către un serviciu care le decriptează și observă răspunsul, direct sau printr-un mesaj de eroare (un „oracol”). Modelul este important pentru criptografia cu cheie publică. Și aici există o variantă **adaptivă**.
+</Example>
+
+<Figure caption="Ierarhia modelelor de atac: de jos în sus, adversarul are tot mai multă informație și interacțiune." description="Patru trepte suprapuse, de jos în sus: text criptat cunoscut, text clar cunoscut, text clar ales, text criptat ales. O săgeată în dreapta, orientată în sus, marcată mai multă informație pentru adversar, cerință de securitate mai puternică.">
+  <svg viewBox="0 0 440 200" width="440" role="presentation" fontFamily="var(--font-sans)">
+    <defs>
+      <marker id="att-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0 0 10 5 0 10z" fill="var(--accent)" />
+      </marker>
+    </defs>
+    <g fill="var(--bg-sunken)" stroke="var(--fg-muted)" strokeWidth="1.5">
+      <rect x="20" y="150" width="300" height="36" rx="8" />
+      <rect x="50" y="106" width="270" height="36" rx="8" />
+      <rect x="80" y="62" width="240" height="36" rx="8" />
+      <rect x="110" y="18" width="210" height="36" rx="8" />
+    </g>
+    <g fill="var(--fg)" fontSize="13.5" textAnchor="middle">
+      <text x="170" y="173">text criptat cunoscut</text>
+      <text x="185" y="129">text clar cunoscut</text>
+      <text x="200" y="85">text clar ales</text>
+      <text x="215" y="41">text criptat ales</text>
+    </g>
+    <line x1="350" y1="184" x2="350" y2="22" stroke="var(--accent)" strokeWidth="2" markerEnd="url(#att-arrow)" />
+    <g fill="var(--accent)" fontSize="12" textAnchor="start">
+      <text x="362" y="96">mai multă</text>
+      <text x="362" y="112">informație</text>
+    </g>
+  </svg>
+</Figure>
+
+<Callout kind="key">
+Cu cât adversarul poate interacționa mai mult cu sistemul, cu atât cerința de securitate este mai puternică. Un sistem „sigur” fără un model de atac precizat nu înseamnă nimic: sigur împotriva cui?
+</Callout>
+
+## Forța brută
+
+Forța brută încearcă pe rând toate cheile. Funcționează împotriva oricărui cifru; întrebarea este doar cât durează.
+
+<Example title="Caesar și o parolă de 8 litere">
+**Caesar.** $N = 26$ de chei. În cel mai rău caz Eva încearcă toate 26; în medie, dacă le ia într-o ordine aleatoare, $(26 + 1)/2 = 13{,}5$ încercări.
+
+**O parolă de 8 litere mici.** Fiecare poziție are 26 de variante, deci
+
+$$
+N = 26^8 = 208\,827\,064\,576 \approx 2{,}09 \cdot 10^{11}.
+$$
+
+La $10^9$ încercări pe secundă, toate cheile se încearcă în aproximativ 209 secunde, adică **3,5 minute**; în medie, în jumătate din timp, **1,7 minute**.
+</Example>
+
+<Callout kind="def" title="Costul forței brute">
+Pentru un spațiu cu $N$ chei echiprobabile, forța brută testează în cel mai rău caz $N$ chei, iar în medie (ordine aleatoare) aproximativ $(N + 1)/2$. Pentru o cheie de $n$ biți, $N = 2^n$, iar media este aproximativ $2^{n-1}$.
+</Callout>
+
+Ultima formulă are o consecință simplă: **un bit în plus dublează spațiul de căutare**, deci și timpul forței brute. Încearcă singur:
+
+<KeyspaceCalculator alphabet={26} length={8} rate={1000000000} />
+
+<Callout kind="warn">
+Forța brută nu este singurul atac. Un atac structural poate reduce mult numărul de chei candidate, iar informațiile despre limbă, format, protocol sau implementare pot filtra rapid încercările. Lungimea cheii este importantă, dar nu este singurul criteriu de securitate. Un spațiu mare de chei este necesar, nu suficient.
+</Callout>
+
+## Spațiul cheilor în biți
+
+Un spațiu cu $a^\ell$ chei (alfabet de $a$ simboluri, lungime $\ell$) are $\log_2 a^\ell = \ell \log_2 a$ biți. Atenție, însă, la trei numere care se confundă ușor.
+
+<Example title="O parolă de 10 litere mici">
+- Scrisă în **ASCII pe 7 biți**, ocupă $10 \cdot 7 = 70$ de biți.
+- Codificată cu fiecare literă ca număr de la 0 la 25 **pe 5 biți**, ocupă $10 \cdot 5 = 50$ de biți.
+- Dacă e aleasă **uniform aleator** dintre cele $26^{10}$ parole posibile, are $10 \cdot \log_2 26 \approx 47{,}00$ biți de **entropie**.
+</Example>
+
+Primele două numere măsoară **reprezentarea** și depind de codificare. Al treilea măsoară câtă **incertitudine** are Eva, deci cât o costă forța brută: $2^{47}$ încercări, nu $2^{70}$. Iar dacă parola nu e aleatoare (un cuvânt din dicționar, un nume), entropia reală este mult mai mică.
+
+### Ce lungime ajunge?
+
+Ca spațiul să aibă cel puțin $2^{128}$ valori, ai nevoie de $a^\ell \ge 2^{128}$, adică
+
+<Eq>
+
+$$
+\ell \ge \frac{128}{\log_2 a}
+$$
+
+</Eq>
+
+<Example title="95 de caractere ASCII tipăribile">
+$\log_2 95 \approx 6{,}57$, deci $\ell \ge 128 / 6{,}57 \approx 19{,}48$. Lungimea trebuie să fie întreagă, deci rotunjești **în sus**: $\ell = 20$.
+</Example>
+
+Schimbă alfabetul în calculatorul de mai sus și urmărește ultimul rând.
+
+## Verifică-te
+
+<Check q="m1-quiz#attack-known-plaintext" />
+
+<Check q="m1-quiz#brute-force-average" />
+
+<Check q="m1-quiz#min-length-62" />
+
+## Sarcină
+
+Rezolvă [problemele 5, 6 și 7](/cryptography/fundamentals/problems/) (modelul de atac; spațiul cheilor; 128 de biți de spațiu de căutare).

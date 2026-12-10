@@ -1,10 +1,107 @@
 ---
-title: "De la Caesar la Enigma și Shannon"
-description: "Reperele care au transformat criptografia într-o știință."
+title: "Repere istorice"
+description: "De la cifrul lui Caesar la Enigma, Shannon și criptografia cu cheie publică."
 overview:
-  - "Reperele care au transformat criptografia într-o știință."
-draft: true
-sources: ["Tema 1 - 2026 CrSI", "Materialul teoretic - Tema N1 (ro, ru)"]
+  - "Cele patru perioade din evoluția criptografiei."
+  - "De ce criptanaliza a contat în conflictele secolului XX."
+  - "Ce a schimbat Claude Shannon."
+  - "Ce aduc anii 1970 și internetul."
+duration: 10
+draft: false
+sources:
+  - "Tema 1 - 2026 CrSI, slides 15–22 (istorie), 87 (Diffie–Hellman și RSA)"
+  - "Materialul teoretic - Tema N1 (ro), slides 12–16"
 ---
 
-În pregătire.
+## Introducere
+
+Timp de mii de ani, criptografia a fost o meserie: cineva inventa un procedeu de scriere secretă, altcineva găsea cum să-l spargă, iar primul inventa altul. Abia la mijlocul secolului XX a devenit o știință matematică, cu definiții și demonstrații. Linia de mai jos arată cum s-a întâmplat.
+
+<Figure caption="Cele patru perioade din evoluția criptografiei și apariția criptografiei cu cheie publică." description="Linie a timpului cu patru segmente: Antichitate, substituții monoalfabetice; Evul Mediu și Renașterea, analiza frecvențelor și cifruri polialfabetice; începutul secolului XX, mașini cu rotoare; mijlocul secolului XX, Shannon și teoria informației. După ele, anii 1970: criptografia cu cheie publică.">
+  <svg viewBox="0 0 640 210" width="640" role="presentation" fontFamily="var(--font-sans)">
+    <line x1="20" y1="70" x2="620" y2="70" stroke="var(--separator-strong)" strokeWidth="2" />
+    <g fill="var(--bg-sunken)" stroke="var(--fg-muted)" strokeWidth="1.5">
+      <rect x="20" y="52" width="128" height="36" rx="8" />
+      <rect x="160" y="52" width="128" height="36" rx="8" />
+      <rect x="300" y="52" width="128" height="36" rx="8" />
+      <rect x="440" y="52" width="100" height="36" rx="8" />
+    </g>
+    <rect x="552" y="52" width="68" height="36" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" strokeWidth="1.5" />
+    <g fill="var(--fg)" fontSize="15" fontWeight="600" textAnchor="middle">
+      <text x="84" y="75">I</text>
+      <text x="224" y="75">II</text>
+      <text x="364" y="75">III</text>
+      <text x="490" y="75">IV</text>
+      <text x="586" y="75" fill="var(--accent)">1970</text>
+    </g>
+    <g fill="var(--fg)" fontSize="12.5" textAnchor="middle">
+      <text x="84" y="30">Antichitate</text>
+      <text x="224" y="22">Evul Mediu și</text>
+      <text x="224" y="38">Renașterea</text>
+      <text x="364" y="22">începutul</text>
+      <text x="364" y="38">secolului XX</text>
+      <text x="490" y="22">mijlocul</text>
+      <text x="490" y="38">secolului XX</text>
+      <text x="586" y="30">anii 1970</text>
+    </g>
+    <g fill="var(--fg-muted)" fontSize="11.5" textAnchor="middle">
+      <text x="84" y="112">substituții</text>
+      <text x="84" y="127">monoalfabetice</text>
+      <text x="84" y="142">(Caesar)</text>
+      <text x="224" y="112">analiza</text>
+      <text x="224" y="127">frecvențelor;</text>
+      <text x="224" y="142">polialfabetice</text>
+      <text x="364" y="112">mașini mecanice și</text>
+      <text x="364" y="127">electromecanice,</text>
+      <text x="364" y="142">cu rotoare (Enigma)</text>
+      <text x="490" y="112">Shannon:</text>
+      <text x="490" y="127">teoria</text>
+      <text x="490" y="142">informației</text>
+      <text x="586" y="112">cheie</text>
+      <text x="586" y="127">publică</text>
+    </g>
+  </svg>
+</Figure>
+
+## Perioadele I și II: de la Antichitate la Renaștere
+
+În **Antichitate** apar tehnicile de ascundere a mesajelor. Herodot descrie procedee steganografice, adică moduri de a ascunde că există un mesaj. Criptografia propriu-zisă folosește sisteme simple, în special **substituții monoalfabetice**: fiecare literă e înlocuită mereu cu aceeași altă literă. Cel mai cunoscut exemplu este cifrul atribuit lui Julius Caesar, pe care îl vei construi pas cu pas în lecția despre [sistemul de criptare](/cryptography/fundamentals/cryptosystem/).
+
+În **Evul Mediu**, în lumea arabă se dezvoltă criptanaliza: observația că în orice limbă unele litere apar mult mai des decât altele permite spargerea substituțiilor monoalfabetice prin **analiza frecvențelor**. Răspunsul vine în **Europa Renașterii**: cifrurile **polialfabetice**, în care aceeași literă din textul clar poate deveni litere diferite. Le vei studia în [modulul 2](/cryptography/classical-ciphers/vigenere/).
+
+Vezi tiparul: fiecare progres al criptanalizei forțează un progres al criptografiei.
+
+## Perioada III: mașinile și războaiele secolului XX
+
+La începutul secolului XX apar dispozitivele **mecanice și electromecanice**, inclusiv mașinile cu rotoare. În conflictele secolului XX criptanaliza a avut un rol important:
+
+- Decriptarea **telegramei Zimmermann** a influențat intrarea SUA în Primul Război Mondial.
+- Mașina **Enigma** a devenit unul dintre cele mai cunoscute simboluri ale criptografiei electromecanice. Munca de criptanaliză de la **Bletchley Park** asupra ei a fost popularizată de filmul *The Imitation Game* (2014).
+
+## Perioada IV: Claude Shannon
+
+La mijlocul secolului XX, **Claude Shannon** a integrat criptografia în teoria matematică a informației. El a formalizat noțiunile de **entropie**, **secret perfect**, **confuzie** și **difuzie**. Din acel moment, **rezistența la atac devine un criteriu explicit de proiectare**: un cifru nu mai e bun pentru că pare greu de spart, ci pentru că se poate argumenta de ce rezistă unui adversar precis definit.
+
+Ideile lui Shannon revin în lecția despre [confuzie, difuzie și secret perfect](/cryptography/fundamentals/confusion-and-diffusion/).
+
+## Criptografia contemporană
+
+**Anii 1970** aduc criptografia cu cheie publică:
+
+- **1976**: Diffie și Hellman formulează public conceptul de criptografie cu cheie publică și de acord de cheie.
+- **1978**: Rivest, Shamir și Adleman publică **RSA**.
+- Alte familii importante vin apoi: ElGamal și schemele bazate pe curbe eliptice.
+
+Criptografia devine indispensabilă în comunicații, comerț electronic, documente digitale și infrastructuri de rețea. Internetul extinde în același timp **suprafața de atac** și nevoia de **mecanisme criptografice standardizate**.
+
+<Callout kind="key">
+Istoria criptografiei este o cursă între cei care construiesc cifruri și cei care le sparg. Lecțiile următoare urmează aceeași logică: pentru fiecare sistem te întrebi ce adversar îi rezistă.
+</Callout>
+
+## Verifică-te
+
+<Check q="m1-quiz#history-periods" />
+
+## Resurse suplimentare
+
+- David Kahn, *The Codebreakers*, citată în materialul teoretic al Temei 1 ca istorie de referință a criptografiei.

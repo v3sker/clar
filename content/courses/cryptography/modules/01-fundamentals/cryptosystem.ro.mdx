@@ -1,10 +1,146 @@
 ---
-title: "Ce este un sistem de criptare"
-description: "Spațiul cheilor, funcțiile de criptare și decriptare, de ce criptarea e injectivă."
+title: "Sistemul de criptare"
+description: "Cifrul Caesar pas cu pas, apoi definiția (P, C, K, E, D), corectitudinea și prelucrarea pe blocuri."
 overview:
-  - "Spațiul cheilor, funcțiile de criptare și decriptare, de ce criptarea e injectivă."
-draft: true
-sources: ["Tema 1 - 2026 CrSI", "Materialul teoretic - Tema N1 (ro, ru)"]
+  - "Cum criptezi și decriptezi un mesaj cu cifrul Caesar."
+  - "Definiția unui criptosistem ca structură (P, C, K, E, D)."
+  - "De ce criptarea cu o cheie fixă trebuie să fie injectivă."
+  - "Cum se împarte un mesaj în blocuri și câtă completare se adaugă."
+  - "Ce înseamnă un sistem de criptare util."
+duration: 25
+draft: false
+sources:
+  - "Tema 1 - 2026 CrSI, slides 36 (modelul simetric), 57–65 (definiția matematică, blocuri, cerințe), 71–78 (exemplul Caesar)"
+  - "Materialul teoretic - Tema N1 (ro), slides 29–30, 44–51, 55–59"
 ---
 
-În pregătire.
+## Introducere
+
+Alice vrea să-i scrie lui Bob „MAINE DIN NOU LA STUDII”, iar Eva citește tot ce trece pe canal. Alice și Bob au convenit dinainte un număr secret, **2**. Alice înlocuiește fiecare literă cu litera aflată cu două poziții mai la dreapta în alfabet: M devine O, A devine C. Bob face invers. Acesta este **cifrul Caesar**, unul dintre cele mai vechi cifruri cunoscute. Pe el vei construi toate noțiunile din lecție.
+
+## Cifrul Caesar pe un exemplu
+
+Cheia este deplasarea $k = 2$. Alfabetul criptat este alfabetul clar deplasat ciclic cu două poziții (după Z se reia de la A):
+
+| clar | A | B | C | D | E | F | G | H | I | J | K | L | M |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| criptat | C | D | E | F | G | H | I | J | K | L | M | N | O |
+
+| clar | N | O | P | Q | R | S | T | U | V | W | X | Y | Z |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| criptat | P | Q | R | S | T | U | V | W | X | Y | Z | A | B |
+
+<Example title="Criptarea cu k = 2">
+Textul clar este MAINE DIN NOU LA STUDII. Alice elimină spațiile și înlocuiește fiecare literă după tabel: M → O, A → C, I → K, N → P, E → G, D → F, O → Q, U → W, L → N, S → U, T → V.
+
+<Ct block label="Text clar" group={5}>MAINEDINNOULASTUDII</Ct>
+
+<Ct block label="Text criptat" group={5}>OCKPGFKPPQWNCUVWFKK</Ct>
+
+Eliminarea spațiilor nu întărește semnificativ cifrul; schimbă doar convenția de reprezentare a mesajului.
+</Example>
+
+<Example title="Decriptarea">
+Bob deplasează fiecare literă cu două poziții spre **stânga**: O → M, C → A, K → I, … și recuperează MAINEDINNOULASTUDII. Aceeași deplasare spre stânga se poate scrie ca o deplasare spre dreapta cu $26 - k = 24$ de poziții: pe un alfabet de 26 de litere, 2 la stânga și 24 la dreapta ajung în același loc.
+</Example>
+
+### Caesar în $\mathbb{Z}_{26}$
+
+Ca să scrii regula o dată pentru toate literele, codifici literele prin numere: A ↔ 0, B ↔ 1, …, Z ↔ 25. Atunci textele clare, textele criptate și cheile sunt toate numere din $\mathbb{Z}_{26} = \{0, 1, \dots, 25\}$:
+
+<Eq>
+
+$$
+E_k(m) = (m + k) \bmod 26, \qquad D_k(c) = (c - k) \bmod 26
+$$
+
+</Eq>
+
+Verifici pe o literă: M ↔ 12, deci $E_2(12) = 14$ ↔ O, iar $D_2(14) = 12$ ↔ M. Pentru Z ↔ 25: $E_2(25) = 27 \bmod 26 = 1$ ↔ B, exact ca în tabel.
+
+## Definiția unui criptosistem
+
+Caesar are toate piesele unui sistem de criptare. Le dai nume:
+
+<Callout kind="def" title="Criptosistemul">
+Un criptosistem este o structură $(\mathcal{P}, \mathcal{C}, \mathcal{K}, \mathcal{E}, \mathcal{D})$, unde $\mathcal{P}$ este spațiul textelor clare, $\mathcal{C}$ spațiul textelor criptate și $\mathcal{K}$ spațiul cheilor. Pentru fiecare cheie $k \in \mathcal{K}$ există o funcție de criptare $E_k : \mathcal{P} \to \mathcal{C}$ și o funcție de decriptare $D_k : \mathcal{C} \to \mathcal{P}$ care satisfac proprietatea de corectitudine
+
+$$
+D_k(E_k(m)) = m \quad \text{pentru orice } m \in \mathcal{P}.
+$$
+</Callout>
+
+Pentru Caesar: $\mathcal{P} = \mathcal{C} = \mathcal{K} = \mathbb{Z}_{26}$, iar $E_k$ și $D_k$ sunt formulele de mai sus. Corectitudinea se verifică direct:
+
+$$
+D_k(E_k(m)) = \big((m + k) \bmod 26 - k\big) \bmod 26 = m.
+$$
+
+În modelul simetric, Alice calculează $c = E_k(m)$ și trimite $c$ pe canalul nesigur; Bob calculează $m = D_k(c)$. Canalul poate fi nesigur, dar **cheia trebuie stabilită printr-un mecanism sigur**.
+
+### De ce criptarea trebuie să fie injectivă
+
+Imaginează-ți un cifru în care, cu aceeași cheie, mesajele „DA” și „NU” dau același text criptat. Bob primește acel text criptat și nu are cum să știe ce a trimis Alice. Corectitudinea ar fi încălcată.
+
+<Callout kind="key">
+Pentru o cheie fixă, $E_k$ trebuie să fie **injectivă**: două texte clare distincte nu pot da același text criptat. Altfel decriptarea nu poate decide care a fost mesajul inițial.
+</Callout>
+
+### Când criptarea este o permutare
+
+Dacă $\mathcal{P} = \mathcal{C}$ este o mulțime finită și $E_k$ este bijectivă, atunci $E_k$ este o **permutare** a spațiului de mesaje. Caesar este un exemplu: pentru fiecare $k$, $E_k$ este bijectivă pe $\mathbb{Z}_{26}$, deci rearanjează cele 26 de litere.
+
+<Callout kind="warn">
+„Permutare” aici nu înseamnă neapărat „reordonarea simbolurilor în interiorul mesajului”. O substituție bijectivă (ca la Caesar) și un cifru bloc sunt tot permutări, ale spațiului pe care acționează.
+</Callout>
+
+### Chei de criptare și de decriptare diferite
+
+La Caesar, Bob decriptează cu cheia $k$ (deplasare spre stânga) sau, echivalent, cu $26 - k$ (deplasare spre dreapta). Cheile de criptare și de decriptare nu trebuie să fie identice:
+
+- într-un sistem **simetric**, cheile coincid sau sunt ușor transformabile una în alta (ca $k$ și $26 - k$);
+- într-un sistem **asimetric**, cheia publică se poate obține din cheia privată, dar operația inversă trebuie să fie computațional dificilă.
+
+În ambele cazuri corectitudinea rămâne obligatorie. Diferența dintre cele două modele este subiectul [lecției următoare](/cryptography/fundamentals/symmetric-and-asymmetric/).
+
+## Prelucrarea pe blocuri
+
+Un mesaj real e lung, iar cifrurile moderne lucrează pe bucăți de lungime fixă. Mesajul se împarte în **blocuri** $m = m_1 \| m_2 \| \cdots \| m_r$, fiecare bloc se criptează cu aceeași cheie, $c_i = E_k(m_i)$, iar blocurile criptate se concatenează: $c = c_1 \| c_2 \| \cdots \| c_r$. Bob calculează $m_i = D_k(c_i)$ pentru $i = 1, \dots, r$.
+
+<Example title="Câte blocuri și câtă completare">
+Un mesaj de 100 de caractere, fiecare pe 8 biți, se criptează cu un cifru cu blocuri de 64 de biți.
+
+1. Mesajul are $100 \cdot 8 = 800$ de biți.
+2. $800 / 64 = 12{,}5$: 12 blocuri pline și o jumătate de bloc. Ai nevoie de **13 blocuri**.
+3. 13 blocuri au $13 \cdot 64 = 832$ de biți, deci se adaugă $832 - 800 = 32$ de biți de **completare** (padding).
+</Example>
+
+Când lungimea mesajului este deja multiplu de mărimea blocului, completarea până la multiplu este 0 biți. Unele scheme de completare adaugă însă **întotdeauna** completare, ca destinatarul să o poată recunoaște și elimina fără ambiguitate; atunci un mesaj care umple exact blocurile primește un bloc întreg în plus.
+
+<Callout kind="note">
+În sistemele moderne, felul în care se înlănțuie blocurile (modul de operare), vectorii de inițializare sau nonce-urile și autentificarea sunt la fel de importante ca transformarea blocului de bază. Le vei studia în [modulul 4](/cryptography/block-ciphers/ecb-and-cbc/).
+</Callout>
+
+## Ce înseamnă un sistem util
+
+Un criptosistem corect nu e neapărat bun. Un sistem util îndeplinește trei cerințe:
+
+1. Criptarea legitimă (cu cheia) este eficientă.
+2. Decriptarea legitimă este eficientă.
+3. Recuperarea mesajului **fără** cheia necesară este infezabilă în modelul de atac considerat.
+
+Caesar trece primele două cerințe și pică a treia: are doar 26 de chei, pe care Eva le poate încerca pe toate (vezi [forța brută](/cryptography/fundamentals/attacks-and-kerckhoffs/)).
+
+Mai e o cerință, mai subtilă: textul criptat nu trebuie să păstreze structuri exploatabile ale textului clar. La Caesar, literele dublate din NN rămân dublate în PP; Eva vede tiparul. În modelele moderne se cere ca rezultatul să fie **indistinguibil computațional** de unul ideal aleator pentru adversarul considerat. Nu ajunge ca textul criptat „să arate aleator”: proprietatea se raportează la un model și la avantajul computațional al adversarului.
+
+## Verifică-te
+
+<Check q="m1-quiz#caesar-encrypt" />
+
+<Check q="m1-quiz#cryptosystem-injective" />
+
+<Check q="m1-quiz#blocks-count" />
+
+## Sarcină
+
+Rezolvă [problemele 8 și 11](/cryptography/fundamentals/problems/) (blocuri și completare; cifrul Caesar cu $k = 7$).

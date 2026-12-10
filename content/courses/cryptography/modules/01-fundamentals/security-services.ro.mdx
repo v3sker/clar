@@ -1,10 +1,116 @@
 ---
-title: "Confidențialitate, integritate, autentificare, non-repudiere"
-description: "Cele patru servicii de securitate, pe scenarii concrete."
+title: "Serviciile de securitate"
+description: "Confidențialitate, integritate, autentificare și non-repudiere: ce lipsește în fiecare atac."
 overview:
-  - "Cele patru servicii de securitate, pe scenarii concrete."
-draft: true
-sources: ["Tema 1 - 2026 CrSI", "Materialul teoretic - Tema N1 (ro, ru)"]
+  - "Cele patru servicii de securitate și atacul pe care îl oprește fiecare."
+  - "De ce integritatea înseamnă modificare detectabilă, nu imposibilă."
+  - "Autentificarea mesajului, autentificarea entității și prospețimea."
+  - "Cele două forme de non-repudiere și de ce nu depind doar de un algoritm."
+duration: 20
+draft: false
+sources:
+  - "Tema 1 - 2026 CrSI, slides 11, 26–35 (servicii de securitate, definiția criptografiei), 107 (scenariu)"
+  - "Materialul teoretic - Tema N1 (ro), slides 20–28"
 ---
 
-În pregătire.
+## Introducere
+
+Alice îi trimite băncii, prin aplicație, un ordin: „Plătește 200 lei lui Ion”. Ce poate merge prost? Privește patru variante ale aceleiași zile. În fiecare, altceva lipsește.
+
+<Scene
+  title="Patru lucruri care pot merge prost"
+  names={{ bob: "Banca" }}
+  beats={[
+    { caption: "1. Eva citește ordinul pe drum și află cui plătește Alice și cât. A lipsit confidențialitatea.", send: { from: "alice", to: "bob", label: "200 lei → Ion", seenBy: "eva" } },
+    { caption: "2. Eva schimbă suma pe drum, iar banca nu observă. A lipsit integritatea.", send: { from: "eva", to: "bob", label: "900 lei → Ion" } },
+    { caption: "3. Eva trimite un ordin semnat „Alice”, iar banca nu poate verifica cine l-a trimis. A lipsit autentificarea.", send: { from: "eva", to: "bob", label: "De la Alice: 500 lei → Eva" } },
+    { caption: "4. A doua zi Alice susține că n-a trimis niciodată ordinul, iar banca nu are o dovadă pe care s-o arate unui judecător. A lipsit non-repudierea.", say: { who: "alice", text: "Nu eu am trimis asta." }, focus: ["alice", "bob"] },
+  ]}
+/>
+
+Fiecare situație corespunde unui **serviciu de securitate**. Criptografia există ca să ofere aceste patru servicii.
+
+## Confidențialitatea
+
+În prima situație nimic nu s-a stricat: banca a primit ordinul corect. Totuși, cineva neautorizat a aflat ceva ce nu trebuia.
+
+<Callout kind="def" title="Confidențialitatea">
+Informația este accesibilă numai entităților autorizate.
+</Callout>
+
+Mecanismul tipic este **criptarea**: Eva vede textul criptat, dar fără cheie nu îl poate interpreta.
+
+## Integritatea
+
+În a doua situație Eva nu a citit nimic important; a schimbat doar câțiva octeți. Modificările posibile sunt de patru feluri: **inserare**, **ștergere**, **substituție** sau **reordonare**.
+
+<Callout kind="def" title="Integritatea">
+Modificările neautorizate ale datelor (inserare, ștergere, substituție, reordonare) pot fi detectate.
+</Callout>
+
+<Callout kind="warn">
+Integritatea nu înseamnă că modificarea este imposibilă. Eva poate oricând să schimbe biți pe canal. Esențial este ca modificarea să fie **detectabilă**, iar Bob să o poată trata corespunzător (de exemplu, să respingă mesajul).
+</Callout>
+
+## Autentificarea
+
+În a treia situație ordinul este perfect formulat, dar nu vine de la Alice. Autentificarea are două forme:
+
+- **Autentificarea sursei mesajului**: verifică cine a generat datele. Banca vrea să știe că ordinul acesta vine de la Alice.
+- **Autentificarea entității**: verifică identitatea participantului la o sesiune. Banca vrea să știe că persoana conectată acum la aplicație este Alice.
+
+Pentru autentificarea entității, într-un protocol mai trebuie verificată și **prospețimea**: entitatea este activă *acum*, nu doar cunoscută dintr-o sesiune veche. Altfel Eva poate retrimite mesajele de autentificare înregistrate ieri.
+
+<Callout kind="def" title="Autentificarea">
+Verificarea sursei unui mesaj (autentificarea mesajului) sau a identității unui participant la comunicare (autentificarea entității).
+</Callout>
+
+## Non-repudierea
+
+În a patra situație nu a existat niciun atac pe canal. Problema apare **după**: Alice neagă o acțiune pe care a făcut-o.
+
+<Callout kind="def" title="Non-repudierea">
+Împiedică negarea ulterioară a unei acțiuni relevante: trimiterea, primirea sau asumarea unui mesaj.
+</Callout>
+
+Diferența față de autentificare: autentificarea îl convinge pe Bob, acum, cine participă la schimb. Non-repudierea adaugă **dovezi care pot fi verificate ulterior**, inclusiv de o terță parte (un judecător, un arbitru). Mecanismul important pentru acest serviciu este **semnătura digitală**.
+
+Distinge două feluri de negare, deci două forme de non-repudiere:
+
+| Forma | Ce dovedește | Exemplu de negare pe care o oprește |
+| --- | --- | --- |
+| **Dovada originii** | destinatarul poate demonstra cine a generat mesajul | „Nu eu am trimis ordinul.” |
+| **Dovada transmiterii sau a recepției** | participanții păstrează dovezi verificabile despre trimitere sau primire | „Nu am primit niciodată factura.” |
+
+<Callout kind="key">
+Non-repudierea depinde de mai mult decât un algoritm: chei, certificate, timp, identitate și politici de păstrare a dovezilor. O semnătură corectă nu ajută dacă nu se poate dovedi a cui era cheia sau când a fost făcută semnătura.
+</Callout>
+
+## Harta serviciilor
+
+| Serviciul | Întrebarea la care răspunde | Atacul pe care îl oprește |
+| --- | --- | --- |
+| Confidențialitate | Cine poate citi? | ascultarea (adversar pasiv) |
+| Integritate | A fost schimbat mesajul? | modificarea, inserarea, ștergerea, reordonarea |
+| Autentificare | Cine l-a trimis? Cine e conectat acum? | impersonarea, mesajele injectate sau retrimise |
+| Non-repudiere | Poate fi dovedit mai târziu? | negarea ulterioară a unei acțiuni |
+
+Acum poți citi definiția modernă a domeniului:
+
+<Callout kind="def" title="Criptografia (definiția modernă)">
+Criptografia studiază metodele matematice și algoritmice utilizate pentru realizarea unor servicii de securitate, în special confidențialitate, integritate, autentificare și non-repudiere.
+</Callout>
+
+Ce mecanism realizează fiecare serviciu (criptare, hash, MAC, semnătură) vezi în [harta primitivelor criptografice](/cryptography/fundamentals/primitives-map/).
+
+## Verifică-te
+
+<Check q="m1-quiz#service-integrity" />
+
+<Check q="m1-quiz#service-nonrepudiation" />
+
+<Check q="m1-quiz#service-authentication" />
+
+## Sarcină
+
+Rezolvă [problema 3](/cryptography/fundamentals/problems/) (ce serviciu lipsește?).

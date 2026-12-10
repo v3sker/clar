@@ -1,10 +1,126 @@
 ---
-title: "Confuzie și difuzie"
-description: "Cele două proprietăți pe care Shannon le cere unui cifru bun."
+title: "Confuzie, difuzie și secret perfect"
+description: "Ideile lui Shannon: efectul de avalanșă, confuzia, difuzia, secretul perfect și one-time pad."
 overview:
-  - "Cele două proprietăți pe care Shannon le cere unui cifru bun."
-draft: true
-sources: ["Tema 1 - 2026 CrSI", "Materialul teoretic - Tema N1 (ro, ru)"]
+  - "De ce o literă schimbată în textul clar trebuie să schimbe mult textul criptat."
+  - "Ce sunt confuzia și difuzia, în sensul lui Shannon."
+  - "Ce înseamnă secret perfect și cum îl realizează one-time pad."
+  - "De ce one-time pad nu este „imposibil de atacat” în practică."
+duration: 25
+draft: false
+sources:
+  - "Tema 1 - 2026 CrSI, slides 20 (Shannon), 55–56 (one-time pad), 65–70 (aleatoritate, confuzie, difuzie, secret perfect), 116 (exercițiu)"
+  - "Materialul teoretic - Tema N1 (ro), slides 52–54"
 ---
 
-În pregătire.
+## Introducere
+
+Alice criptează cu Caesar două mesaje care diferă printr-o singură literă: „MAINE DIN NOU LA STUDII” și „MAINE DIN NOU LA STUDIU”. Textele criptate diferă tot printr-o singură literă, exact în aceeași poziție. Eva, care vede ambele texte criptate, află fără nicio cheie că mesajele sunt aproape identice și unde diferă.
+
+Acum ia aceleași două mesaje și trece-le printr-o funcție hash modernă, SHA-256. Schimbă și tu o literă și compară:
+
+<AvalancheDemo />
+
+La SHA-256, o literă schimbată modifică aproximativ jumătate din cei 256 de biți ai ieșirii, în poziții care par întâmplătoare. Acesta este **efectul de avalanșă**. Ideile din spatele lui au fost formulate de Claude Shannon ca principii de proiectare a cifrurilor.
+
+## Confuzie și difuzie
+
+Shannon a introdus confuzia și difuzia ca instrumente de proiectare. Ambele urmăresc să elimine **relațiile simple** dintre textul clar, cheie și textul criptat. Cifrurile moderne combină repetat transformări care realizează ambele efecte.
+
+### Confuzia
+
+La Caesar, relația dintre cheie și textul criptat e o simplă adunare: $c = m + k \bmod 26$. Dacă Eva află o singură pereche (literă clară, literă criptată), află cheia: $k = c - m \bmod 26$.
+
+<Callout kind="def" title="Confuzia">
+Face relația dintre cheie și textul criptat cât mai complexă și neliniară.
+</Callout>
+
+- tehnica tipică este **substituția neliniară**;
+- modificarea cheii trebuie să producă efecte greu de prezis;
+- analiza statistică simplă nu trebuie să dezvăluie structura cheii.
+
+### Difuzia
+
+La Caesar, fiecare literă se criptează separat. Cea mai frecventă literă a textului clar devine mereu aceeași literă criptată, iar frecvențele textului clar se văd neschimbate în textul criptat. Asta e o lipsă de difuzie.
+
+<Callout kind="def" title="Difuzia">
+Răspândește influența fiecărei părți a textului clar asupra unui număr mare de părți ale textului criptat.
+</Callout>
+
+- reduce urmele redundanței și ale frecvențelor din limbă;
+- se obține prin **amestecarea și permutarea** informației.
+
+<Callout kind="warn">
+Efectul de avalanșă din demonstrația de sus este o **consecință practică dorită** a difuziei, dar nu este identic cu definiția ei. Și nu confunda cele două principii: confuzia privește legătura **cheie → text criptat**, difuzia privește legătura **text clar → text criptat**.
+</Callout>
+
+Vei vedea ambele principii la lucru în [rețelele de substituție-permutare și Feistel](/cryptography/block-ciphers/sp-and-feistel/), în modulul 4.
+
+## Secretul perfect
+
+Confuzia și difuzia fac atacurile grele. Shannon a definit și ce înseamnă ca un atac să fie **imposibil**, oricât de mare ar fi puterea de calcul a Evei.
+
+<Example title="O singură literă, o cheie aleatoare">
+Alice criptează **o singură literă** cu Caesar, alegând cheia $k$ uniform aleator din $\{0, \dots, 25\}$. Eva vede litera criptată, de exemplu K.
+
+Ce literă a trimis Alice? Oricare: pentru fiecare literă clară $m$ există **exact o cheie** care o duce în K, anume $k = (10 - m) \bmod 26$. A → K cu $k = 10$, B → K cu $k = 9$, …, Z → K cu $k = 11$. Cum toate cheile sunt la fel de probabile, textul criptat K nu o ajută pe Eva să prefere nicio literă: șansele fiecărui mesaj rămân exact cele pe care le avea înainte să vadă K.
+</Example>
+
+<Callout kind="def" title="Secretul perfect">
+Un sistem are secret perfect dacă observarea textului criptat nu schimbă probabilitatea textului clar:
+
+$$
+\Pr[M = m \mid C = c] = \Pr[M = m]
+$$
+
+pentru toate valorile $m$ și $c$ cu probabilitate nenulă.
+</Callout>
+
+Exemplul de mai sus este un caz al unei caracterizări generale:
+
+<Callout kind="key" title="Caracterizare într-un caz finit">
+Dacă $|\mathcal{P}| = |\mathcal{C}| = |\mathcal{K}|$, cheile sunt uniforme și pentru fiecare pereche $(m, c)$ există exact o cheie $k$ cu $E_k(m) = c$, atunci sistemul are secret perfect.
+</Callout>
+
+La o literă: $|\mathcal{P}| = |\mathcal{C}| = |\mathcal{K}| = 26$ și exact o cheie pentru fiecare pereche. Dar cu **aceeași cheie pentru două litere**, condiția cade: mesajele de două litere sunt $26^2 = 676$, cheile tot 26. Dacă Eva vede textul criptat FC, știe că mesajul este unul dintre cele 26 de mesaje în care a doua literă e cu 3 poziții înaintea primei (DA, EB, FC, …): a eliminat 650 din 676 de mesaje.
+
+### One-time pad
+
+Soluția: o cheie nouă, aleatoare, pentru **fiecare** literă. Aceasta este ideea **one-time pad**.
+
+<Example title="One-time pad pe litere">
+Mesajul DA ↔ (3, 0). Cheia, aleasă uniform aleator: (7, 19). Criptarea adună poziție cu poziție, modulo 26:
+
+$$
+(3 + 7, \; 0 + 19) = (10, 19) \;\leftrightarrow\; \text{KT}.
+$$
+
+Pentru orice mesaj de două litere există exact o cheie care îl duce în KT, deci Eva nu află nimic despre mesaj.
+</Example>
+
+One-time pad oferă secret perfect dacă **toate** condițiile sunt îndeplinite:
+
+1. cheia este aleasă **uniform aleator**;
+2. cheia are **cel puțin lungimea mesajului**;
+3. cheia este folosită **o singură dată**;
+4. cheia rămâne **secretă**.
+
+### De ce nu este „imposibil de atacat” în practică
+
+- Problema centrală este **distribuirea și păstrarea** unei chei la fel de lungi ca mesajul: ca să trimiți un gigaoctet în siguranță, ai nevoie mai întâi de un gigaoctet de cheie, livrat în siguranță.
+- **Reutilizarea cheii distruge secretul perfect** (vezi exemplul cu două litere și aceeași cheie, de mai sus).
+- **Erorile operaționale** (chei previzibile, chei păstrate neglijent) anulează avantajul matematic al schemei.
+
+Varianta pe biți a one-time pad, cu operația XOR, este punctul de plecare al [cifrurilor fluide](/cryptography/stream-ciphers/one-time-pad/).
+
+## Verifică-te
+
+<Check q="m1-quiz#confusion-or-diffusion" />
+
+<Check q="m1-quiz#caesar-diffusion" />
+
+<Check q="m1-quiz#otp-conditions" />
+
+## Sarcină
+
+Rezolvă [problema 12](/cryptography/fundamentals/problems/) (secret perfect) și întrebarea 6 din [problema 2](/cryptography/fundamentals/problems/).

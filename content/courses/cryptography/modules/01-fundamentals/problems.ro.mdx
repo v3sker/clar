@@ -1,9 +1,278 @@
 ---
 title: "Probleme rezolvate"
-description: "Exercițiile Temei 1, rezolvate pas cu pas."
+description: "Întrebările și exercițiile de la finalul Temei 1, rezolvate pas cu pas."
 kind: problems
-draft: true
-sources: ["Tema 1 - 2026 CrSI", "Materialul teoretic - Tema N1 (ro, ru)"]
+duration: 40
+draft: false
+sources:
+  - "Tema 1 - 2026 CrSI, slides 105–120 (verificarea cunoștințelor, autoevaluare)"
+  - "Materialul teoretic - Tema N1 (ro), slides 78–80 (întrebări pentru evaluare)"
 ---
 
-În pregătire.
+Problemele sunt cele de la finalul prezentării Temei 1, în ordinea din slide-uri. Încearcă fiecare problemă înainte să deschizi soluția. Valorile numerice sunt calculate și testate în `lib/` al cursului. Pentru exersare cu alte numere, fă [testul modulului](/cryptography/fundamentals/quiz/).
+
+## Problema 1. Întrebări conceptuale (I)
+
+1. Ce studiază criptologia și cum se raportează criptografia la criptanaliză?
+2. Care este diferența esențială dintre criptografie și steganografie?
+3. Explică modelul general al unui sistem de criptare cu cheie simetrică.
+4. Care sunt principalele servicii de securitate abordate de criptografie?
+
+<Solution>
+1. **Criptologia** cuprinde criptografia și criptanaliza. Criptografia proiectează și analizează mecanisme de protecție, presupunând că utilizatorii legitimi dețin cheile. Criptanaliza studiază cum poate un adversar să recupereze informația sau cheia fără acces legitim. Bob (care decriptează legitim) și Eva (care face criptanaliză) pot avea aceeași țintă, textul clar, dar pornesc de la informații și drepturi diferite. Vezi [Atacuri și Kerckhoffs](/cryptography/fundamentals/attacks-and-kerckhoffs/).
+2. Criptografia ascunde **conținutul** mesajului (existența lui poate fi evidentă); steganografia ascunde **existența** mesajului, inserându-l într-un obiect aparent inocent. Se pot combina: întâi criptezi, apoi ascunzi. Vezi [De ce criptografie](/cryptography/fundamentals/why-cryptography/).
+3. Alice și Bob au aceeași cheie secretă $k$. Alice calculează $c = E_k(m)$ și trimite $c$ pe canalul nesigur; Bob calculează $m = D_k(c)$. Corectitudinea: $D_k(E_k(m)) = m$. Cheia trebuie stabilită printr-un mecanism sigur, iar algoritmul poate fi public. Vezi [Sistemul de criptare](/cryptography/fundamentals/cryptosystem/).
+4. Confidențialitatea, integritatea, autentificarea și non-repudierea. Vezi [Serviciile de securitate](/cryptography/fundamentals/security-services/).
+</Solution>
+
+## Problema 2. Întrebări conceptuale (II)
+
+5. Prezintă principalele modele de atac asupra unui sistem de criptare.
+6. Explică confuzia și difuzia în sensul lui Shannon.
+7. De ce principiul Kerckhoffs este important pentru proiectarea sistemelor moderne?
+8. Descrie principalele clase de algoritmi criptografici.
+
+<Solution>
+5. În ordinea informației disponibile adversarului: **text criptat cunoscut** (numai texte criptate), **text clar cunoscut** (perechi $(m, E_k(m))$), **text clar ales** (adversarul obține criptarea mesajelor alese de el), **text criptat ales** (adversarul obține informații despre decriptarea textelor criptate alese de el). Ultimele două au și variante adaptive. Cu cât adversarul interacționează mai mult cu sistemul, cu atât cerința de securitate e mai puternică.
+6. **Confuzia** face relația dintre cheie și textul criptat cât mai complexă și neliniară (tipic, prin substituții neliniare). **Difuzia** răspândește influența fiecărei părți a textului clar asupra multor părți ale textului criptat (prin amestecare și permutare), ștergând urmele frecvențelor. Cifrurile moderne le combină repetat. Vezi [Confuzie, difuzie și secret perfect](/cryptography/fundamentals/confusion-and-diffusion/).
+7. Pentru că presupune că adversarul cunoaște algoritmul, specificația și adesea implementarea, iar secretul stă numai în cheie. Astfel securitatea nu depinde de obscuritate, analiza se face în cel mai nefavorabil model realist, iar algoritmul poate fi publicat și examinat independent.
+8. După numărul de chei: **fără cheie** (funcții hash, surse și generatoare de aleatoritate), **cu o cheie secretă** (criptare simetrică, MAC, unele PRF/PRNG, protocoale de autentificare), **cu două chei** (criptare asimetrică, semnături digitale, protocoale cu chei publice). Vezi [Harta primitivelor](/cryptography/fundamentals/primitives-map/).
+</Solution>
+
+## Problema 3. Ce serviciu lipsește?
+
+Pentru fiecare situație, identifică serviciul de securitate necesar:
+
+1. Eva poate citi mesajul, dar nu îl modifică.
+2. Eva schimbă suma unei tranzacții.
+3. Bob primește un mesaj, dar nu știe dacă provine de la Alice.
+4. Alice neagă ulterior că a semnat contractul.
+
+<Solution>
+1. **Confidențialitatea**: informația trebuie să fie accesibilă numai entităților autorizate.
+2. **Integritatea**: modificarea neautorizată (aici, o substituție) trebuie să fie detectabilă.
+3. **Autentificarea** (sursei mesajului): Bob trebuie să poată verifica cine a generat datele.
+4. **Non-repudierea** (dovada originii): trebuie să existe o dovadă, verificabilă și ulterior, că Alice a semnat.
+</Solution>
+
+## Problema 4. Clasifică adversarul
+
+1. Adversarul doar înregistrează traficul pentru analiză ulterioară.
+2. Adversarul repetă un mesaj valid mai vechi.
+3. Adversarul modifică ordinea mesajelor dintr-un protocol.
+4. Adversarul injectează un mesaj propriu sub identitatea lui Alice.
+
+<Solution>
+1. **Pasiv**: ascultă, înregistrează, analizează, fără să modifice traficul.
+2. **Activ**: retrimiterea unui mesaj vechi este o injectare în canal, chiar dacă mesajul nu e modificat.
+3. **Activ**: reordonarea mesajelor modifică traficul.
+4. **Activ**: injectare și impersonare.
+</Solution>
+
+## Problema 5. Modelul de atac
+
+Indică modelul corespunzător:
+
+1. adversarul are numai texte criptate;
+2. adversarul cunoaște antetul standard al mesajelor și criptările lor;
+3. adversarul poate cere criptarea mesajelor alese de el;
+4. adversarul poate trimite texte criptate către un serviciu de decriptare și observa răspunsul.
+
+<Solution>
+1. Text criptat cunoscut.
+2. Text clar cunoscut: antetul este o bucată de text clar cunoscută, împreună cu criptarea ei.
+3. Text clar ales.
+4. Text criptat ales: serviciul de decriptare funcționează ca un oracol.
+</Solution>
+
+## Problema 6. Spațiul cheilor
+
+O parolă conține 8 litere mici ale alfabetului latin.
+
+1. Dacă fiecare caracter este reprezentat prin ASCII pe 7 biți, câți biți are reprezentarea parolei?
+2. Dacă fiecare literă este codificată printr-un număr din intervalul 0…25 pe 5 biți, câți biți are reprezentarea?
+3. Este această lungime același lucru cu entropia parolei? Argumentează.
+
+<Solution>
+1. $8 \cdot 7 = 56$ de biți.
+2. $8 \cdot 5 = 40$ de biți. (5 biți ajung, pentru că $2^5 = 32 \ge 26$.)
+3. **Nu.** Lungimea reprezentării depinde de codificare: aceeași parolă are 56 sau 40 de biți. Entropia măsoară incertitudinea adversarului despre parolă. Dacă parola e aleasă uniform aleator dintre cele $26^8$ posibile, entropia este
+
+   $$
+   \log_2 26^8 = 8 \log_2 26 \approx 37{,}6 \text{ biți},
+   $$
+
+   mai puțin decât oricare dintre reprezentări. Dacă parola nu e aleasă uniform (un cuvânt, un nume), entropia e și mai mică. Costul forței brute ține de entropie, nu de reprezentare.
+</Solution>
+
+## Problema 7. 128 de biți de spațiu de căutare
+
+Determină lungimea minimă $\ell$ a unei parole astfel încât spațiul posibilităților să conțină cel puțin $2^{128}$ valori:
+
+1. alfabet de 256 de caractere posibile;
+2. numai 26 de litere mici.
+
+$$
+|\mathcal{K}| = a^\ell, \qquad \ell \ge \frac{128}{\log_2 a}
+$$
+
+<Solution>
+1. $a = 256 = 2^8$, deci $\log_2 a = 8$ și $\ell \ge 128 / 8 = 16$. Lungimea minimă este **16** (exact $256^{16} = 2^{128}$).
+2. $\log_2 26 \approx 4{,}70$, deci $\ell \ge 128 / 4{,}70 \approx 27{,}23$. Lungimea trebuie să fie întreagă, deci rotunjești în sus: **28**. Cu 27 de litere, $26^{27} < 2^{128}$.
+</Solution>
+
+## Problema 8. Blocuri și completare
+
+Textul clar are 2000 de caractere, codificate pe 8 biți. Se utilizează un cifru bloc cu blocuri de 64 de biți.
+
+1. Câți biți conține mesajul înainte de completare?
+2. Câte blocuri sunt necesare?
+3. Câți biți de completare sunt necesari dacă lungimea este deja multiplu de 64?
+4. Cum se schimbă răspunsul pentru o schemă de padding care adaugă întotdeauna un bloc?
+
+<Solution>
+1. $2000 \cdot 8 = 16\,000$ de biți.
+2. $16\,000 / 64 = 250$, fără rest: **250** de blocuri.
+3. **0** biți: lungimea este deja multiplu de 64, deci nu e nevoie de completare până la multiplu.
+4. Schema adaugă un bloc întreg de completare: **251** de blocuri, dintre care ultimul are 64 de biți de padding (în total $16\,064$ de biți). Avantajul: destinatarul știe mereu că ultimul bloc conține completare și o poate elimina fără ambiguitate.
+</Solution>
+
+## Problema 9. 100 de utilizatori
+
+O rețea are 100 de membri. Fiecare pereche dorește să poată comunica simetric, în mod privat.
+
+1. Câte chei pereche-la-pereche sunt necesare?
+2. Cum se schimbă numărul dacă fiecare utilizator partajează o singură cheie de lungă durată cu un administrator de încredere?
+
+<Solution>
+1. $\dfrac{n(n-1)}{2} = \dfrac{100 \cdot 99}{2} = 4950$ de chei.
+2. O cheie pentru fiecare utilizator: **100** de chei de lungă durată. Administratorul devine însă un punct central de încredere: dacă el e compromis, sunt compromise toate comunicațiile.
+</Solution>
+
+## Problema 10. Chei de sesiune
+
+Administratorul generează o cheie temporară pentru fiecare sesiune dintre doi utilizatori și o transmite criptat ambilor participanți.
+
+1. Câte chei de lungă durată trebuie păstrate permanent?
+2. Câte chei de sesiune sunt necesare simultan pentru $s$ sesiuni active?
+3. Ce avantaj operațional are această arhitectură față de cheile pereche-la-pereche permanente?
+
+<Solution>
+1. Câte una pentru fiecare utilizator, partajată cu administratorul: $n$ chei (pentru rețeaua din problema 9, 100).
+2. $s$ chei de sesiune: câte una pentru fiecare sesiune activă.
+3. Numărul de chei permanente crește liniar ($n$), nu pătratic ($n(n-1)/2$). Un utilizator nou aduce o singură cheie nouă. Cheile de sesiune sunt temporare, deci o cheie compromisă expune o singură sesiune, iar cheile de lungă durată sunt folosite rar (doar ca să transporte chei de sesiune), deci Eva are mai puțin material criptat cu ele.
+</Solution>
+
+## Problema 11. Caesar
+
+Criptează și apoi decriptează textul SECURITATEA INFORMATIEI folosind cifrul Caesar cu $k = 7$.
+
+1. Scrie alfabetul deplasat.
+2. Calculează textul criptat.
+3. Determină cheia inversă.
+4. Verifică formal $D_k(E_k(m)) = m$.
+
+<Solution>
+1. Fiecare literă se înlocuiește cu cea aflată cu 7 poziții mai la dreapta, ciclic:
+
+   | clar | A | B | C | D | E | F | G | H | I | J | K | L | M |
+   | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+   | criptat | H | I | J | K | L | M | N | O | P | Q | R | S | T |
+
+   | clar | N | O | P | Q | R | S | T | U | V | W | X | Y | Z |
+   | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+   | criptat | U | V | W | X | Y | Z | A | B | C | D | E | F | G |
+
+2. S → Z, E → L, C → J, U → B, R → Y, I → P, T → A, A → H, …
+
+   <Ct block label="Text clar">SECURITATEA INFORMATIEI</Ct>
+
+   <Ct block label="Text criptat">ZLJBYPAHALH PUMVYTHAPLP</Ct>
+
+3. Cheia inversă, ca deplasare spre dreapta: $26 - 7 = 19$. Deplasarea cu 19 spre dreapta (sau cu 7 spre stânga) duce Z înapoi în S, L în E și tot așa, deci decriptarea dă SECURITATEA INFORMATIEI.
+4. Cu A ↔ 0, …, Z ↔ 25: $E_7(m) = (m + 7) \bmod 26$ și $D_7(c) = (c - 7) \bmod 26$. Atunci
+
+   $$
+   D_7(E_7(m)) = \big((m + 7) \bmod 26 - 7\big) \bmod 26 = (m + 7 - 7) \bmod 26 = m,
+   $$
+
+   pentru că reducerea modulo 26 se poate face oricând în timpul calculului, iar $0 \le m \le 25$. De exemplu, S ↔ 18: $E_7(18) = 25$ ↔ Z și $D_7(25) = 18$ ↔ S.
+</Solution>
+
+## Problema 12. Secret perfect
+
+Pentru fiecare afirmație, decide dacă este compatibilă cu one-time pad și argumentează:
+
+1. cheia este mai scurtă decât mesajul;
+2. cheia este generată uniform aleator;
+3. aceeași cheie este reutilizată pentru două mesaje;
+4. cheia este transmisă prin același canal public, neprotejat;
+5. cheia este secretă și folosită o singură dată.
+
+<Solution>
+1. **Incompatibilă.** Cheia trebuie să aibă cel puțin lungimea mesajului; altfel se repetă și apar relații între părți ale textului criptat.
+2. **Compatibilă**, și chiar obligatorie: cheia trebuie aleasă uniform aleator.
+3. **Incompatibilă.** Reutilizarea cheii distruge secretul perfect: din cele două texte criptate Eva află relații între cele două mesaje.
+4. **Incompatibilă.** Cheia trebuie să rămână secretă; dacă Eva o vede, decriptează direct.
+5. **Compatibilă**: sunt exact condițiile pe care le cere one-time pad, împreună cu 2 și cu lungimea cheii.
+</Solution>
+
+## Problema 13. Hash sau MAC?
+
+Alege mecanismul potrivit și justifică:
+
+1. verificarea dacă un fișier descărcat s-a corupt accidental;
+2. verificarea că un mesaj provine de la un participant care cunoaște o cheie comună;
+3. publicarea unei amprente a unei imagini;
+4. protejarea integrității unei comenzi într-un protocol cu secret partajat.
+
+<Solution>
+1. **Hash**: coruperea accidentală nu e un adversar; compari amprenta calculată cu cea publicată.
+2. **MAC**: eticheta se poate calcula doar cu cheia comună, deci dovedește că expeditorul o cunoaște.
+3. **Hash**: amprenta trebuie să poată fi verificată de oricine, fără cheie.
+4. **MAC**: împotriva unui adversar activ un hash simplu nu ajunge (Eva schimbă comanda și recalculează hash-ul), dar fără cheie nu poate produce un MAC valid.
+</Solution>
+
+## Problema 14. Semnătura digitală
+
+Explică de ce afirmația „Semnătura digitală este doar criptarea mesajului cu cheia privată.” este insuficientă sau eronată ca definiție generală. Indică rolurile algoritmilor Sign și Verify.
+
+<Solution>
+- Semnarea și criptarea au **obiective diferite**: criptarea dă confidențialitate; semnătura dă autentificarea originii, integritate și suport pentru non-repudiere, și nu ascunde mesajul.
+- Au **modele de securitate diferite**: pentru semnături, atacul este falsificarea unei semnături valide, nu aflarea textului clar.
+- În multe scheme se semnează o **reprezentare hash** a mesajului, nu mesajul însuși. Chiar dacă unele primitive folosesc operații înrudite, semnarea nu este simpla inversare a criptării.
+
+**Rolurile:** $\sigma = \mathrm{Sign}_{sk}(m)$ este calculat de semnatar cu cheia lui **privată**, deci numai el îl poate produce. $\mathrm{Verify}_{pk}(m, \sigma)$ este calculat de oricine cu cheia **publică** a semnatarului și răspunde „valid” sau „invalid”.
+</Solution>
+
+## Problema 15. Mini-test
+
+Marchează adevărat/fals și argumentează în 1–2 propoziții:
+
+1. Un hash criptografic nu are coliziuni.
+2. Un adversar activ poate modifica traficul.
+3. Cheia publică trebuie păstrată secretă.
+4. O funcție de criptare corectă pentru cheie fixă trebuie să permită decriptarea unică.
+5. Reutilizarea cheii one-time pad este sigură dacă mesajele sunt scurte.
+
+<Solution>
+1. **Fals.** Domeniul e mai mare decât mulțimea valorilor hash, deci coliziunile există; cerința este ca ele să fie greu de găsit.
+2. **Adevărat.** Modificarea, injectarea, reordonarea și ștergerea mesajelor sunt exact ce îl deosebește de un adversar pasiv.
+3. **Fals.** Cheia publică poate fi cunoscută de oricine; secretă rămâne doar cheia privată.
+4. **Adevărat.** Pentru cheie fixă, $E_k$ trebuie să fie injectivă, altfel $D_k(E_k(m)) = m$ nu poate fi satisfăcută.
+5. **Fals.** Reutilizarea cheii distruge secretul perfect indiferent de lungimea mesajelor.
+</Solution>
+
+## Problema 16. Întrebări de sinteză
+
+1. Cum se leagă serviciile de securitate de primitivele criptografice?
+2. De ce un algoritm rapid, dar cu spațiu mic de chei, nu este sigur?
+3. Ce diferență există între „dificil matematic” și „infezabil computațional”?
+4. De ce modelele de atac trebuie precizate înainte de a spune că un sistem este „sigur”?
+
+<Solution>
+1. Fiecare serviciu e realizat de una sau mai multe primitive: confidențialitatea prin criptare (simetrică sau asimetrică), integritatea prin hash (erori accidentale), MAC sau semnătură, autentificarea prin MAC, semnătură sau challenge–response, non-repudierea prin semnătură digitală împreună cu chei, certificate și dovezi păstrate. Vezi tabelul din [Harta primitivelor](/cryptography/fundamentals/primitives-map/).
+2. Pentru că forța brută testează toate cheile, iar un algoritm rapid face fiecare încercare ieftină: cu $N$ chei sunt cel mult $N$ încercări și în medie $(N + 1)/2$. Caesar, cu 26 de chei, cade în câteva secunde. Viteza ajută și utilizatorul legitim, și atacatorul.
+3. „Dificil matematic” descrie o problemă pentru care nu se cunoaște un algoritm eficient în general (factorizarea, logaritmul discret). „Infezabil computațional” se raportează la **parametri și resurse concrete**: nu se cunoaște un atac suficient de eficient pentru dimensiunile alese și puterea de calcul a adversarului considerat. O problemă dificilă devine fezabilă cu parametri prea mici.
+4. Pentru că „sigur” înseamnă „rezistă unui anumit adversar”: un sistem poate rezista unui atac cu text criptat cunoscut și să cadă la unul cu text clar ales sau cu text criptat ales. Fără model, afirmația nu poate fi verificată.
+</Solution>

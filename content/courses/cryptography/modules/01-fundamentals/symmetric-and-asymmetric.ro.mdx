@@ -1,10 +1,225 @@
 ---
-title: "Cheie simetrică și cheie publică"
-description: "Două modele de comunicare și problema distribuirii cheilor."
+title: "Criptare simetrică și asimetrică"
+description: "O cheie comună sau o pereche de chei: modelele, numărul de chei și de unde vine securitatea."
 overview:
-  - "Două modele de comunicare și problema distribuirii cheilor."
-draft: true
-sources: ["Tema 1 - 2026 CrSI", "Materialul teoretic - Tema N1 (ro, ru)"]
+  - "Modelul simetric și modelul cu cheie publică, desenate unul lângă altul."
+  - "Câte chei trebuie pentru n utilizatori și cum le reduce un administrator de chei."
+  - "De unde provine securitatea criptografiei cu cheie publică."
+  - "Cifruri bloc și cifruri fluide; DES, 3DES, AES, RC4, Salsa20."
+duration: 25
+draft: false
+sources:
+  - "Tema 1 - 2026 CrSI, slides 6, 36–41 (modelele simetric și asimetric), 61, 81–89 (caracteristici, distribuirea cheilor, P vs. NP), 113–114 (exerciții)"
+  - "Materialul teoretic - Tema N1 (ro), slides 29–33"
 ---
 
-În pregătire.
+## Introducere
+
+Patru prieteni vor să-și scrie privat, fiecare cu fiecare, folosind un cifru simetric. Ana și Bogdan au nevoie de o cheie comună, Ana și Cristina de alta, și tot așa. Desenezi câte o linie pentru fiecare cheie:
+
+<Figure caption="Patru utilizatori, câte o cheie pentru fiecare pereche: 6 chei." description="Patru puncte etichetate A, B, C, D în colțurile unui pătrat, unite fiecare cu fiecare prin șase linii, fiecare linie fiind o cheie secretă.">
+  <svg viewBox="0 0 220 180" width="220" role="presentation" fontFamily="var(--font-sans)">
+    <g stroke="var(--accent)" strokeWidth="2">
+      <line x1="50" y1="40" x2="170" y2="40" />
+      <line x1="50" y1="40" x2="50" y2="140" />
+      <line x1="50" y1="40" x2="170" y2="140" />
+      <line x1="170" y1="40" x2="50" y2="140" />
+      <line x1="170" y1="40" x2="170" y2="140" />
+      <line x1="50" y1="140" x2="170" y2="140" />
+    </g>
+    <g fill="var(--bg-elevated)" stroke="var(--fg)" strokeWidth="2">
+      <circle cx="50" cy="40" r="16" />
+      <circle cx="170" cy="40" r="16" />
+      <circle cx="50" cy="140" r="16" />
+      <circle cx="170" cy="140" r="16" />
+    </g>
+    <g fill="var(--fg)" fontSize="14" fontWeight="600" textAnchor="middle">
+      <text x="50" y="45">A</text>
+      <text x="170" y="45">B</text>
+      <text x="50" y="145">C</text>
+      <text x="170" y="145">D</text>
+    </g>
+  </svg>
+</Figure>
+
+Patru oameni, șase chei. Pentru o grupă de zece studenți ar fi 45 de chei, iar pentru o mie de angajați, 499 500. Problema nu e cifrul, ci **cheile**. Ea a dus la ideea criptografiei cu cheie publică.
+
+## Modelul simetric
+
+Alice și Bob împart aceeași cheie secretă $k$ (sau două chei ușor derivabile una din alta). Alice calculează $c = Eₖ(m)$, Bob calculează $m = D_k(c)$. Canalul de date poate fi nesigur, dar cheia trebuie stabilită dinainte printr-un mecanism sigur.
+
+<Figure caption="Modelul simetric: aceeași cheie k la ambele capete; cheia trebuie să ajungă la Bob pe un drum sigur." description="Alice, în stânga, trece mesajul m prin E cu cheia k și trimite textul criptat c pe un canal public pe care îl ascultă Eva. Bob, în dreapta, trece c prin D cu aceeași cheie k și obține m. Sub ele, o linie punctată marcată canal sigur duce cheia k de la Alice la Bob.">
+  <svg viewBox="0 0 620 190" width="620" role="presentation" fontFamily="var(--font-sans)">
+    <defs>
+      <marker id="sym-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0 0 10 5 0 10z" fill="var(--fg-muted)" />
+      </marker>
+    </defs>
+    <g fill="var(--fg)" fontSize="13" textAnchor="middle">
+      <text x="40" y="70">m</text>
+      <text x="580" y="70">m</text>
+      <text x="40" y="30" fontWeight="600">Alice</text>
+      <text x="580" y="30" fontWeight="600">Bob</text>
+    </g>
+    <g fill="var(--bg-sunken)" stroke="var(--fg)" strokeWidth="1.5">
+      <rect x="90" y="45" width="70" height="40" rx="8" />
+      <rect x="460" y="45" width="70" height="40" rx="8" />
+    </g>
+    <g fill="var(--fg)" fontSize="15" fontWeight="600" textAnchor="middle">
+      <text x="125" y="70">E</text>
+      <text x="495" y="70">D</text>
+    </g>
+    <g stroke="var(--fg-muted)" strokeWidth="1.5" markerEnd="url(#sym-arrow)">
+      <line x1="52" y1="65" x2="88" y2="65" />
+      <line x1="162" y1="65" x2="458" y2="65" />
+      <line x1="532" y1="65" x2="568" y2="65" />
+      <line x1="125" y1="128" x2="125" y2="88" />
+      <line x1="495" y1="128" x2="495" y2="88" />
+    </g>
+    <text x="310" y="55" fill="var(--fg)" fontSize="13" textAnchor="middle">c = Eₖ(m)</text>
+    <text x="310" y="88" fill="var(--fg-muted)" fontSize="12" textAnchor="middle">canal public (Eva ascultă)</text>
+    <g fill="var(--accent)" fontSize="13" fontWeight="600" textAnchor="middle">
+      <text x="125" y="146">k</text>
+      <text x="495" y="146">k</text>
+    </g>
+    <line x1="140" y1="142" x2="480" y2="142" stroke="var(--accent)" strokeWidth="1.5" strokeDasharray="5 4" />
+    <text x="310" y="170" fill="var(--accent)" fontSize="12" textAnchor="middle">canal sigur pentru cheie</text>
+  </svg>
+</Figure>
+
+Caracteristicile criptării simetrice:
+
+- aceeași cheie secretă, sau chei corelate eficient;
+- operații rapide, potrivite pentru volume mari de date;
+- problema operațională principală este **distribuirea și rotația cheilor**.
+
+### Câte chei trebuie?
+
+<Example title="Chei pereche-la-pereche">
+Fiecare dintre $n$ utilizatori are nevoie de o cheie cu fiecare dintre ceilalți $n - 1$. Dacă numeri așa, fiecare cheie apare de două ori (cheia A–B este și cheia B–A), deci împarți la 2:
+
+$$
+\frac{n(n-1)}{2}
+$$
+
+Pentru $n = 4$: $4 \cdot 3 / 2 = 6$, exact liniile din desen. Pentru $n = 10$: $10 \cdot 9 / 2 = 45$. Pentru $n = 1000$: $1000 \cdot 999 / 2 = 499\,500$. Numărul de chei crește aproximativ cu pătratul numărului de utilizatori.
+</Example>
+
+Rețelele mari evită această creștere cu **servere de chei**, **protocoale de acord de cheie** sau **chei de sesiune**:
+
+<Example title="Un administrator de încredere">
+Fiecare utilizator partajează **o singură** cheie de lungă durată cu un administrator. Pentru $n$ utilizatori există $n$ chei de lungă durată, nu $n(n-1)/2$: pentru 1000 de angajați, 1000 de chei în loc de 499 500.
+
+Când Ana vrea să vorbească cu Bogdan, administratorul generează o **cheie de sesiune** temporară și i-o trimite criptat fiecăruia, cu cheia de lungă durată a fiecăruia. Pentru $s$ sesiuni active există simultan $s$ chei de sesiune. Când sesiunea se încheie, cheia ei e aruncată: o cheie compromisă expune o singură sesiune, iar un utilizator nou aduce o singură cheie nouă de lungă durată.
+</Example>
+
+## Modelul cu cheie publică
+
+Bob generează o **pereche de chei**: o cheie publică $pk_B$ și o cheie privată $sk_B$. Publică $pk_B$ oriunde, chiar și pe canalul pe care îl ascultă Eva. Alice criptează pentru Bob cu $pk_B$; numai Bob, care deține $sk_B$, poate decripta.
+
+<Figure caption="Modelul cu cheie publică: Alice criptează cu cheia publică a lui Bob, Bob decriptează cu cheia lui privată." description="Alice trece mesajul m prin E cu cheia publică a lui Bob, pk_B, și trimite c pe canalul public. Bob trece c prin D cu cheia sa privată sk_B și obține m. Cheia pk_B ajunge la Alice pe canalul public, săgeata vine de la Bob.">
+  <svg viewBox="0 0 620 190" width="620" role="presentation" fontFamily="var(--font-sans)">
+    <defs>
+      <marker id="asym-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0 0 10 5 0 10z" fill="var(--fg-muted)" />
+      </marker>
+      <marker id="asym-arrow-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0 0 10 5 0 10z" fill="var(--accent)" />
+      </marker>
+    </defs>
+    <g fill="var(--fg)" fontSize="13" textAnchor="middle">
+      <text x="40" y="70">m</text>
+      <text x="580" y="70">m</text>
+      <text x="40" y="30" fontWeight="600">Alice</text>
+      <text x="580" y="30" fontWeight="600">Bob</text>
+    </g>
+    <g fill="var(--bg-sunken)" stroke="var(--fg)" strokeWidth="1.5">
+      <rect x="90" y="45" width="70" height="40" rx="8" />
+      <rect x="460" y="45" width="70" height="40" rx="8" />
+    </g>
+    <g fill="var(--fg)" fontSize="15" fontWeight="600" textAnchor="middle">
+      <text x="125" y="70">E</text>
+      <text x="495" y="70">D</text>
+    </g>
+    <g stroke="var(--fg-muted)" strokeWidth="1.5" markerEnd="url(#asym-arrow)">
+      <line x1="52" y1="65" x2="88" y2="65" />
+      <line x1="162" y1="65" x2="458" y2="65" />
+      <line x1="532" y1="65" x2="568" y2="65" />
+      <line x1="495" y1="128" x2="495" y2="88" />
+    </g>
+    <text x="310" y="55" fill="var(--fg)" fontSize="13" textAnchor="middle">c = E(pk_B, m)</text>
+    <text x="310" y="88" fill="var(--fg-muted)" fontSize="12" textAnchor="middle">canal public (Eva ascultă)</text>
+    <text x="495" y="146" fill="var(--fg)" fontSize="13" fontWeight="600" textAnchor="middle">sk_B (secretă)</text>
+    <path d="M470 142 C 400 170, 200 170, 128 92" fill="none" stroke="var(--accent)" strokeWidth="1.5" strokeDasharray="5 4" markerEnd="url(#asym-arrow-accent)" />
+    <text x="300" y="178" fill="var(--accent)" fontSize="12" textAnchor="middle">pk_B, publicată de Bob (o poate vedea oricine)</text>
+  </svg>
+</Figure>
+
+<Callout kind="def" title="Criptografia cu cheie publică (asimetrică)">
+Se folosește o pereche de chei cu roluri diferite: o cheie publică, pentru criptare (sau verificare), și o cheie privată, pentru decriptare (sau semnare). Determinarea cheii private din cheia publică trebuie să fie computațional infezabilă.
+</Callout>
+
+Caracteristicile criptării asimetrice:
+
+- pereche cheie publică / cheie privată;
+- nu cere o cheie secretă partajată dinainte între fiecare pereche de utilizatori: pentru $n$ utilizatori ajung $n$ perechi;
+- operațiile sunt, în general, mai costisitoare decât cele simetrice.
+
+<Callout kind="warn">
+Cheia publică nu trebuie ținută secretă; doar cheia privată. Iar pentru confidențialitate Alice criptează cu cheia **publică a lui Bob**, nu cu propria ei cheie privată.
+</Callout>
+
+### De unde vine securitatea?
+
+Din probleme matematice pentru care nu se cunosc algoritmi eficienți, pentru parametrii considerați. Exemplele clasice de ipoteze de dificultate:
+
+| Problema | Familia asociată |
+| --- | --- |
+| factorizarea numerelor întregi mari | RSA |
+| logaritmul discret | ElGamal, Diffie–Hellman |
+| logaritmul discret pe curbe eliptice | schemele ECC |
+
+„Dificil” în criptografie înseamnă: **nu se cunoaște un atac suficient de eficient pentru parametrii și resursele considerate**. Securitatea practică depinde și de parametri, implementare, protocol și modelul de atac.
+
+<Callout kind="note" title="Ce legătură are P vs. NP?">
+P conține problemele rezolvabile în timp polinomial, NP pe cele ale căror soluții se pot verifica în timp polinomial. Se știe că P ⊆ NP; dacă P = NP este o întrebare deschisă. Securitatea criptografiei cu cheie publică **nu** rezultă pur și simplu din ipoteza P ≠ NP: ea se bazează pe ipoteze de dificultate concrete și pe modele de securitate precise.
+</Callout>
+
+Conceptul a fost formulat public de Diffie și Hellman în 1976, iar RSA a fost publicat în 1978 (vezi [repere istorice](/cryptography/fundamentals/history/)). Le studiezi în [modulul 5](/cryptography/public-key/key-distribution/).
+
+## Simetric și asimetric, pe scurt
+
+| | Simetric | Cu cheie publică |
+| --- | --- | --- |
+| Chei | una secretă, comună | o pereche: publică și privată |
+| Viteză | rapid, potrivit pentru volume mari | în general mai lent |
+| Chei pentru $n$ utilizatori (comunicare în perechi) | $n(n-1)/2$ | $n$ perechi |
+| Problema principală | distribuirea și rotația cheilor | autenticitatea cheilor publice, costul operațiilor |
+
+## Două familii de cifruri simetrice
+
+| Cifru bloc | Cifru fluid |
+| --- | --- |
+| transformă blocuri de dimensiune fixă | generează un flux de cheie combinat cu datele, de regulă bit cu bit sau octet cu octet |
+| exemplu modern: AES | exemple: RC4 (istoric), familia Salsa20/ChaCha (modernă) |
+
+<Callout kind="warn">
+Un cifru bloc nu devine cifru fluid prin „micșorarea blocului la 1 bit”. În practică, moduri de operare precum CTR transformă un cifru bloc într-un generator de flux de cheie.
+</Callout>
+
+Câteva repere pe care le vei reîntâlni:
+
+- **DES** are importanță istorică, dar spațiul său de chei este insuficient pentru utilizări moderne. **3DES** a prelungit viața ecosistemului DES, dar este o soluție moștenită. **AES** este standardul simetric modern de referință pentru criptarea pe blocuri ([modulul 4](/cryptography/block-ciphers/block-cipher-concept/)).
+- **RC4** este important istoric, dar nu mai este considerat sigur pentru protocoale moderne. **Salsa20/ChaCha** ilustrează proiectarea modernă a cifrurilor fluide software. La cifrurile fluide, cheia, nonce-ul și interdicția de a reutiliza combinațiile critice sunt esențiale ([modulul 3](/cryptography/stream-ciphers/bits-and-xor/)).
+
+## Verifică-te
+
+<Check q="m1-quiz#asym-encrypt-key" />
+
+<Check q="m1-quiz#pairwise-50" />
+
+<Check q="m1-quiz#session-active" />
+
+## Sarcină
+
+Rezolvă [problemele 9 și 10](/cryptography/fundamentals/problems/) (100 de utilizatori; chei de sesiune).

@@ -8,6 +8,10 @@ goals:
   - "Numești serviciul de securitate (confidențialitate, integritate, autentificare, non-repudiere) care lipsește într-un scenariu."
   - "Descrii un sistem de criptare prin spațiul cheilor și funcțiile de criptare și decriptare."
   - "Clasifici un atac după informația pe care o are adversarul și estimezi costul forței brute."
+  - "Criptezi și decriptezi cu cifrul Caesar și verifici că D_k(E_k(m)) = m."
+  - "Calculezi numărul de chei pentru n utilizatori și numărul de blocuri al unui mesaj."
+  - "Recunoști condițiile secretului perfect și deosebești confuzia de difuzie."
+  - "Alegi primitiva potrivită (hash, MAC, semnătură, criptare) pentru un serviciu de securitate."
 items:
   - why-cryptography
   - security-services
@@ -17,4 +21,5 @@ items:
   - attacks-and-kerckhoffs
   - confusion-and-diffusion
   - primitives-map
+  - quiz
   - problems

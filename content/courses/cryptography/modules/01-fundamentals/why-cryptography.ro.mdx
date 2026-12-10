@@ -1,10 +1,123 @@
 ---
 title: "De ce avem nevoie de criptografie"
-description: "Canalul public, adversarul și ce se poate întâmpla cu un mesaj."
+description: "Canalul public, adversarul pasiv și activ, și diferența dintre criptare, hash, codificare și steganografie."
 overview:
-  - "Canalul public, adversarul și ce se poate întâmpla cu un mesaj."
-draft: true
-sources: ["Tema 1 - 2026 CrSI", "Materialul teoretic - Tema N1 (ro, ru)"]
+  - "De ce un mesaj trimis prin rețea trebuie protejat chiar dacă nu poți controla canalul."
+  - "Cine sunt Alice, Bob și Eva și ce poate face un adversar pasiv sau activ."
+  - "Prin ce diferă criptarea de hash, de codificare și de steganografie."
+  - "Ce înseamnă cuvântul „criptografie”, atunci și acum."
+duration: 15
+draft: false
+sources:
+  - "Tema 1 - 2026 CrSI, slides 3–14 (introducere, canal public, steganografie), 23–25 (Alice, Bob și adversarul)"
+  - "Materialul teoretic - Tema N1 (ro), slides 3–11, 17–19"
 ---
 
-În pregătire.
+## Introducere
+
+Trimiți un mesaj de pe telefon, conectat la rețeaua Wi-Fi a unei cafenele. Până la destinatar, mesajul trece prin routerul cafenelei, prin rețeaua furnizorului de internet, prin câteva servere pe care nu le-ai văzut niciodată. Pe niciuna dintre ele nu o controlezi. Oricine are acces la una dintre ele poate citi mesajul, îl poate copia sau îl poate schimba.
+
+<Scene
+  title="Un mesaj pe un canal pe care nu-l controlezi"
+  beats={[
+    { caption: "Alice vrea să-i trimită lui Bob codul de acces la sala de lectură.", say: { who: "alice", text: "Codul este 4821." }, focus: ["alice"] },
+    { caption: "Mesajul trece prin canal în clar. Eva, care are acces la canal, îl citește pe drum.", send: { from: "alice", to: "bob", label: "Codul este 4821", seenBy: "eva" } },
+    { caption: "Alice criptează mesajul înainte să-l trimită. Eva vede tot traficul, dar numai caractere fără sens.", send: { from: "alice", to: "bob", label: "Q7#vL0x!", sealed: true, seenBy: "eva" } },
+    { caption: "Bob are cheia și citește mesajul. Canalul a rămas la fel de nesigur; mesajul este acum protejat.", say: { who: "bob", text: "Am primit: 4821." }, focus: ["bob"] },
+  ]}
+/>
+
+Criptografia nu face canalul sigur. Ea oferă mecanisme matematice care protejează informația **chiar atunci când mediul de comunicare nu este de încredere**. Datele circulă prin domenii în care confidențialitatea contează mult: medicină, justiție, comerț, administrație, stat.
+
+## Canalul public și adversarul
+
+Cursul folosește mereu aceeași distribuție:
+
+| Personaj | Rolul |
+| --- | --- |
+| **Alice** | expeditorul legitim |
+| **Bob** | destinatarul legitim |
+| **Eva** (în literatură și Eve, Oscar sau Trudy) | adversarul sau criptanalistul |
+
+Între Alice și Bob se află un **canal public**: rețeaua, aerul, poșta. Presupunem că adversarul îl poate observa și, uneori, îl poate controla parțial.
+
+<Callout kind="key">
+Un adversar poate observa comunicarea chiar dacă mesajul nu îi este destinat. De aceea protecția nu trebuie să depindă de secretul canalului.
+</Callout>
+
+## Adversar pasiv și adversar activ
+
+Nu toți adversarii fac același lucru. Uită-te la două variante ale aceleiași povești:
+
+<Scene
+  title="Pasiv: Eva doar ascultă"
+  beats={[
+    { caption: "Alice îi trimite lui Bob un ordin de plată. Eva stă pe canal.", send: { from: "alice", to: "bob", label: "Plătește 200 lei lui Ion", seenBy: "eva" } },
+    { caption: "Eva copiază mesajul pentru o analiză ulterioară. Mesajul ajunge la Bob neschimbat.", say: { who: "eva", text: "Notez tot." }, focus: ["eva"] },
+  ]}
+/>
+
+<Scene
+  title="Activ: Eva schimbă traficul"
+  beats={[
+    { caption: "Alice trimite același ordin. De data aceasta Eva îl oprește pe drum.", send: { from: "alice", to: "eva", label: "Plătește 200 lei lui Ion" } },
+    { caption: "Eva schimbă suma și beneficiarul, apoi trimite mesajul mai departe ca și cum ar veni de la Alice.", send: { from: "eva", to: "bob", label: "Plătește 900 lei Evei" } },
+    { caption: "Bob primește un ordin pe care Alice nu l-a scris niciodată.", say: { who: "bob", text: "Execut ordinul." }, focus: ["bob"] },
+  ]}
+/>
+
+| Adversar pasiv | Adversar activ |
+| --- | --- |
+| ascultă | modifică mesaje |
+| înregistrează | injectează mesaje noi |
+| analizează | reordonează sau șterge mesaje |
+| nu modifică traficul | încearcă să se dea drept altcineva (impersonare) |
+
+Prima poveste arată de ce avem nevoie de **confidențialitate**. A doua arată că, singură, confidențialitatea nu ajunge: Eva poate schimba octeți chiar fără să-i înțeleagă. Bob trebuie să poată **detecta modificarea** și, când e necesar, să verifice **cine a trimis mesajul**. Aceste nevoi devin serviciile de securitate din [lecția următoare](/cryptography/fundamentals/security-services/).
+
+<Callout kind="warn">
+Retrimiterea unui mesaj vechi, valid, este tot un atac activ, chiar dacă Eva nu schimbă niciun bit din el: ea injectează un mesaj în canal.
+</Callout>
+
+## Ce nu trebuie confundat
+
+Patru transformări par asemănătoare, dar au scopuri diferite. Ia același mesaj, „ÎNTÂLNIRE LA 5”, și vezi ce face fiecare cu el:
+
+| Transformarea | Ce face | Ce vede Eva | Scop de securitate? |
+| --- | --- | --- | --- |
+| **Criptare** | ascunde sensul mesajului printr-o transformare controlată de o cheie | un text criptat fără sens; Bob, cu cheia, recuperează mesajul | da |
+| **Funcție hash** | produce o amprentă de lungime fixă | o valoare scurtă din care mesajul nu se poate recupera; nici nu e destinată asta | da (integritate) |
+| **Codificare** | schimbă reprezentarea datelor (de exemplu, din litere în numere) | oricine cunoaște codificarea citește mesajul | nu |
+| **Steganografie** | ascunde însăși existența mesajului | o fotografie de vacanță obișnuită | da |
+
+### Criptografie și steganografie
+
+| Criptografie | Steganografie |
+| --- | --- |
+| ascunde **conținutul** | ascunde **existența** mesajului |
+| existența mesajului poate fi evidentă | mesajul e inserat într-un obiect aparent inocent (o imagine, un text, un fișier audio) |
+| Eva vede textul criptat, dar nu îl poate interpreta | numai participanții știu că există informație ascunsă |
+
+Cele două se pot combina: Alice criptează mesajul și apoi ascunde textul criptat într-o imagine. Dacă Eva descoperă totuși că imaginea conține ceva, dă peste un text criptat.
+
+## Ce înseamnă „criptografie”
+
+Cuvântul vine din greacă: *kryptós*, „ascuns”, și *graphein*, „a scrie”. Sensul istoric este deci „scriere secretă”. Sensul de astăzi e mai larg:
+
+<Callout kind="def" title="Criptografia">
+Metode matematice pentru comunicarea și prelucrarea sigură a informației în prezența adversarilor.
+</Callout>
+
+În [lecția despre serviciile de securitate](/cryptography/fundamentals/security-services/) vei vedea definiția completă, cu cele patru servicii pe care le oferă criptografia.
+
+## Verifică-te
+
+<Check q="m1-quiz#stego-vs-crypto" />
+
+<Check q="m1-quiz#adversary-record" />
+
+<Check q="m1-quiz#adversary-active-actions" />
+
+## Sarcină
+
+Rezolvă [problema 4](/cryptography/fundamentals/problems/) (clasifică adversarul) și întrebarea 2 din [problema 1](/cryptography/fundamentals/problems/).
