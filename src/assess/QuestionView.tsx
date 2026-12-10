@@ -100,7 +100,9 @@ export function QuestionView({ prepared, value, onChange, checked, correct, loca
             disabled={checked}
             value={typeof value === "string" ? value : ""}
             onChange={(e) => onChange(e.target.value)}
-            placeholder={s.yourAnswer}
+            placeholder={
+              q.type === "text" && q.format === "hex" ? s.placeholderHex : q.type === "text" && q.format === "bits" ? s.placeholderBits : s.yourAnswer
+            }
             className={`w-full max-w-sm rounded-[var(--radius-md)] border bg-bg-elevated px-4 py-2.5 text-[1.0625rem] outline-offset-2 focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-default ${
               checked ? (correct ? "border-success bg-success-soft" : "border-danger bg-danger-soft") : "border-separator-strong"
             } ${q.type === "numeric" ? "font-mono tabular-nums" : ""}`}
