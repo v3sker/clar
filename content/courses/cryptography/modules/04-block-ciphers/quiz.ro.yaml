@@ -9,6 +9,96 @@ draft: true
 questions:
   # --- concept, SP and Feistel, Serpent and Twofish (lessons block-cipher-concept, sp-and-feistel, serpent-and-twofish) ---
 
+  - id: block-pad-bytes
+    type: numeric
+    q: "Un mesaj de 21 de octeți se criptează cu AES-128 (bloc de 16 octeți). Completezi cu zerouri doar ultimul bloc incomplet. Câți octeți de completare adaugi?"
+    answer: 11
+    explain: "Sunt ⌈21/16⌉ = 2 blocuri, deci 2 · 16 − 21 = 11 octeți. Răspunsul 5 este numărul de octeți de mesaj din ultimul bloc, nu al celor adăugați; 3 ar fi completarea pentru blocurile de 8 octeți ale DES."
+    tags: [exam]
+
+  - id: block-pad-one-zeros
+    type: text
+    format: bits
+    q: "Blocurile au 8 biți. Completează mesajul 110 cu regula „un bit 1, apoi zerouri”. Scrie blocul rezultat (8 biți)."
+    answer: "1101 0000"
+    explain: "Adaugi un 1 după mesaj, apoi patru zerouri până la 8 biți: 110 · 1 · 0000. Blocul 1100 0000 este completarea cu zerouri, ambiguă: îl dau și 11, și 110."
+    tags: [exam]
+
+  - id: block-avalanche-hamming
+    type: numeric
+    q: "Două mesaje de 8 biți care diferă printr-un singur bit dau, cu aceeași cheie, criptotextele 5D și E8 (hexazecimal). Care este distanța Hamming dintre criptotexte?"
+    answer: 5
+    explain: "5D ⊕ E8 = 0101 1101 ⊕ 1110 1000 = 1011 0101, care are 5 biți egali cu 1. Cine scade valorile (E8 − 5D = 8B) nu face XOR."
+    tags: [exam]
+
+  - id: block-ideal-avalanche
+    type: numeric
+    q: "Un cifru are blocuri de 128 de biți. În medie, câți biți ai criptotextului ar trebui să se schimbe când schimbi un singur bit al textului clar?"
+    answer: 64
+    explain: "Avalanșa ideală schimbă în medie aproximativ jumătate din biți: 128 / 2 = 64 (slide-ul 14). 128 ar însemna că ieșirea se complementează mereu, ceea ce e la fel de previzibil ca nicio schimbare."
+
+  - id: sp-round-ciphertext
+    type: text
+    format: bits
+    q: "Runda SP este C = π(S(P ⊕ K)), cu S pe grupuri de 3 biți dată de (6, 5, 0, 3, 7, 2, 1, 4) pentru intrările 0, …, 7 și π(b₁…b₆) = (b₁, b₄, b₂, b₅, b₃, b₆). Pentru P = 110100 și K = 011010, calculează C (6 biți)."
+    answer: "001001"
+    explain: "P ⊕ K = 101 110, adică 5 și 6; S(5) = 2 = 010 și S(6) = 1 = 001, deci 010 001. Permutarea ia biții b₁, b₄, b₂, b₅, b₃, b₆: 001001. Rezultatul 010001 a sărit peste permutare."
+    tags: [exam]
+
+  - id: sp-sbox-bijective
+    type: single
+    q: "Într-o rundă SP, S-boxa dă aceeași ieșire pentru două intrări diferite. Ce se întâmplă?"
+    options:
+      - "Runda rămâne inversabilă, pentru că XOR-ul cu cheia este bijectiv."
+      - "Permutarea care urmează desparte cele două ieșiri egale."
+      - "Două mesaje diferite dau același criptotext, iar Bob nu mai poate decripta univoc."
+      - "Nimic, ca în rețeaua Feistel, unde f nu trebuie să fie inversabilă."
+    answer: 2
+    explain: "Decriptarea SP aplică S⁻¹, care nu există dacă S nu e bijectivă (problema 3c). Ultima variantă amestecă rețeaua SP cu Feistel: la Feistel S-boxele din f pot fi neinversabile, la SP nu."
+
+  - id: feistel-ciphertext
+    type: text
+    format: hex
+    q: "Rețea Feistel cu două runde pe jumătăți de 4 biți: L₀ = 5, R₀ = C, K₁ = 7, K₂ = 3, f(R, K) = R AND K, Lᵢ = Rᵢ₋₁, Rᵢ = Lᵢ₋₁ ⊕ f(Rᵢ₋₁, Kᵢ). Calculează C = R₂ ∥ L₂ (2 cifre hexazecimale)."
+    answer: "D1"
+    explain: "f(C, 7) = 4, deci L₁ = C și R₁ = 5 ⊕ 4 = 1. Apoi f(1, 3) = 1, deci L₂ = 1 și R₂ = C ⊕ 1 = D: C = D1. Răspunsul 1D uită interschimbarea finală (L₂ ∥ R₂)."
+    tags: [exam]
+
+  - id: feistel-why-invertible
+    type: single
+    q: "De ce poți decripta o rețea Feistel chiar dacă funcția de rundă f nu este inversabilă?"
+    options:
+      - "Pentru că decriptarea calculează f⁻¹ cu subcheile în ordine inversă."
+      - "Pentru că la inversarea rundei intrarea lui f este deja cunoscută (Rᵢ₋₁ = Lᵢ), deci f doar se recalculează."
+      - "Pentru că f se aplică de două ori și se anulează singură."
+      - "Pentru că rețeaua Feistel cere totuși ca S-boxele din f să fie bijective."
+    answer: 1
+    explain: "Lᵢ₋₁ = Rᵢ ⊕ f(Lᵢ, Kᵢ): f se evaluează pe o valoare cunoscută, nu se inversează (slide-ul 28). Prima variantă descrie decriptarea SP, care chiar cere inverse."
+
+  - id: serpent-sbox-rounds
+    type: numeric
+    q: "Serpent are 32 de runde și 8 S-boxe diferite, folosite pe rând. În câte runde este folosită fiecare S-box?"
+    answer: 4
+    explain: "Runda i folosește S-boxa S(i mod 8), deci fiecare apare de 32 / 8 = 4 ori. 32 este numărul de copii ale S-boxei dintr-o singură rundă (128 / 4), nu numărul de runde."
+
+  - id: finalists-structure
+    type: single
+    q: "Ce construcție folosesc finaliștii AES Serpent și Twofish?"
+    options:
+      - "Serpent: rețea Feistel; Twofish: rețea SP."
+      - "Amândoi: rețele SP, ca AES."
+      - "Serpent: rețea SP; Twofish: rețea Feistel."
+      - "Amândoi: rețele Feistel, ca DES."
+    answer: 2
+    explain: "Serpent repetă XOR cu subcheia, S-boxe în paralel și o transformare liniară, adică o rețea SP. Twofish are 16 runde Feistel cu funcția F din S-boxe dependente de cheie, MDS și PHT."
+
+  - id: twofish-pht
+    type: numeric
+    q: "Transformarea pseudo-Hadamard din Twofish este a′ = a + b, b′ = a + 2b (mod 2³²). Pentru a = 5 și b = 2³² − 2, calculează b′ (în zecimal)."
+    answer: 1
+    explain: "5 + 2(2³² − 2) = 2 · 2³² + 1, iar modulo 2³² rămâne 1. Cine uită reducerea modulo 2³² obține un număr de 34 de biți, care nu încape într-un cuvânt."
+
+
   # --- DES (lessons des-overview, des-round-function, des-key-schedule) ---
   - id: des-rounds
     type: single
@@ -90,5 +180,78 @@ questions:
   # --- 3DES, DES-X and modes (lessons triple-des-and-desx, ecb-and-cbc, cfb-ofb-ctr) ---
 
   # --- AES (lessons aes-overview, aes-round, aes-key-expansion) ---
+  - id: aes-rounds-192
+    type: single
+    q: "Câte runde aplică AES unui bloc când cheia are 192 de biți?"
+    options: ["10", "12", "14", "16"]
+    answer: 1
+    explain: "Cheia de 192 de biți are Nk = 6 cuvinte, iar pentru Nk = 6 AES face Nr = 12 runde (Tabelul 2.3.14). 10 este pentru cheia de 128 de biți, 14 pentru cea de 256, iar 16 sunt rundele DES."
+    tags: [exam]
+
+  - id: aes-key-words
+    type: numeric
+    q: "Câte cuvinte de 32 de biți are cheia expandată la AES-256?"
+    answer: 60
+    explain: "AES-256 are Nr = 14 runde și are nevoie de Nr + 1 = 15 chei de rundă a câte Nb = 4 cuvinte: 4 · 15 = 60. Cine uită cheia k₀ de dinaintea primei runde obține 56."
+    tags: [exam]
+
+  - id: aes-round-order
+    type: order
+    q: "Ordonează transformările unei runde AES obișnuite (nu ultima)."
+    options:
+      - "SubBytes"
+      - "ShiftRows"
+      - "MixColumns"
+      - "AddRoundKey"
+    answer: [0, 1, 2, 3]
+    explain: "Runda începe cu substituția neliniară, continuă cu blocul de difuzie (ShiftRows, apoi MixColumns) și se termină cu cheia de rundă. Ultima rundă sare doar peste MixColumns; AddRoundKey cu cheia k₀ se face o singură dată, înainte de runda 1."
+
+  - id: aes-sbox-lookup
+    type: text
+    format: hex
+    q: "Un octet al tabloului de stare este $\\{\\mathrm{9a}\\}$. Ce octet scrie SubBytes în locul lui? Scrie 2 cifre hexazecimale."
+    answer: "b8"
+    explain: "Prima cifră, 9, alege rândul x, iar a doua, a, coloana y din S-box: la intersecție e b8. Dacă inversezi rândul cu coloana (rândul a, coloana 9) citești d3."
+    tags: [exam]
+
+  - id: aes-xtime
+    type: text
+    format: hex
+    q: "Calculează în GF(2⁸) produsul $\\{02\\} \\cdot \\{\\mathrm{b5}\\}$. Scrie 2 cifre hexazecimale."
+    answer: "71"
+    explain: "b5 = 1011 0101 are bitul cel mai semnificativ 1, deci deplasarea la stânga dă 0110 1010 = 6a cu un bit ieșit din octet, iar atunci adaugi (XOR) 1b: 6a ⊕ 1b = 71. Cine uită reducerea modulo m(x) rămâne la 6a."
+    tags: [exam]
+
+  - id: aes-mixcolumn-byte
+    type: text
+    format: hex
+    q: "O coloană a tabloului de stare este $(01, 02, 03, 04)$ de sus în jos. Calculează primul octet al coloanei după MixColumns, $s'_0 = \\{02\\}s_0 \\oplus \\{03\\}s_1 \\oplus s_2 \\oplus s_3$. Scrie 2 cifre hexazecimale."
+    answer: "03"
+    explain: "{02}·01 = 02, {03}·02 = 02 ⊕ 04 = 06, deci 02 ⊕ 06 ⊕ 03 ⊕ 04 = 03. Dacă aduni ca numere obișnuite (2 + 6 + 3 + 4 = 15 = 0f) folosești adunarea întregilor în loc de XOR."
+    tags: [exam]
+
+  - id: aes-shiftrows
+    type: text
+    format: hex
+    q: "Tabloul de stare conține octeții 00, 01, …, 0f, scriși coloană cu coloană (coloana 0 este 00 01 02 03). Ce conține coloana 0 după ShiftRows, de sus în jos? Scrie 4 octeți în hexazecimal."
+    answer: "00 05 0a 0f"
+    explain: "Rândul r se rotește cu r poziții la stânga, deci în coloana 0 ajunge octetul din coloana r: 00 (rândul 0), 05, 0a, 0f. Rotirea la dreapta (InvShiftRows) ar da 00 0d 0a 07."
+    tags: [exam]
+
+  - id: aes-key-w4
+    type: text
+    format: hex
+    q: "Cheia AES-128 are toți cei 16 octeți egali cu 00, deci $w_0 = w_3 = 00\\,00\\,00\\,00$. Calculează $w_4$. Scrie 4 octeți în hexazecimal."
+    answer: "62 63 63 63"
+    explain: "RotWord(00 00 00 00) nu schimbă nimic, SubWord dă 63 63 63 63 (S-box-ul duce 00 în 63), XOR cu Rcon₁ = 01 00 00 00 dă 62 63 63 63, iar XOR cu w₀ = 0 nu mai schimbă nimic. Cine uită Rcon răspunde 63 63 63 63."
+    tags: [exam]
+
+  - id: aes-rcon-9
+    type: text
+    format: hex
+    q: "$Rcon_i = (x^{i-1}, 00, 00, 00)$. Care este primul octet al lui $Rcon_9$? Scrie 2 cifre hexazecimale."
+    answer: "1b"
+    explain: "$x^7$ = 80, iar $x^8$ = 80 · {02}: bitul ieșit din octet cere XOR cu 1b, deci rezultatul este 1b (Tabelul 2.3.16). Cine continuă dublarea fără reducere scrie 100, care nu mai încape într-un octet."
+
 
   # --- test-paper questions (quiz + problems worker) ---

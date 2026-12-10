@@ -1,10 +1,178 @@
 ---
 title: "AES: extinderea cheii"
-description: "Cum se obțin cheile de rundă din cheia AES."
+description: "Cum se obțin cele 11 chei de rundă AES-128 din cheia de 16 octeți: RotWord, SubWord și Rcon."
 overview:
-  - "Cum se obțin cheile de rundă din cheia AES."
-draft: true
-sources: ["Criptografie_Tema_4_prezentare_2026", "Material teoretic - Tema N4 (ro, ru)", "Cifruri_bloc_Probleme_rezolvari_variante_evaluare", "Criptografie_Laborator_3_Cifruri_bloc_2026", "Tema 4. Sarcini pentru lucrul individual"]
+  - "Câte cuvinte produce extinderea cheii și cum se grupează în chei de rundă."
+  - "Regula obișnuită: un XOR între două cuvinte anterioare."
+  - "Cuvintele de pe poziții multiplu de Nk: RotWord, SubWord și Rcon."
+  - "Ce se schimbă pentru cheile de 192 și 256 de biți."
+  - "Ce proprietăți urmărește această construcție."
+duration: 20
+draft: false
+sources:
+  - "Material teoretic - Tema N4 (ru), pp. 105–113 (algoritmul de extindere a cheii, Rcon, Fig. 2.3.24–2.3.26)"
+  - "Material teoretic - Tema N4 (ro), pp. 99–178"
+  - "FIPS-197, Anexa C.1 (cheia 00 01 … 0f)"
 ---
 
-În pregătire.
+## Introducere
+
+AES-128 are 10 runde și mai face un XOR cu cheia înainte de prima rundă. Îi trebuie deci 11 chei de rundă de câte 16 octeți, adică 176 de octeți. Tu ai dat doar 16. Restul de 160 se obțin dintr-o regulă care, de cele mai multe ori, face un singur XOR. Gândește-te la un șir de cuvinte de 4 octeți în care fiecare cuvânt nou se uită la vecinul din stânga și la cuvântul aflat cu 4 poziții mai în urmă. O dată la 4 cuvinte, vecinul trece mai întâi printr-o mică transformare neliniară. Asta e toată extinderea cheii.
+
+<Figure caption="Extinderea cheii AES-128: fiecare cuvânt nou este XOR între cuvântul de cu 4 poziții în urmă și cuvântul precedent. La pozițiile multiplu de 4, cuvântul precedent trece întâi prin g = RotWord, SubWord și Rcon." description="Două rânduri de câte patru casete. Rândul de sus: w0, w1, w2, w3 (cheia). Rândul de jos: w4, w5, w6, w7. Din fiecare casetă de sus coboară o săgeată spre un cerc XOR deasupra casetei corespunzătoare de jos. Din w3 pleacă o săgeată spre un bloc g (RotWord, SubWord, ⊕ Rcon1), care intră în XOR-ul lui w4. Între w4 și w5, w5 și w6, w6 și w7 sunt săgeți orizontale scurte, care arată că fiecare cuvânt nou intră în XOR-ul următorului.">
+  <svg viewBox="0 0 560 250" width="560" role="presentation" fontFamily="var(--font-sans)" fontSize="13">
+    <defs>
+      <marker id="aes-kx-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0 0 10 5 0 10z" fill="var(--fg-muted)" />
+      </marker>
+    </defs>
+    <g fill="var(--bg-elevated)" stroke="var(--separator)" strokeWidth="1.2">
+      <rect x="20" y="20" width="90" height="34" rx="7" fill="var(--note-soft)" />
+      <rect x="130" y="20" width="90" height="34" rx="7" fill="var(--note-soft)" />
+      <rect x="240" y="20" width="90" height="34" rx="7" fill="var(--note-soft)" />
+      <rect x="350" y="20" width="90" height="34" rx="7" fill="var(--note-soft)" />
+      <rect x="20" y="190" width="90" height="34" rx="7" fill="var(--success-soft)" />
+      <rect x="130" y="190" width="90" height="34" rx="7" />
+      <rect x="240" y="190" width="90" height="34" rx="7" />
+      <rect x="350" y="190" width="90" height="34" rx="7" />
+      <rect x="460" y="92" width="84" height="64" rx="8" fill="var(--accent-soft)" />
+    </g>
+    <g fill="var(--fg)" textAnchor="middle">
+      <text x="65" y="42">w₀</text>
+      <text x="175" y="42">w₁</text>
+      <text x="285" y="42">w₂</text>
+      <text x="395" y="42">w₃</text>
+      <text x="65" y="212">w₄</text>
+      <text x="175" y="212">w₅</text>
+      <text x="285" y="212">w₆</text>
+      <text x="395" y="212">w₇</text>
+      <text x="502" y="113" fontWeight="600">g</text>
+      <text x="502" y="130" fontSize="11" fill="var(--fg-muted)">Rot, Sub</text>
+      <text x="502" y="145" fontSize="11" fill="var(--fg-muted)">⊕ Rcon₁</text>
+    </g>
+    <g fill="var(--bg)" stroke="var(--fg-muted)" strokeWidth="1.2">
+      <circle cx="65" cy="150" r="11" />
+      <circle cx="175" cy="150" r="11" />
+      <circle cx="285" cy="150" r="11" />
+      <circle cx="395" cy="150" r="11" />
+    </g>
+    <g stroke="var(--fg-muted)" strokeWidth="1.2">
+      <line x1="54" y1="150" x2="76" y2="150" /><line x1="65" y1="139" x2="65" y2="161" />
+      <line x1="164" y1="150" x2="186" y2="150" /><line x1="175" y1="139" x2="175" y2="161" />
+      <line x1="274" y1="150" x2="296" y2="150" /><line x1="285" y1="139" x2="285" y2="161" />
+      <line x1="384" y1="150" x2="406" y2="150" /><line x1="395" y1="139" x2="395" y2="161" />
+    </g>
+    <g stroke="var(--fg-muted)" strokeWidth="1.2" fill="none" markerEnd="url(#aes-kx-arrow)">
+      <line x1="65" y1="54" x2="65" y2="137" />
+      <line x1="175" y1="54" x2="175" y2="137" />
+      <line x1="285" y1="54" x2="285" y2="137" />
+      <line x1="395" y1="54" x2="395" y2="137" />
+      <line x1="65" y1="161" x2="65" y2="188" />
+      <line x1="175" y1="161" x2="175" y2="188" />
+      <line x1="285" y1="161" x2="285" y2="188" />
+      <line x1="395" y1="161" x2="395" y2="188" />
+      <path d="M440 37 H502 V90" />
+      <path d="M502 156 V176 H90 V156 H78" />
+      <path d="M110 207 H122 V150 H162" />
+      <path d="M220 207 H232 V150 H272" />
+      <path d="M330 207 H342 V150 H382" />
+    </g>
+  </svg>
+</Figure>
+
+## Cheia expandată
+
+<Example title="AES-128 (cheia din FIPS-197, Anexa C.1)">
+Cheia 00 01 02 … 0f se taie în 4 cuvinte: $w_0 = 00010203$, $w_1 = 04050607$, $w_2 = \mathrm{08090a0b}$, $w_3 = \mathrm{0c0d0e0f}$. Acestea sunt chiar cheia de rundă $k_0$. Extinderea continuă până la $w_{43}$, iar fiecare grup de 4 cuvinte este o cheie de rundă:
+
+<AesRoundKeys cipherKey="000102030405060708090a0b0c0d0e0f" title="Cele 11 chei de rundă ale cheii 00 01 … 0f" />
+
+Ultima cheie de rundă, $k_{10}$, este 13111d7f e3944a17 f307a78b 4d2b30c5.
+</Example>
+
+<Callout kind="def" title="Cheia expandată (ru, p. 106)">
+Din cheia de $N_k$ cuvinte, extinderea produce tabloul $w_0, \dots, w_{N_b(N_r+1)-1}$. Primele $N_k$ cuvinte sunt cheia însăși. Cheia de rundă $k_{round}$ este formată din cuvintele $w_{4 \cdot round}, \dots, w_{4 \cdot round + 3}$, folosite ca cele 4 coloane la AddRoundKey.
+</Callout>
+
+## Regula obișnuită: un XOR
+
+<Example title="w₅">
+Indicele 5 nu este multiplu de $N_k = 4$, deci
+
+$$
+w_5 = w_1 \oplus w_4 = 04050607 \oplus \mathrm{d6aa74fd} = \mathrm{d2af72fa}.
+$$
+
+Exact la fel se obțin $w_6 = w_2 \oplus w_5$ și $w_7 = w_3 \oplus w_6$.
+</Example>
+
+<Callout kind="def" title="Cazul obișnuit">
+Dacă $i \bmod N_k \ne 0$: $w_i = w_{i - N_k} \oplus w_{i-1}$.
+</Callout>
+
+## Pozițiile multiplu de Nk: RotWord, SubWord, Rcon
+
+<Example title="w₄">
+Indicele 4 este multiplu de $N_k$, deci cuvântul precedent, $w_3 = \mathrm{0c0d0e0f}$, trece întâi prin trei transformări:
+
+- **RotWord** rotește octeții cu o poziție la stânga: 0d 0e 0f 0c;
+- **SubWord** trece fiecare octet prin S-box-ul de la SubBytes: d7 ab 76 fe;
+- **XOR cu Rcon₁** = 01 00 00 00: d6 ab 76 fe.
+
+Apoi $w_4 = w_0 \oplus \mathrm{d6ab76fe} = 00010203 \oplus \mathrm{d6ab76fe} = \mathrm{d6aa74fd}$. Treci prin primii 8 pași; pașii 4 și 8 sunt cei cu transformări.
+
+<AesKeyExpansionSteps cipherKey="000102030405060708090a0b0c0d0e0f" count={8} title="Cuvintele w₄ … w₁₁" />
+</Example>
+
+<Callout kind="def" title="Algoritmul de extindere a cheii (ru, p. 107)">
+```
+pentru i = 0 … Nk−1:
+    w[i] := (key[4i], key[4i+1], key[4i+2], key[4i+3])
+pentru i = Nk … Nb·(Nr+1) − 1:
+    temp := w[i−1]
+    dacă i mod Nk = 0:
+        temp := SubWord(RotWord(temp)) ⊕ Rcon[i / Nk]
+    altfel, dacă Nk > 6 și i mod Nk = 4:
+        temp := SubWord(temp)
+    w[i] := w[i−Nk] ⊕ temp
+```
+
+$\text{RotWord}(a_0, a_1, a_2, a_3) = (a_1, a_2, a_3, a_0)$, SubWord aplică S-box-ul pe fiecare octet, iar $Rcon_j = (x^{j-1}, 00, 00, 00)$, cu puterile lui $x = \{02\}$ calculate în GF(2⁸) (ru, p. 109):
+
+| $j$ | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| $Rcon_j$ | 01 | 02 | 04 | 08 | 10 | 20 | 40 | 80 | 1b | 36 |
+
+</Callout>
+
+<Callout kind="warn">
+Indicele lui Rcon este $i / N_k$, nu $i$: pentru $w_4$ folosești $Rcon_1$, pentru $w_8$ $Rcon_2$. Și după 80 nu urmează 100: $\{02\} \cdot 80$ iese din octet, deci se reduce cu $\mathrm{1b}$, iar $Rcon_9 = \mathrm{1b}$. Tot aici apare greșeala de a uita RotWord: SubWord(0c 0d 0e 0f) = fe d7 ab 76, alt cuvânt, care strică toate cheile de rundă care urmează.
+</Callout>
+
+## Chei de 192 și 256 de biți
+
+Algoritmul este același, doar $N_k$ se schimbă: 6 cuvinte pentru AES-192 (52 de cuvinte în total, 13 chei de rundă), 8 pentru AES-256 (60 de cuvinte, 15 chei de rundă). Pentru $N_k = 8$ apare un pas în plus: la $i \bmod 8 = 4$ cuvântul precedent trece prin SubWord, fără RotWord și fără Rcon (ru, p. 110). Testele cursului verifică toate trei variantele pe vectorii FIPS-197.
+
+<Callout kind="warn">
+Cheile de rundă au mereu 4 cuvinte, fiindcă blocul are 4 coloane, chiar dacă cheia AES-256 are 8. O cheie de rundă nu coincide deci cu o „bucată de cheie” de $N_k$ cuvinte: la AES-192, $k_1$ este format din $w_4, w_5$ (ultimele două cuvinte ale cheii) și $w_6, w_7$ (primele două cuvinte calculate).
+</Callout>
+
+## De ce așa
+
+Construcția urmărește câteva proprietăți (ru, p. 113):
+
+- **Neliniaritate.** Datorită lui SubWord, cine cunoaște o parte din cheie sau din cheile de rundă nu poate deduce ușor restul.
+- **Chei diferite, chei de rundă diferite.** Două chei secrete distincte dau seturi diferite de chei de rundă.
+- **Fiecare bit contează în mai multe runde.** Un bit al cheii influențează cheile mai multor runde.
+- **Fără simetrii.** Constantele Rcon diferă de la o rundă la alta și rup simetriile care ar putea apărea altfel.
+- **Fără chei slabe.** AES nu are chei slabe, spre deosebire de DES.
+
+## Verifică-te
+
+<Check q="m4-quiz#aes-key-w4" />
+
+<Check q="m4-quiz#aes-rcon-9" />
+
+## Sarcină
+
+În „Tema 4. Sarcini pentru lucrul individual”, sarcina 20 cere coloana a cincea a cheii expandate, adică $w_4$, iar sarcina 23 toate cheile de rundă pentru o cheie dată. Exercițiul din materialul teoretic (ru, p. 122) dă cheia ca text: scrie-o în ASCII, împarte-o în 4 cuvinte și aplică pașii de mai sus. Vezi și [lucrul individual 4](/cryptography/block-ciphers/individual-4/).

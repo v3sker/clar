@@ -1,10 +1,289 @@
 ---
 title: "Rețele SP și rețele Feistel"
-description: "Cele două construcții din care sunt făcute cifrurile bloc moderne."
+description: "Cele două construcții din care sunt făcute cifrurile bloc moderne, urmărite pe câte o rundă de mână."
 overview:
-  - "Cele două construcții din care sunt făcute cifrurile bloc moderne."
-draft: true
-sources: ["Criptografie_Tema_4_prezentare_2026", "Material teoretic - Tema N4 (ro, ru)", "Cifruri_bloc_Probleme_rezolvari_variante_evaluare", "Criptografie_Laborator_3_Cifruri_bloc_2026", "Tema 4. Sarcini pentru lucrul individual"]
+  - "O rundă substituție-permutare: XOR cu subcheia, S-boxe, P-box."
+  - "De ce rețeaua SP are nevoie de S-boxe inversabile."
+  - "O rețea Feistel criptată și decriptată pas cu pas."
+  - "De ce rețeaua Feistel se inversează chiar dacă funcția de rundă nu se inversează."
+  - "Ce cifruri folosesc fiecare construcție."
+duration: 25
+draft: false
+sources:
+  - "Criptografie_Tema_4_prezentare_2026, slides 16–33 (rețeaua SP, Fig. 2.3.2, S-box, P-box; rețeaua Feistel, Fig. 2.3.3, inversabilitatea, istoric, dimensiuni)"
+  - "Material teoretic - Tema N4 (ro), pp. 16–33; (ru), pp. 13–28"
+  - "Cifruri_bloc_Probleme_rezolvari_variante_evaluare, problemele 3–4"
 ---
 
-În pregătire.
+## Introducere
+
+Ia funcția $f(R, K) = R \text{ AND } K$ pe 4 biți, cu $K = \mathrm{A} = 1010$. Pentru $R = 0$ și pentru $R = 1$ dă același rezultat, 0. Din ieșirea ei nu poți spune care a fost intrarea, deci $f$ nu se poate inversa. Și totuși, construiești din ea un cifru pe care Bob îl decriptează fără greș.
+
+Lecția arată cele două construcții din care sunt făcute aproape toate cifrurile bloc moderne. **Rețeaua substituție-permutare** cere ca fiecare piesă să fie inversabilă. **Rețeaua Feistel** ocolește cerința asta cu un truc simplu. Pe amândouă le urmărești pe câte o rundă didactică, cu numere mici, din problemele profesorului.
+
+## Rețeaua substituție-permutare
+
+<Example title="O rundă SP pe 6 biți (problema 3)">
+Runda are forma $C = \pi(S(P \oplus K))$, cu $P = 001101$ și $K = 010011$. Substituția $S$ se aplică separat fiecărui grup de 3 biți, după tabelul:
+
+| $x$ | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|---|
+| $S(x)$ | 6 | 5 | 0 | 3 | 7 | 2 | 1 | 4 |
+
+Permutarea este $\pi(b_1 \dots b_6) = (b_1, b_4, b_2, b_5, b_3, b_6)$, cu biții numerotați de la stânga.
+
+<BitGrid
+  title="C = π(S(P ⊕ K))"
+  group={3}
+  rows={[
+    { label: "P", value: "001101" },
+    { label: "K", value: "010011", op: "xor" },
+    { label: "P ⊕ K", value: "011110", result: true },
+    { label: "după S", value: "011001", op: "S", tone: "note", highlight: "0-5" },
+    { label: "C", value: "001011", op: "π", result: true, tone: "accent", highlight: "0-5" },
+  ]}
+/>
+
+1. **Cheia.** $P \oplus K = 011\,110$.
+2. **Substituția.** Grupurile sunt numerele 3 și 6. Din tabel, $S(3) = 3 = 011$ și $S(6) = 1 = 001$, deci $011\,001$.
+3. **Permutarea.** Din $b = 011001$ iei biții în ordinea $b_1, b_4, b_2, b_5, b_3, b_6$: $0, 0, 1, 0, 1, 1$. Textul criptat este $C = 001011$.
+</Example>
+
+<Figure caption="Runda SP din problema 3: XOR cu subcheia, două S-boxe de 3 biți, apoi permutarea π, care trimite biții unui grup spre ambele S-boxe ale rundei următoare." description="Șase biți de intrare intră într-o bandă marcată XOR cu K. Primii trei biți intră într-o cutie S, ultimii trei în altă cutie S. Sub cutii, șase fire se încrucișează: ieșirea 1 vine din bitul 1, ieșirea 2 din bitul 4, ieșirea 3 din bitul 2, ieșirea 4 din bitul 5, ieșirea 5 din bitul 3 și ieșirea 6 din bitul 6. Firele care trec de la o cutie la cealaltă sunt evidențiate.">
+  <svg viewBox="0 0 360 270" width="360" role="presentation" fontFamily="var(--font-sans)">
+    <g fill="var(--fg-muted)" fontSize="12" textAnchor="middle">
+      <text x="40" y="16">b₁</text><text x="90" y="16">b₂</text><text x="140" y="16">b₃</text>
+      <text x="220" y="16">b₄</text><text x="270" y="16">b₅</text><text x="320" y="16">b₆</text>
+    </g>
+    <g stroke="var(--fg-muted)" strokeWidth="1.5">
+      <line x1="40" y1="22" x2="40" y2="44" /><line x1="90" y1="22" x2="90" y2="44" /><line x1="140" y1="22" x2="140" y2="44" />
+      <line x1="220" y1="22" x2="220" y2="44" /><line x1="270" y1="22" x2="270" y2="44" /><line x1="320" y1="22" x2="320" y2="44" />
+      <line x1="40" y1="72" x2="40" y2="94" /><line x1="90" y1="72" x2="90" y2="94" /><line x1="140" y1="72" x2="140" y2="94" />
+      <line x1="220" y1="72" x2="220" y2="94" /><line x1="270" y1="72" x2="270" y2="94" /><line x1="320" y1="72" x2="320" y2="94" />
+    </g>
+    <rect x="20" y="44" width="320" height="28" rx="6" fill="var(--bg-sunken)" stroke="var(--fg-muted)" strokeWidth="1.5" />
+    <text x="180" y="63" fill="var(--fg)" fontSize="13" textAnchor="middle">⊕ K (subcheia rundei)</text>
+    <g fill="var(--accent-soft)" stroke="var(--accent)" strokeWidth="1.5">
+      <rect x="20" y="94" width="140" height="44" rx="8" />
+      <rect x="200" y="94" width="140" height="44" rx="8" />
+    </g>
+    <g fill="var(--accent)" fontSize="15" fontWeight="600" textAnchor="middle">
+      <text x="90" y="121">S</text>
+      <text x="270" y="121">S</text>
+    </g>
+    <g stroke="var(--fg-muted)" strokeWidth="1.5">
+      <line x1="40" y1="138" x2="40" y2="230" />
+      <line x1="320" y1="138" x2="320" y2="230" />
+      <line x1="90" y1="138" x2="140" y2="230" />
+      <line x1="270" y1="138" x2="220" y2="230" />
+    </g>
+    <g stroke="var(--note)" strokeWidth="2">
+      <line x1="220" y1="138" x2="90" y2="230" />
+      <line x1="140" y1="138" x2="270" y2="230" />
+    </g>
+    <text x="352" y="190" fill="var(--fg-muted)" fontSize="13" textAnchor="end">π</text>
+    <g fill="var(--fg-muted)" fontSize="12" textAnchor="middle">
+      <text x="40" y="250">c₁</text><text x="90" y="250">c₂</text><text x="140" y="250">c₃</text>
+      <text x="220" y="250">c₄</text><text x="270" y="250">c₅</text><text x="320" y="250">c₆</text>
+    </g>
+  </svg>
+</Figure>
+
+<Callout kind="def" title="Rețeaua substituție-permutare (slide-urile 17–22)">
+Rețeaua SP este un cifru compus iterativ. În fiecare rundă:
+
+- amesteci blocul cu **subcheia** rundei, derivată din cheia secretă;
+- **S-boxele** (substitution boxes) înlocuiesc grupuri mici de biți printr-o transformare neliniară și produc **confuzie**;
+- **P-boxa** (permutation box) permută toți biții, trimițând ieșirile fiecărei S-boxe spre cât mai multe S-boxe ale rundei următoare, și produce **difuzie**.
+
+O singură S-box sau P-box e doar un cifru cu substituție sau cu permutare, deci e slabă. Alternate pe mai multe runde, dau împreună confuzie și difuzie.
+</Callout>
+
+### Decriptarea: aceleași piese, inversate
+
+<Example title="Recuperezi P din C (problema 3b)">
+Din $c_1 = b_1$, $c_2 = b_4$, $c_3 = b_2$, $c_4 = b_5$, $c_5 = b_3$, $c_6 = b_6$ rezultă $\pi^{-1}(c_1 \dots c_6) = (c_1, c_3, c_5, c_2, c_4, c_6)$. Inversa substituției se citește din tabel „de jos în sus”:
+
+| $y$ | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|---|
+| $S^{-1}(y)$ | 2 | 6 | 5 | 3 | 7 | 1 | 0 | 4 |
+
+<BitGrid
+  title="P = S⁻¹(π⁻¹(C)) ⊕ K"
+  group={3}
+  rows={[
+    { label: "C", value: "001011" },
+    { label: "după π⁻¹", value: "011001", op: "π⁻¹" },
+    { label: "după S⁻¹", value: "011110", op: "S⁻¹" },
+    { label: "K", value: "010011", op: "xor" },
+    { label: "P", value: "001101", result: true, tone: "accent", highlight: "0-5" },
+  ]}
+/>
+
+Anulezi întâi permutarea, apoi substituția ($S^{-1}(3) = 3$, $S^{-1}(1) = 6$), apoi XOR-ul cu cheia: $011110 \oplus 010011 = 001101 = P$.
+</Example>
+
+<Callout kind="def" title="Decriptarea SP (slide-ul 19)">
+Decriptarea folosește transformările inverse, în ordine inversă, iar subcheile în ordinea inversă a rundelor. De aceea **fiecare** piesă trebuie să fie inversabilă: XOR-ul cu cheia este, permutarea este, iar S-boxa trebuie aleasă bijectivă.
+</Callout>
+
+<Callout kind="warn">
+Dacă $S(u) = S(v)$ pentru $u \ne v$, runda nu mai e inversabilă (problema 3c). Fixezi celălalt grup și obții două intrări diferite ale substituției cu aceeași ieșire. XOR-ul cu cheia fixată e bijectiv, deci există două mesaje diferite care ajung la aceste intrări, iar permutarea nu poate despărți două ieșiri egale. Bob primește un text criptat care corespunde la două mesaje.
+</Callout>
+
+### Cum se răspândește o diferență
+
+Slide-ul 22 spune că S-boxele amplifică o schimbare locală, iar P-boxele o duc spre alte poziții. Poți vedea asta chiar pe runda de 6 biți. Demonstrația de mai jos e a noastră, nu a profesorului: repetăm aceeași rundă, cu aceeași cheie $K = 010011$, pentru mesajele $001101$ și $001100$, care diferă doar prin ultimul bit. Un cifru real folosește la fiecare rundă altă subcheie.
+
+<BitGrid
+  title="Diferența după 0, 1 și 2 runde"
+  group={3}
+  rows={[
+    { label: "P", value: "001101" },
+    { label: "P′", value: "001100" },
+    { label: "runda 1", value: "001011" },
+    { label: "runda 1′", value: "011010" },
+    { label: "runda 2", value: "011110" },
+    { label: "runda 2′", value: "110011" },
+  ]}
+  diff={[4, 5]}
+/>
+
+La intrare, diferența e un bit, în grupul al doilea. După runda 1, S-boxa a doua a transformat-o în doi biți, iar π a mutat unul dintre ei în grupul întâi, pe poziția 2. În runda 2 lucrează deci **ambele** S-boxe, iar diferența ajunge la 4 biți din 6.
+
+Standardul actual, [AES](/cryptography/block-ciphers/aes-overview/), este o rețea SP (slide-ul 23). Un astfel de cifru se descrie prin numărul de runde $r$, lungimea blocului $n$ și lungimea cheii $k$, din care se derivă cele $r$ **chei de rundă**.
+
+## Rețeaua Feistel
+
+Rețeaua Feistel este cealaltă construcție. Blocul are $2t$ biți și se împarte în două jumătăți de câte $t$ biți. La fiecare rundă se transformă doar una, apoi jumătățile își schimbă locul.
+
+<Example title="Două runde pe jumătăți de 4 biți (problema 4a)">
+$L_0 = 9$, $R_0 = 6$, $K_1 = \mathrm{A}$, $K_2 = 5$ (cifre hexazecimale de 4 biți), iar funcția de rundă este $f(R, K) = R \text{ AND } K$.
+
+<FeistelSteps l0={9} r0={6} keys={[10, 5]} f="and" title="Problema 4: criptare" />
+
+Runda 1: $f(6, \mathrm{A}) = 0110 \text{ AND } 1010 = 0010 = 2$, deci $L_1 = 6$ și $R_1 = 9 \oplus 2 = \mathrm{B}$. Runda 2: $f(\mathrm{B}, 5) = 1$, deci $L_2 = \mathrm{B}$ și $R_2 = 6 \oplus 1 = 7$. Textul criptat este $C = R_2 \parallel L_2 = \mathrm{7B}$.
+</Example>
+
+<Figure caption="Două runde Feistel. Funcția f primește jumătatea dreaptă și subcheia; rezultatul ei se adună prin XOR la jumătatea stângă. După prima rundă jumătățile se încrucișează; după ultima nu, așa că ieșirea se citește (R₂, L₂)." description="Două coloane verticale, L în stânga și R în dreapta. În fiecare rundă, din coloana R pleacă o săgeată spre o cutie f, în care intră și subcheia K1, respectiv K2. Ieșirea cutiei f merge spre un cerc cu XOR pe coloana L. După prima rundă, cele două coloane se încrucișează în X. După a doua rundă nu se mai încrucișează, iar jos sunt etichetele R2 în stânga și L2 în dreapta.">
+  <svg viewBox="0 0 360 300" width="360" role="presentation" fontFamily="var(--font-sans)">
+    <defs>
+      <marker id="fei-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0 0 10 5 0 10z" fill="var(--fg-muted)" />
+      </marker>
+    </defs>
+    <g fill="var(--fg)" fontSize="13" textAnchor="middle">
+      <text x="80" y="18">L₀</text>
+      <text x="280" y="18">R₀</text>
+      <text x="56" y="158">L₁</text>
+      <text x="304" y="158">R₁</text>
+      <text x="80" y="292">R₂</text>
+      <text x="280" y="292">L₂</text>
+    </g>
+    <g stroke="var(--fg-muted)" strokeWidth="1.5" fill="none">
+      <line x1="80" y1="26" x2="80" y2="54" />
+      <line x1="80" y1="74" x2="80" y2="100" />
+      <line x1="280" y1="26" x2="280" y2="100" />
+      <line x1="80" y1="100" x2="280" y2="150" />
+      <line x1="280" y1="100" x2="80" y2="150" />
+      <line x1="80" y1="150" x2="80" y2="194" />
+      <line x1="80" y1="214" x2="80" y2="276" />
+      <line x1="280" y1="150" x2="280" y2="276" />
+      <circle cx="80" cy="64" r="10" />
+      <circle cx="80" cy="204" r="10" />
+      <line x1="70" y1="64" x2="90" y2="64" /><line x1="80" y1="54" x2="80" y2="74" />
+      <line x1="70" y1="204" x2="90" y2="204" /><line x1="80" y1="194" x2="80" y2="214" />
+      <line x1="280" y1="64" x2="217" y2="64" markerEnd="url(#fei-arrow)" />
+      <line x1="145" y1="64" x2="92" y2="64" markerEnd="url(#fei-arrow)" />
+      <line x1="280" y1="204" x2="217" y2="204" markerEnd="url(#fei-arrow)" />
+      <line x1="145" y1="204" x2="92" y2="204" markerEnd="url(#fei-arrow)" />
+      <line x1="180" y1="30" x2="180" y2="47" markerEnd="url(#fei-arrow)" />
+      <line x1="180" y1="170" x2="180" y2="187" markerEnd="url(#fei-arrow)" />
+    </g>
+    <g fill="var(--accent-soft)" stroke="var(--accent)" strokeWidth="1.5">
+      <rect x="145" y="49" width="70" height="30" rx="6" />
+      <rect x="145" y="189" width="70" height="30" rx="6" />
+    </g>
+    <g fill="var(--accent)" fontSize="14" fontWeight="600" textAnchor="middle">
+      <text x="180" y="69">f</text>
+      <text x="180" y="209">f</text>
+    </g>
+    <g fill="var(--fg-muted)" fontSize="12" textAnchor="middle">
+      <text x="180" y="24">K₁</text>
+      <text x="180" y="164">K₂</text>
+    </g>
+  </svg>
+</Figure>
+
+<Callout kind="def" title="Runda Feistel (slide-urile 24–27)">
+Blocul de $2t$ biți se împarte în $(L_0, R_0)$, cu $|L_0| = |R_0| = t$. În runda $i \in \{1, \dots, r\}$:
+
+$$
+\begin{aligned} L_i &= R_{i-1}, \\ R_i &= L_{i-1} \oplus f(R_{i-1}, K_i). \end{aligned}
+$$
+
+După $r$ runde, textul criptat este $(R_r, L_r)$. Subcheile $K_i$ se obțin din cheia secretă printr-o procedură de expandare a cheii. Jumătatea pe care $f$ n-a atins-o într-o rundă e prelucrată în runda următoare. În practică se folosesc mai multe runde, de regulă un număr par.
+</Callout>
+
+<Callout kind="warn">
+Textul criptat se scrie $R_r \parallel L_r$, nu $L_r \parallel R_r$: după ultima rundă jumătățile nu se mai interschimbă, așa că ordinea apare inversată față de stările din tabel. În exemplu, $C = \mathrm{7B}$. Cine scrie $\mathrm{B7}$ a uitat interschimbarea finală, iar decriptarea lui nu mai pornește din locul potrivit.
+</Callout>
+
+### Decriptarea fără să inversezi f
+
+<Example title="Recuperezi mesajul din C = 7B (problema 4b)">
+Din textul criptat citești $R_2 = 7$ și $L_2 = \mathrm{B}$. Anulezi rundele de la ultima spre prima. La fiecare pas **recalculezi** $f$ pe o valoare pe care o cunoști deja; nu o inversezi niciodată.
+
+<FeistelSteps l0={9} r0={6} keys={[10, 5]} f="and" direction="decrypt" title="Problema 4: decriptare" />
+
+$R_1 = L_2 = \mathrm{B}$ și $L_1 = 7 \oplus (\mathrm{B} \text{ AND } 5) = 7 \oplus 1 = 6$. Apoi $R_0 = L_1 = 6$ și $L_0 = \mathrm{B} \oplus (6 \text{ AND } \mathrm{A}) = \mathrm{B} \oplus 2 = 9$. Mesajul este $L_0 \parallel R_0 = 96$.
+</Example>
+
+<Callout kind="def" title="Inversa unei runde Feistel (slide-ul 28)">
+$$
+\begin{aligned} R_{i-1} &= L_i, \\ L_{i-1} &= R_i \oplus f(L_i, K_i). \end{aligned}
+$$
+
+Transformarea Feistel e bijectivă **chiar dacă $f$ nu este inversabilă**. Decriptarea folosește aceeași structură Feistel, cu subcheile în ordine inversă: $K_r, K_{r-1}, \dots, K_1$.
+</Callout>
+
+<Solution title="Demonstrație">
+Din $L_i = R_{i-1}$ cunoști direct $R_{i-1}$. Atunci poți calcula $f(R_{i-1}, K_i) = f(L_i, K_i)$, pentru că ai și intrarea, și subcheia. Din $R_i = L_{i-1} \oplus f(R_{i-1}, K_i)$ și din $(a \oplus b) \oplus b = a$:
+
+$$
+\begin{aligned} R_i \oplus f(L_i, K_i) &= L_{i-1} \oplus f(R_{i-1}, K_i) \oplus f(R_{i-1}, K_i) \\ &= L_{i-1}. \end{aligned}
+$$
+
+Nicăieri n-a fost nevoie să afli o intrare a lui $f$ din ieșirea ei.
+
+Aceeași structură decriptează: dai la intrare $(R_r, L_r)$ și subcheile în ordine inversă. Prima rundă calculează $L'_1 = L_r = R_{r-1}$ și $R'_1 = R_r \oplus f(L_r, K_r) = L_{r-1}$, adică $(R_{r-1}, L_{r-1})$. Prin inducție, după $r$ runde ai $(R_0, L_0)$, iar ieșirea, cu jumătățile inversate, este $(L_0, R_0)$.
+</Solution>
+
+<Callout kind="warn">
+$f(\cdot, \mathrm{A})$ nu e injectivă: $f(0, \mathrm{A}) = f(1, \mathrm{A}) = 0$ (problema 4c). Asta nu strică decriptarea, pentru că la inversare intrarea lui $f$ e deja cunoscută. Dar nici nu face cifrul sigur: inversabilitatea rețelei spune doar că Bob poate decripta, nu că Eva nu poate.
+</Callout>
+
+## SP sau Feistel
+
+| | Rețea SP | Rețea Feistel |
+|---|---|---|
+| Ce se transformă într-o rundă | tot blocul | o jumătate; jumătățile se interschimbă |
+| S-boxe / funcția de rundă | trebuie să fie inversabile | $f$ poate fi neinversabilă, chiar unidirecțională (slide-ul 32) |
+| Decriptarea | transformările inverse, în ordine inversă | aceeași structură, subcheile în ordine inversă |
+| Exemple | [AES](/cryptography/block-ciphers/aes-overview/), [Serpent](/cryptography/block-ciphers/serpent-and-twofish/) | [DES](/cryptography/block-ciphers/des-overview/), Blowfish, CAST-128, RC5, TEA, Twofish (slide-ul 33) |
+
+Funcția de rundă $f$ a unei rețele Feistel se face din operații rapide pe calculator: P-boxe, S-boxe, rotații ciclice de biți, adunări și înmulțiri modulare, XOR (slide-urile 29–30). Primele rețele Feistel au apărut în 1971, în cifrul Lucifer, construit pentru IBM de o echipă condusă de Horst Feistel. Construcția a devenit cunoscută odată cu adoptarea DES ca standard federal de criptare în SUA (slide-ul 32).
+
+Blocuri și chei mai lungi dau o rezistență mai mare, dar încetinesc criptarea. Rezistența unei rețele Feistel crește odată cu numărul de runde; de regulă se folosesc cel puțin 16 runde (slide-ul 33), cât are și DES.
+
+## Verifică-te
+
+<Check q="m4-quiz#sp-round-ciphertext" />
+
+<Check q="m4-quiz#feistel-ciphertext" />
+
+<Check q="m4-quiz#feistel-why-invertible" />
+
+## Sarcină
+
+Rezolvă [problemele 3 și 4](/cryptography/block-ciphers/problems/): o rundă SP criptată și inversată, apoi o rețea Feistel cu funcție de rundă neinversabilă.

@@ -1,10 +1,124 @@
 ---
 title: "Serpent și Twofish"
-description: "Alți doi finaliști AES și ce i-a deosebit."
+description: "Doi finaliști AES: Serpent, o rețea SP cu marjă mare de siguranță, și Twofish, o rețea Feistel cu S-boxe dependente de cheie."
 overview:
-  - "Alți doi finaliști AES și ce i-a deosebit."
-draft: true
-sources: ["Criptografie_Tema_4_prezentare_2026", "Material teoretic - Tema N4 (ro, ru)", "Cifruri_bloc_Probleme_rezolvari_variante_evaluare", "Criptografie_Laborator_3_Cifruri_bloc_2026", "Tema 4. Sarcini pentru lucrul individual"]
+  - "Concursul AES și locul lui Serpent și Twofish în votul finaliștilor."
+  - "Serpent ca rețea SP: 32 de runde, S-boxe de 4 biți folosite în paralel."
+  - "Twofish ca rețea Feistel: S-boxe dependente de cheie, matrice MDS, transformarea pseudo-Hadamard, albire."
+  - "De ce rapiditatea a cântărit cât securitatea în alegerea standardului."
+duration: 15
+draft: false
+gap: true
+sources:
+  - "Material teoretic - Tema N4 (ru), pp. 81–84 (concursul AES, finaliștii, tabelul 2.3.11 cu voturile)"
+  - "Anderson, Biham, Knudsen, Serpent: A Proposal for the Advanced Encryption Standard (1998), secțiunea 2"
+  - "Schneier, Kelsey, Whiting, Wagner, Hall, Ferguson, Twofish: A 128-Bit Block Cipher (1998), rezumat și secțiunile 3–4"
 ---
 
-În pregătire.
+## Introducere
+
+În august 1999, din cei 15 candidați ai concursului AES au rămas cinci finaliști: MARS, RC6, Rijndael, Serpent și Twofish. Materialul teoretic în rusă dă distribuția voturilor pentru cei cinci (tabelul 2.3.11). Rijndael a strâns cele mai multe voturi pentru, 86, iar pe locurile următoare au venit **Serpent**, cu 59, și **Twofish**, cu 31:
+
+| Algoritmul | Voturi pentru | Voturi împotrivă |
+|---|---|---|
+| Rijndael | 86 | 10 |
+| Serpent | 59 | 7 |
+| Twofish | 31 | 21 |
+| RC6 | 23 | 37 |
+| MARS | 13 | 84 |
+
+Uită-te la coloana a treia: Serpent are cele mai puține voturi împotrivă dintre toți. Și totuși, standardul a devenit Rijndael. Cele două construcții din [lecția despre rețele SP și Feistel](/cryptography/block-ciphers/sp-and-feistel/) apar aici în versiunea lor reală: Serpent este o rețea SP, Twofish o rețea Feistel.
+
+Prezentarea profesorului doar numește acești finaliști. Lecția de față este scrisă după articolele autorilor, listate la final.
+
+## Serpent: o rețea SP cu marjă dublă
+
+<Example title="Socoteala unei runde Serpent">
+Blocul are 128 de biți. Într-o rundă, Serpent face exact ce face runda didactică din problema 3, doar la altă scară:
+
+1. adună prin XOR subcheia rundei de 128 de biți;
+2. taie blocul în grupuri de 4 biți: $128 / 4 = 32$ de grupuri, deci **32 de copii** ale aceleiași S-boxe de 4 biți lucrează în paralel;
+3. amestecă rezultatul printr-o **transformare liniară** $L$, rolul P-boxei.
+
+Serpent are 8 S-boxe diferite și 32 de runde. Runda $i$ folosește S-boxa $S_{i \bmod 8}$, deci fiecare S-box servește în $32 / 8 = 4$ runde. În ultima rundă, $L$ e înlocuită cu încă un XOR cu o subcheie, așa că sunt $32 + 1 = 33$ de subchei de câte 128 de biți.
+</Example>
+
+<Callout kind="def" title="Serpent (Anderson, Biham, Knudsen, secțiunea 2)">
+Rețea SP cu 32 de runde, bloc de 128 de biți, chei de 128, 192 sau 256 de biți. Rundele sunt
+
+$$
+\begin{aligned} R_i(X) &= L(\hat S_i(X \oplus \hat K_i)), \\ R_{31}(X) &= \hat S_{31}(X \oplus \hat K_{31}) \oplus \hat K_{32}. \end{aligned}
+$$
+
+Prima formulă descrie rundele $i = 0, \dots, 30$, a doua ultima rundă. $\hat S_i$ aplică S-boxa $S_{i \bmod 8}$ de 32 de ori în paralel. Înainte și după runde stau o permutare inițială și una finală, inversa ei.
+</Callout>
+
+Două detalii leagă Serpent de lecțiile anterioare. Cheile mai scurte de 256 de biți sunt completate exact ca în [problema 1](/cryptography/block-ciphers/block-cipher-concept/): un bit 1, apoi zerouri până la 256 de biți, ca două chei scurte diferite să nu ajungă la aceeași cheie lungă. Și, ca la orice rețea SP, S-boxele de 4 biți trebuie să fie bijective, ca decriptarea să le poată inversa.
+
+Structura e gândită pentru **bitslicing**: cele 32 de copii ale unei S-boxe se calculează împreună, cu operații logice pe cuvinte de 32 de biți, ca și cum procesorul ar fi 32 de circuite mici.
+
+<Callout kind="warn">
+Permutările inițială și finală nu adaugă securitate: autorii scriu că nu au semnificație criptografică și servesc doar implementării. Iar cele 32 de runde nu sunt minimul necesar. Autorii estimează că 16 runde ar fi fost la fel de sigure ca 3DES împotriva atacurilor cunoscute; au ales dublul pentru un standard care trebuia să reziste zeci de ani. Prețul acestei marje: Serpent era mai lent decât Rijndael.
+</Callout>
+
+## Twofish: o rețea Feistel cu S-boxe secrete
+
+<Example title="Un bloc Twofish de la intrare la ieșire">
+Blocul de 128 de biți se taie în patru cuvinte de 32 de biți.
+
+1. **Albirea la intrare** (input whitening): cele patru cuvinte se adună prin XOR cu patru cuvinte de cheie, adică 128 de biți de subcheie.
+2. **16 runde Feistel.** Două cuvinte sunt intrarea funcției de rundă $F$, iar cele două rezultate ale ei se adună prin XOR la celelalte două cuvinte, ca $f(R_{i-1}, K_i)$ la $L_{i-1}$ în rețeaua Feistel. Apoi jumătățile se interschimbă.
+3. **Albirea la ieșire**: încă 128 de biți de subcheie, folosiți doar aici.
+
+În interiorul lui $F$, cele două cuvinte trec prin S-boxe și prin matricea MDS, apoi sunt amestecate de **transformarea pseudo-Hadamard** (PHT): $a' = a + b$, $b' = a + 2b$, modulo $2^{32}$. De exemplu, pentru $a = 3$ și $b = \mathrm{FFFFFFFF}$ (adică $2^{32} - 1$):
+
+$$
+a' = 3 + (2^{32} - 1) \bmod 2^{32} = 2, \qquad b' = 3 + 2(2^{32} - 1) \bmod 2^{32} = 1.
+$$
+
+Adunarea modulo $2^{32}$ „dă peste cap” rezultatul exact ca un contor care trece de la maxim la zero.
+</Example>
+
+<Callout kind="def" title="Twofish (Schneier și alții, rezumat și secțiunea 4)">
+Rețea Feistel cu 16 runde, bloc de 128 de biți, cheie de lungime variabilă, până la 256 de biți. Funcția $F$ este construită din:
+
+- **patru S-boxe de 8 × 8 biți dependente de cheie**: tabelele de substituție se calculează din cheie, deci Eva nu le cunoaște;
+- o **matrice MDS** fixă de 4 × 4 peste corpul $GF(2^8)$, pentru difuzie;
+- **transformarea pseudo-Hadamard**, care amestecă ieșirile celor două ramuri;
+- **rotații de biți** și adunarea subcheilor de rundă.
+
+Înainte de prima rundă și după ultima, câte 128 de biți de subcheie sunt adunați prin XOR (albire).
+</Callout>
+
+<Callout kind="warn">
+Rețeaua Feistel **nu cere** ca $f$ să fie inversabilă (slide-ul 28), dar funcția $F$ din Twofish este totuși bijectivă, după alegerea autorilor. Nu confunda ce permite structura cu ce a ales un cifru anume. Iar Twofish nu e nici o rețea Feistel „pură”: rotațiile de câte un bit sunt singurele elemente din afara schemei Feistel. Autorii arată că ele pot fi mutate în $F$, cu prețul unei rotații suplimentare la final.
+</Callout>
+
+Ca orice etapă a lui $F$, și PHT se poate anula: $b = b' - a'$, apoi $a = a' - b$, modulo $2^{32}$. Pentru exemplul de mai sus, $b = 1 - 2 = \mathrm{FFFFFFFF}$ și $a = 2 - \mathrm{FFFFFFFF} = 3$.
+
+## Alăturat
+
+| | Serpent | Twofish |
+|---|---|---|
+| Construcția | rețea SP | rețea Feistel (cu rotații de 1 bit) |
+| Bloc | 128 de biți | 128 de biți |
+| Cheie | 128, 192 sau 256 de biți | variabilă, până la 256 de biți |
+| Runde | 32 | 16 |
+| S-boxe | 8 fixe, de 4 × 4 biți | 4 dependente de cheie, de 8 × 8 biți |
+| Difuzie | transformarea liniară $L$ | matricea MDS și PHT |
+| Idee de proiectare | marjă dublă de siguranță, bitslicing | flexibilitate între viteză, memorie și timpul de pregătire a cheii |
+
+NIST a ales Rijndael, standardizat ca [AES](/cryptography/block-ciphers/aes-overview/). Criteriile au fost securitatea, costul (viteză, memorie, licență liberă) și ușurința implementării pe orice platformă (materialul teoretic în rusă, p. 84).
+
+## Verifică-te
+
+<Check q="m4-quiz#serpent-sbox-rounds" />
+
+<Check q="m4-quiz#finalists-structure" />
+
+<Check q="m4-quiz#twofish-pht" />
+
+## Resurse suplimentare
+
+- Ross Anderson, Eli Biham, Lars Knudsen, [Serpent: A Proposal for the Advanced Encryption Standard](https://www.cl.cam.ac.uk/~rja14/Papers/serpent.pdf), 1998, și pagina autorilor, [Serpent](https://www.cl.cam.ac.uk/~rja14/serpent.html).
+- Bruce Schneier, John Kelsey, Doug Whiting, David Wagner, Chris Hall, Niels Ferguson, [Twofish: A 128-Bit Block Cipher](https://www.schneier.com/academic/twofish/), 1998.
