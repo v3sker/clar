@@ -45,7 +45,7 @@ Then present it *after* the example, in full, with each step justified. Put long
 - One lesson = one idea a student can explain to a friend afterwards. `duration` 10–25 minutes; **split above 30**.
 - Roughly 600–1500 words of prose, not counting examples and solutions.
 - If the overview needs more than 5 bullets, it is two lessons.
-- A module has 3–8 lessons, then its `quiz`, `problems` and lab (if any).
+- A module has 3–8 lessons, then its `quiz`, `problems`, `exercises` (if split, §3.1) and lab (if any).
 
 ### 2.5 Text, visual, Stepper or Scene
 
@@ -69,7 +69,14 @@ Every visual is original SVG using the theme variables, with a `description` (it
 
 ### 3.1 What a quiz is for
 
-A module quiz checks that the student can do what the module's `goals` promise. Each goal has at least two questions. 8–15 questions per module quiz; Check cards reuse quiz questions rather than adding separate ones.
+A module quiz checks that the student can do what the module's `goals` promise. Each goal has at least two questions. Check cards reuse quiz questions rather than adding separate ones.
+
+**Size: 8–25 questions per quiz file**, aiming for 8–15. A quiz is one page with one "check" and a 70% pass mark, so a longer one tires the student and blurs what they missed. When the goals plus the test-paper questions of §3.5 need more than 25, split the module into two quiz items:
+
+- `quiz` (title "Test: …"): the goal check, mostly concepts, procedures and one or two computations per goal;
+- `exercises` (title "Exerciții: …"): the computed test-paper questions with new numbers (§3.5), listed in `module.yaml` **after** `problems`, so the student sees the method solved first and then practises it.
+
+Both are ordinary quizzes: both count toward the module's progress and both feed the practice exam (it draws from every quiz in a module). Check cards may point into either.
 
 ### 3.2 Choosing the question type
 
@@ -147,7 +154,7 @@ The Course Lead asks for acceptance on the module's PR (or a follow-up PR) with 
 - [ ] Each lesson's Check cards test what it taught; at least one makes the student compute or apply.
 
 **Assessment**
-- [ ] Quiz has 8–15 questions, mostly `numeric`/`text`/`order` for computations and procedures; every question has `explain`.
+- [ ] Each quiz has 8–25 questions (split into `quiz` + `exercises` above 25, §3.1), mostly `numeric`/`text`/`order` for computations and procedures; every question has `explain`.
 - [ ] Every distractor corresponds to a nameable mistake; no "toate/niciuna" options; positions vary.
 - [ ] Every problem type on the professor's test papers is on the `problems` page and has ≥ 2 `exam`-tagged quiz questions with new numbers (§3.5).
 - [ ] The module has ≥ 2× as many `exam` questions as its `exam.yaml` pool draws.
