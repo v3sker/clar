@@ -1,0 +1,116 @@
+# Clar design system
+
+Owner: **Chief Design** (`docs/ORG.md`). Status: **v0.1** (2026-12-10), written from what is on `main`.
+
+How Clar looks, moves and lays out pages, and which lesson component to reach for. Follow it without reading code; when it and the code disagree, file a `design` issue. Structure comes from The Odin Project, feel from the `apple-design` skill (load it before UI work).
+
+## 1. Rules
+
+1. **Tokens only.** Every colour, radius, shadow, easing and duration comes from a CSS variable in `src/app/globals.css` (Tailwind: `bg-bg-elevated`, `text-fg-muted`, `border-separator`, `text-accent`, …). No hex values, no Tailwind palette colours (`blue-500`), in app code, components or course SVG. SVG uses `currentColor` or `var(--…)` so it follows dark mode.
+2. **Restraint.** One accent (blue). Colour carries meaning (§3), never decoration: no gradients, glows, coloured backgrounds on whole sections, gradient text, emoji, uppercase tracked labels.
+3. **Content first.** Chrome is translucent and thin; the lesson text column is the page. No hero banners on lesson pages.
+4. **Light, dark, contrast, transparency.** Everything works in all four: tokens already switch on `prefers-color-scheme`, `prefers-contrast: more` and `prefers-reduced-transparency`. Check both themes before merging.
+5. **Readable without JavaScript and in print.** Interactive components render a static fallback (full step table, static scene frames, open solutions in print).
+6. **Romanian UI strings**, short and plain ("Marchează ca finalizat", not "Finalizează această lecție acum").
+
+## 2. Type
+
+System font stack (`--font-sans`: SF on Apple, Segoe/Roboto elsewhere), `--font-mono` for code, bits and hex. Tracking tightens as size grows; body tracking stays 0.
+
+| Role | Use | Spec |
+|---|---|---|
+| `text-display` | Page title on home and catalog only | 32→48 px fluid, 1.06, −0.025em, 700 |
+| `text-title` | Course, module, lesson H1 | 26→36 px fluid, 1.12, −0.02em, 700 |
+| `.prose h2` | Lesson sections (`## Introducere`) | 24 px, 1.25, −0.015em, 700 |
+| `text-headline` / `.prose h3` | Card titles, subsections | 19 px, 1.3, −0.012em, 600 |
+| Prose body | Lesson text | 17 px, 1.7, max width `--content-width` (42rem ≈ 70 ch) |
+| UI body | App text outside prose | 16 px, 1.55 |
+| `text-caption` | Meta (duration, counts), figure captions, labels | 13 px, 1.4, +0.005em |
+
+- Two weights do the work: 600/700 for headings, 400 body, 650 for `strong` in prose. No light weights.
+- `text-fg` for content, `text-fg-muted` for secondary, `text-fg-subtle` only for decorative meta (markers, separators); never put essential information in `fg-subtle`.
+- Numbers that line up (tables, step values, scores) use `tabular-nums`.
+
+## 3. Colour
+
+| Token (`-soft` = tinted background) | Means | Used by |
+|---|---|---|
+| `accent` | Interactive, current, primary action | Links, primary button, active step, focus ring, progress |
+| `success` | Done, correct | Completed lesson, correct answer |
+| `danger` | Wrong, destructive | Wrong answer, "reset progress" |
+| `warn` | Caution, a mistake to avoid | `Callout kind="warn"`, `slide-erratum` |
+| `note` | Definitions and side notes | `Callout kind="def"`/`note` |
+| `bg` / `bg-elevated` / `bg-sunken` | Page / cards and popovers / wells (code, inline values) | |
+| `separator` / `separator-strong` | Hairlines / slider tracks, quote rules | |
+
+A state never relies on colour alone: pair it with an icon or word (check mark + "Corect").
+
+## 4. Space, shape, depth
+
+- **Spacing:** Tailwind's 4 px scale. Inside a card: `p-4` (mobile) / `p-5`. Between prose blocks: the prose rhythm (1.1em), don't add margins to MDX components. Between page sections: `mt-10`–`mt-16`.
+- **Page gutters:** 16 px at 390 px, 24 px from `sm`, content centered.
+- **Radius:** `--radius-sm` 8 px (chips, inputs, small buttons), `--radius-md` 14 px (cards, callouts, code, menus), `--radius-lg` 20 px (large panels, scene stage). Nested radius = outer − padding.
+- **Depth:** `shadow-sm` for resting cards, `shadow-md` for hovered/raised, `shadow-lg` only for floating layers (menus, sheets). Prefer a hairline border over a shadow on flat content.
+- **Materials:** `material` for sticky chrome (header, lesson bar) that content scrolls under; `material-strong` for floating controls over body text. Never on content cards.
+- **Targets:** interactive elements are at least 44×44 px on touch (pad the hit area if the glyph is smaller).
+
+## 5. Motion
+
+Motion explains where something came from; it never decorates.
+
+- **Default curve:** `--ease-spring` (critically damped, no overshoot) with `--dur-spring` (450 ms) for things that move or appear: menus, sheets, scene envelopes. `--ease-out` for colour/opacity changes (150–280 ms).
+- **Press:** add `pressable` to every button and tappable card: instant scale 0.97 on pointer-down. Feedback happens on press, never only on release.
+- **Interruptible:** any manual input stops autoplay and takes over from the current state (Stepper, Scene do this). Animate with CSS transitions or springs that start from the on-screen value; never block input while animating.
+- **Spatial consistency:** a popover grows from its trigger (`origin-*`) and leaves the way it came.
+- **No idle motion:** nothing pulses, bounces or loops unless it shows a real ongoing process (e.g. "Eva is listening" ring in a Scene).
+- **Reduced motion:** `globals.css` collapses animations globally. Additionally, components replace movement with a cross-fade or a static form (`motion-reduce:transition-opacity`, Scene shows static frames). Autoplay never starts on its own under reduced motion.
+
+## 6. Page patterns (Odin structure)
+
+**Catalog / home** — `text-display` title, one-line purpose, filter row (faculty, program, year), grid of course cards (1 col at 390, 2 at `md`, 3 at `lg`). A card shows title, professor, year/semester, module count and the reader's progress bar once started. Whole card is the link.
+
+**Course page** — Title (`text-title`), professor credit and attribution (`Attribution`, always visible, not in a footer), "Continue" primary button (next unfinished item) plus overall progress. Then modules as an ordered list ("Tema N"), each expandable to its items with kind icon (lesson, quiz, problems, lab), duration and done state. Practice exam and glossary as the last rows.
+
+**Lesson page** — Breadcrumb (course › Tema N), `text-title`, meta line (duration, kind). "Ce vei învăța" box (from `overview`) above the body. Prose column at `--content-width`; "Pe această pagină" TOC on the right from `lg`, hidden below. Sticky bottom `LessonBar` (material): back to course · Mark complete · Next. Mark complete is the only accent-filled button on the page.
+
+**Quiz** — One question per card, all on one page; answer options are full-width rows (≥ 44 px), selected = accent ring, after checking = success/danger with icon and the explanation below. Score summary at the end with "Reia" and a link back to the lessons for wrong answers.
+
+**Practice exam** — Start screen (number of items, time limit, pass mark, past attempts), then the runner: timer in a sticky material bar under the header, questions as numbered cards on one page ("Întrebarea 2 din 4"), submit button at the end with the answered count. Results list every item with the right answer and, where possible, a link to the lesson that teaches it. (How the exam behaves is Chief Academic's; how it looks is this doc's.)
+
+**Lab / individual work** — Lesson layout plus a checklist (`Checklist`) whose state is saved in progress.
+
+## 7. Lesson component vocabulary
+
+Use the simplest component that does the job. Order of preference: prose → `Figure` → `Example` → `Stepper` → `Scene` → course instrument.
+
+| Need | Component | Notes |
+|---|---|---|
+| A definition, a key fact, a trap, a slide mistake | `Callout kind="def" \| "key" \| "note" \| "warn" \| "slide-erratum"` | At most ~1 per screen. `slide-erratum` must state the slide's value, the correct value, and come from tested code. |
+| A worked example with numbers | `Example title="…"` | Auto-numbered "Exemplu N". Put the solution steps inside, not after. |
+| Answer the reader should try first | `Solution` (collapsed) | Inside `Example` or after a `## Sarcină` task. |
+| A picture | `Figure caption="…" description="…"` | Original SVG only, tokens for colour, `description` is the alt text. Auto-numbered "Figura N". |
+| An algorithm with several states | `Stepper` with `<Step title values>` or `steps={fn()}` | Values computed by tested `lib/` code. Always renders the full table too. Prefer over a GIF or a long list of equations. |
+| Who sends what to whom (protocols, attacks) | `Scene beats=[…]` | Fixed cast Alice / Bob / Eva; relabel with `names={{ bob: "Serverul" }}`, never draw new characters. 3–8 beats, captions carry the meaning. |
+| Ciphertext, bits, hex, keys | `Ct value="…" group={4} highlight="0-3"` | `block` for long values. Never put bit strings in plain text or `code`. |
+| A number in a base | `Num base={2}` | |
+| A display equation that is referenced | `Eq` | Auto-numbered (1), (2). Inline math stays `$…$`. |
+| A wide table | `Table` (or a Markdown table) | Scrolls horizontally on phones. |
+| Knowledge check | `Check q="quiz-id#question-id"` | 1–3 in `## Verifică-te`. |
+| Something only this course needs (DES round, AES state) | Course instrument in `content/courses/<id>/components` | Must use tokens, `pressable`, keyboard access, reduced-motion fallback, and logic in tested `lib/`. If two courses need it, file a `design` issue to promote it. |
+
+Live examples of every shared component: `/dev/components/`.
+
+## 8. Checklist before merging UI or a lesson
+
+- [ ] 1280 and 390 px, light and dark: nothing overflows, nothing clipped, no horizontal page scroll.
+- [ ] Tokens only; no raw colours; SVG follows dark mode.
+- [ ] Keyboard: every control reachable, visible focus ring, sensible order.
+- [ ] Reduced motion: no movement, autoplay off, content still complete.
+- [ ] Touch targets ≥ 44 px; buttons have `pressable`.
+- [ ] Static fallback readable without JavaScript and in print.
+
+## 9. Decisions log
+
+Design decisions that someone could re-argue get a record in `docs/decisions/` and a line here.
+
+- *(none yet)*
