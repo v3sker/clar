@@ -1,0 +1,12 @@
+# Courses announced in the catalog before they have content (ARCHITECTURE.md §3.1).
+# Title, attribution (ported-with-tweaks | original) and an optional original cover (same rules as a course cover); the card says "În pregătire" and is not a link. `id` is the slug the
+# course will get; when the course lands in content/courses/<id>/, remove it here.
+upcoming:
+  - id: web-development-php
+    title: { ro: "Dezvoltare Web Avansată (PHP)" }
+    attribution: ported-with-tweaks
+    cover: upcoming/web-development-php.svg
+  - id: ui-ux-design
+    title: { ro: "Design UI/UX" }
+    attribution: ported-with-tweaks
+    cover: upcoming/ui-ux-design.svg

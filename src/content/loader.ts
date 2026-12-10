@@ -20,6 +20,7 @@ import {
   pageFrontmatterSchema,
   quizSchema,
   redirectsSchema,
+  upcomingSchema,
   slug as slugSchema,
   type CourseMeta,
   type ExamConfig,
@@ -31,7 +32,11 @@ import {
   type Question,
   type Quiz,
   type Redirect,
+  type UpcomingCourse,
 } from "./schema";
+
+/** An upcoming course with its cover resolved to inline SVG markup (like `CourseEntry.cover`). */
+export type UpcomingEntry = Omit<UpcomingCourse, "cover"> & { cover?: string };
 
 export type ContentIssue = { file: string; message: string; level: "error" | "warning" };
 
@@ -89,6 +94,8 @@ export type ContentIndex = {
   root: string;
   courses: CourseEntry[];
   redirects: Redirect[];
+  /** Courses announced in the catalog before they have content (content/upcoming.yaml). */
+  upcoming: UpcomingEntry[];
   issues: ContentIssue[];
 };
 
@@ -328,7 +335,29 @@ export function loadContent(root = defaultContentRoot()): ContentIndex {
     redirects = parse(redirectsSchema, readYaml(rfile) ?? {}, rfile)?.redirects ?? [];
   }
 
-  return { root, courses, redirects, issues };
+  const upcoming: UpcomingEntry[] = [];
+  const ufile = path.join(root, "upcoming.yaml");
+  if (fs.existsSync(ufile)) {
+    const taken = new Set(courses.map((c) => c.slug));
+    for (const u of parse(upcomingSchema, readYaml(ufile) ?? {}, ufile)?.upcoming ?? []) {
+      let cover: string | undefined;
+      if (u.cover) {
+        const cfile = path.join(root, u.cover);
+        if (!fs.existsSync(cfile)) error(ufile, `cover "${u.cover}" of "${u.id}" does not exist`);
+        else {
+          const svg = fs.readFileSync(cfile, "utf8");
+          const problems = checkCoverSvg(svg);
+          for (const p of problems) error(cfile, `cover: ${p}`);
+          if (problems.length === 0) cover = prepareCoverSvg(svg);
+        }
+      }
+      upcoming.push({ ...u, cover });
+      if (taken.has(u.id)) error(ufile, `upcoming course "${u.id}" already exists in content/courses or is listed twice; remove it from upcoming.yaml`);
+      taken.add(u.id);
+    }
+  }
+
+  return { root, courses, redirects, upcoming, issues };
 }
 
 /** Questions of a module that the practice exam may draw (`tags: [exam]`, quiz not a draft). */

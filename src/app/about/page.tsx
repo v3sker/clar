@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { REPO_URL as REPO } from "@/site";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { IconArrowRight, IconArrowUpRight } from "@/components/ui/icons";
@@ -12,7 +13,6 @@ export const metadata: Metadata = pageMetadata({
   path: "/about/",
 });
 
-const REPO = "https://github.com/v3sker/clar";
 
 const STAGES = ["Materialele cursului", "Lecții ghidate", "Progresul, în browserul tău"];
 

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { REPO_URL as REPO } from "@/site";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { buildMdxComponents } from "@/components/mdx";
@@ -26,7 +27,6 @@ export const generateStaticParams = itemParams;
 
 type Params = { params: Promise<{ locale: string; course: string; module: string; item: string }> };
 
-const REPO = "https://github.com/v3sker/clar";
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { locale, course: c, module: m, item: i } = await params;

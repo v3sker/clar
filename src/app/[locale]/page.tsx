@@ -15,10 +15,12 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
-  return pageMetadata({ path: `/${locale}/`, locale, description: strings(locale).siteTagline });
+  const s = strings(locale);
+  return pageMetadata({ title: s.catalog, path: `/${locale}/`, locale, description: s.catalogLead });
 }
 
-export default async function LocaleHome({ params }: { params: Promise<{ locale: string }> }) {
+/** Catalog: every course for the locale (ARCHITECTURE.md §4). */
+export default async function CatalogPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   return (
     <div lang={locale}>

@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 240">
+  <!-- UI/UX design cover: a user flow across three phone screens: tap the button, pick an option, done. The accent path is the user's route. Original drawing for Clar. -->
+  <g fill="none" stroke="currentColor" stroke-opacity="0.5" stroke-width="2">
+    <rect x="44" y="40" width="88" height="160" rx="16"/>
+    <rect x="196" y="40" width="88" height="160" rx="16"/>
+    <rect x="348" y="40" width="88" height="160" rx="16"/>
+  </g>
+  <g fill="currentColor">
+    <rect x="76" y="48" width="24" height="4" rx="2" opacity="0.35"/>
+    <rect x="228" y="48" width="24" height="4" rx="2" opacity="0.35"/>
+    <rect x="380" y="48" width="24" height="4" rx="2" opacity="0.35"/>
+    <rect x="56" y="66" width="52" height="9" rx="4" opacity="0.6"/>
+    <rect x="56" y="84" width="64" height="5" rx="2.5" opacity="0.3"/>
+    <rect x="56" y="94" width="54" height="5" rx="2.5" opacity="0.3"/>
+    <rect x="56" y="104" width="60" height="5" rx="2.5" opacity="0.3"/>
+    <rect x="208" y="66" width="44" height="9" rx="4" opacity="0.6"/>
+    <rect x="208" y="88" width="64" height="18" rx="6" opacity="0.1"/>
+    <rect x="208" y="140" width="64" height="18" rx="6" opacity="0.1"/>
+    <rect x="216" y="94" width="34" height="5" rx="2.5" opacity="0.35"/>
+    <rect x="216" y="120" width="40" height="5" rx="2.5" opacity="0.35"/>
+    <rect x="216" y="146" width="28" height="5" rx="2.5" opacity="0.35"/>
+    <rect x="364" y="146" width="56" height="7" rx="3.5" opacity="0.6"/>
+    <rect x="372" y="160" width="40" height="5" rx="2.5" opacity="0.3"/>
+  </g>
+  <rect x="56" y="168" width="64" height="18" rx="9" fill="var(--accent)"/>
+  <rect x="208" y="114" width="64" height="18" rx="6" fill="var(--accent)" opacity="0.18"/>
+  <rect x="208" y="114" width="64" height="18" rx="6" fill="none" stroke="var(--accent)" stroke-width="1.5"/>
+  <circle cx="392" cy="106" r="20" fill="none" stroke="var(--accent)" stroke-width="3"/>
+  <path d="M383 106l6 6 12-13" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <g fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="104" cy="177" r="13" stroke-opacity="0.35"/>
+    <circle cx="104" cy="177" r="21" stroke-opacity="0.15"/>
+    <path d="M126 177C160 177 160 123 196 123" stroke-dasharray="4 5"/>
+    <path d="M190 117l6 6-6 6"/>
+    <path d="M278 123C314 123 312 106 348 106" stroke-dasharray="4 5"/>
+    <path d="M342 100l6 6-6 6"/>
+  </g>
+</svg>
