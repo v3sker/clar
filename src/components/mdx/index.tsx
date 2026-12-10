@@ -19,6 +19,7 @@ import type { Question } from "@/content/schema";
 import { Callout } from "./Callout";
 import { Example } from "./Example";
 import { Figure } from "./Figure";
+import { LetterGrid } from "./LetterGrid";
 import { Ct, Eq, Num } from "./Math";
 import { Scene } from "./Scene";
 import { Solution } from "./Solution";
@@ -60,6 +61,7 @@ export const sharedComponents = {
   Ct,
   Num,
   Eq,
+  LetterGrid,
   Table,
   table: Table,
   a: Anchor,
