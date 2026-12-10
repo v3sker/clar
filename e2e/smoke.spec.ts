@@ -131,10 +131,12 @@ test("catalog page lists a cover per course; Despre links the repo", async ({ pa
   await page.goto("/ro/");
   await expect(page).toHaveTitle(/^Cursuri/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Cursuri");
-  const cards = page.locator("main li");
+  const cards = page.locator("main > ul > li");
   await expect(cards.first().locator("svg").first()).toBeVisible();
   expect(await cards.count()).toBeGreaterThanOrEqual(2);
   for (const card of await cards.all()) await expect(card.locator("div[aria-hidden] > svg")).toHaveCount(1);
+  const crypto = page.locator('a[href="/ro/cryptography/"]');
+  await expect(crypto.getByRole("list", { name: "Despre curs" }).getByRole("listitem")).toHaveText(["USM", "Moodle", "Anul 2"]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 
   await page.goto("/");

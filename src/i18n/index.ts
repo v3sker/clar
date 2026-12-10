@@ -16,6 +16,8 @@ const ro = {
   howItWorks: "Cum lucrăm",
   catalogLead: "Toate cursurile de pe Clar, fiecare cu numele profesorului care l-a predat. Progresul tău se vede pe fiecare card.",
   allCourses: "Toate cursurile",
+  courseContext: "Despre curs",
+  studyYear: (n: number) => `Anul ${n}`,
   homePointsTitle: "Cum arată un curs pe Clar",
   homePoints: [
     { title: "Întâi exemplul", text: "O lecție începe cu un exemplu, un desen sau o poveste și abia apoi dă regula. Algoritmii se parcurg pas cu pas." },

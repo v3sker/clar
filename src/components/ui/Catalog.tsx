@@ -1,9 +1,26 @@
 import Link from "next/link";
-import { countedItems, getContentIndex, localize } from "@/content/loader";
+import { countedItems, getContentIndex, localize, type CourseEntry } from "@/content/loader";
 import { strings } from "@/i18n";
 import { attributionText } from "./Attribution";
 import { CourseCover } from "./CourseCover";
 import { ProgressBar } from "./progress";
+
+/** Universities known by their Moodle host; the badge names the school a ported course comes from. */
+const MOODLE_HOSTS: Record<string, string> = { "elearning.usm.md": "USM" };
+
+/** Context badges for a catalog card, all read from course.yaml: university, Moodle, study year. */
+export function courseBadges(meta: CourseEntry["meta"], locale: string): string[] {
+  const s = strings(locale);
+  const badges: string[] = [];
+  if (meta.moodle) {
+    const school = MOODLE_HOSTS[new URL(meta.moodle.url).hostname];
+    if (school) badges.push(school);
+    badges.push("Moodle");
+  }
+  // The sample course's year is a placeholder, not a fact.
+  if (meta.year && !meta.sample) badges.push(s.studyYear(meta.year));
+  return badges;
+}
 
 /** Courses shown for a locale: real courses first, the sample course last. */
 export function catalogCourses(locale: string) {
@@ -28,6 +45,7 @@ export function Catalog({ locale }: { locale: string }) {
       <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {courses.map((c) => {
           const ids = countedItems(c).map((i) => i.id);
+          const badges = courseBadges(c.meta, locale);
           return (
             <li key={c.slug}>
               <Link
@@ -36,8 +54,15 @@ export function Catalog({ locale }: { locale: string }) {
               >
                 <CourseCover course={c} className="border-b border-separator" />
                 <div className="flex flex-1 flex-col p-5">
-                  {c.meta.sample && (
-                    <span className="text-caption mb-3 self-start rounded-full bg-note-soft px-2.5 py-0.5 font-medium text-note">{s.sampleBadge}</span>
+                  {(c.meta.sample || badges.length > 0) && (
+                    <ul aria-label={s.courseContext} className="mb-3 flex flex-wrap gap-1.5">
+                      {c.meta.sample && <li className="text-caption rounded-full bg-note-soft px-2.5 py-0.5 font-medium text-note">{s.sampleBadge}</li>}
+                      {badges.map((b) => (
+                        <li key={b} className="text-caption rounded-full bg-bg-sunken px-2.5 py-0.5 font-medium text-fg-muted">
+                          {b}
+                        </li>
+                      ))}
+                    </ul>
                   )}
                   <h2 className="text-headline">{localize(c.meta.title, locale)}</h2>
                   <p className="mt-2 text-[0.9375rem] leading-relaxed text-fg-muted">{localize(c.meta.description, locale)}</p>
