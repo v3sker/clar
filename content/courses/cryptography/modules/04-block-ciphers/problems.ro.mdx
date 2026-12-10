@@ -1,9 +1,321 @@
 ---
 title: "Probleme rezolvate"
-description: "Problemele de evaluare la cifrurile bloc, rezolvate."
+description: "Cele 8 probleme din setul de evaluare al Temei 4, rezolvate pas cu pas: completare, avalanșă, SP, Feistel, DES, chei slabe și 3DES."
 kind: problems
-draft: true
-sources: ["Criptografie_Tema_4_prezentare_2026", "Material teoretic - Tema N4 (ro, ru)", "Cifruri_bloc_Probleme_rezolvari_variante_evaluare", "Criptografie_Laborator_3_Cifruri_bloc_2026", "Tema 4. Sarcini pentru lucrul individual"]
+duration: 50
+draft: false
+sources:
+  - "Cifruri_bloc_Probleme_rezolvari_variante_evaluare, problemele 1–8 (enunțuri, rezolvări, variantele V1–V4)"
+  - "Criptografie_Tema_4_prezentare_2026, slides 128–129 (teste pentru evaluare)"
 ---
 
-În pregătire.
+Problemele 1–8 sunt cele din setul profesorului, în aceeași ordine. Fiecare are pe Moodle și patru variante de evaluare, V1–V4, fără rezolvare: încearcă-le singur, după ce ai înțeles soluția de aici. Pentru exersare cu răspuns verificat, [exercițiile modulului](/cryptography/block-ciphers/exercises/) au aceleași tipuri de probleme, cu date noi. Notația ∥ este concatenarea, iar ⊕ este XOR pe biți. Cifrurile mici sunt doar didactice; DES și 3DES se studiază din perspectivă istorică. Încearcă fiecare problemă înainte să deschizi soluția. Valorile sunt calculate și testate în `lib/block/` al cursului.
+
+## Problema 1. Lungimea blocului și completarea mesajului
+
+Un mesaj are 13 octeți. DES lucrează cu blocuri de 64 de biți și chei efective de 56 de biți, iar AES-128 cu blocuri și chei de 128 de biți. În ambele cazuri, ultimul bloc incomplet se completează cu zerouri.
+
+a) Determină numărul de blocuri și numărul de octeți adăugați pentru fiecare cifru.
+
+b) Pentru blocuri de 8 biți, completează cu zerouri mesajele binare 101 și 1010. Ce observi?
+
+c) Propune o completare neambiguă. De ce lungimea cheii nu elimină ambiguitatea?
+
+<Solution>
+a) DES: un bloc are 64 / 8 = 8 octeți. Cum 13 = 8 + 5, ai nevoie de **2 blocuri**, iar ultimul primește 8 − 5 = **3 octeți**. AES-128: un bloc are 16 octeți, deci **1 bloc**, completat cu 16 − 13 = **3 octeți**. În general, pentru $m > 0$ octeți și blocuri de $b$ octeți:
+
+$$
+N = \left\lceil \frac{m}{b} \right\rceil \text{ blocuri}, \qquad Nb - m \text{ octeți adăugați}.
+$$
+
+b) 101 primește cinci zerouri, iar 1010 patru. Ambele devin același bloc:
+
+<BitGrid
+  title="Completarea cu zerouri pierde lungimea"
+  rows={[
+    { label: "101 + 00000", value: "10100000" },
+    { label: "1010 + 0000", value: "10100000" },
+  ]}
+/>
+
+Cu aceeași cheie, criptotextul este același, iar la decriptare nu mai știi care a fost mesajul.
+
+c) Adaugi un bit 1, apoi atâtea zerouri câte trebuie până la un multiplu al lungimii blocului. Regula se aplică și unui mesaj care umple deja blocul: primește un bloc întreg în plus. Aici obții 1011 0000 și 1010 1000. La decriptare ștergi zerourile de la final și primul 1 întâlnit de la dreapta. Altă soluție: transmiți lungimea inițială, protejată împotriva modificării. Lungimea cheii nu contează: e o problemă de reprezentare a mesajului, nu de criptare.
+</Solution>
+
+Încearcă și variantele V1–V4 ale problemei 1 din setul de pe Moodle (nerezolvate aici). Teoria: [Ce este un cifru bloc](/cryptography/block-ciphers/block-cipher-concept/).
+
+## Problema 2. Efectul de avalanșă
+
+Două cifruri didactice cu blocuri de 8 biți criptează mesajele $P$ = 1011 0000 și $P'$ = 1011 0001, fiecare cifru cu cheia lui fixă. Cifrul A dă $C$ = A6 și $C'$ = 3C, iar cifrul B dă $C$ = A6 și $C'$ = A7 (hexazecimal).
+
+a) Prin câți biți diferă mesajele?
+
+b) Calculează XOR-ul și distanța Hamming dintre criptotexte, pentru fiecare cifru. Care rezultat e mai aproape de comportamentul dorit?
+
+c) Poți conclude din acest experiment că unul dintre cifruri este sigur?
+
+<Solution>
+a) $P \oplus P'$ = 0000 0001: mesajele diferă printr-un singur bit.
+
+b) Distanța Hamming $d_H(u, v)$ este numărul de biți 1 din $u \oplus v$.
+
+<BitGrid
+  title="Cifrul A: A6 ⊕ 3C = 9A"
+  rows={[
+    { label: "C = A6", value: "10100110" },
+    { label: "C′ = 3C", value: "00111100", op: "xor" },
+    { label: "9A", value: "10011010", result: true },
+  ]}
+/>
+
+| Cifrul | $C \oplus C'$ | Binar | $d_H(C, C')$ | Biți schimbați |
+|---|---|---|---|---|
+| A | 9A | 1001 1010 | 4 | 50 % |
+| B | 01 | 0000 0001 | 1 | 12,5 % |
+
+Idealul este ca un bit schimbat la intrare să schimbe, în medie, cam jumătate din biții de ieșire. **Cifrul A** e mai aproape de asta, în acest experiment.
+
+c) Nu. Avalanșa este o proprietate statistică: repeți testul pe multe mesaje, chei și poziții ale bitului schimbat și te uiți la media distanțelor, la distribuția lor și la cât de des se schimbă fiecare bit de ieșire. O singură distanță egală cu jumătate din bloc nu demonstrează securitatea.
+</Solution>
+
+Încearcă și variantele V1–V4 ale problemei 2 din setul de pe Moodle (nerezolvate aici). Teoria: [Ce este un cifru bloc](/cryptography/block-ciphers/block-cipher-concept/).
+
+## Problema 3. O rundă de substituție și permutare
+
+O rundă didactică pe 6 biți este $C = \pi(S(P \oplus K))$, unde $S$ se aplică separat celor două grupuri de câte 3 biți:
+
+| $x$ | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|---|
+| $S(x)$ | 6 | 5 | 0 | 3 | 7 | 2 | 1 | 4 |
+
+$\pi(b_1 \dots b_6) = (b_1, b_4, b_2, b_5, b_3, b_6)$, $P$ = 001101, $K$ = 010011, cu biții numerotați de la stânga.
+
+a) Calculează rezultatele celor trei operații și criptotextul $C$.
+
+b) Determină transformările inverse și recuperează $P$ din $C$.
+
+c) Mai este runda inversabilă dacă două intrări distincte ale lui $S$ au aceeași ieșire?
+
+<Solution>
+a) $P \oplus K$ = 011110 = 011 ∥ 110, adică 3 și 6. $S(3) = 3$ și $S(6) = 1$, deci după substituție ai 011 ∥ 001 = 011001. Permutarea ia biții în ordinea $b_1, b_4, b_2, b_5, b_3, b_6$:
+
+<BitGrid
+  title="O rundă SP"
+  rows={[
+    { label: "P", value: "001101" },
+    { label: "K", value: "010011", op: "xor" },
+    { label: "P ⊕ K", value: "011110", result: true },
+    { label: "S", value: "011001" },
+    { label: "C = π(…)", value: "001011", result: true },
+  ]}
+/>
+
+b) Din $c_1 = b_1$, $c_2 = b_4$, $c_3 = b_2$, $c_4 = b_5$, $c_5 = b_3$, $c_6 = b_6$ rezultă $\pi^{-1}(c_1 \dots c_6) = (c_1, c_3, c_5, c_2, c_4, c_6)$. Inversa substituției:
+
+| $y$ | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|---|
+| $S^{-1}(y)$ | 2 | 6 | 5 | 3 | 7 | 1 | 0 | 4 |
+
+Aplici inversele în ordine inversă: $\pi^{-1}$(001011) = 011001; $S^{-1}(3) = 3$ și $S^{-1}(1) = 6$ dau 011110; iar 011110 ⊕ 010011 = **001101** = $P$.
+
+c) Nu. Dacă $S(u) = S(v)$ pentru $u \ne v$, fixezi celălalt grup la aceeași valoare și obții două intrări distincte ale substituției cu aceeași ieșire. XOR-ul cu o cheie fixă este bijectiv, deci există două mesaje distincte care duc la aceste intrări, iar permutarea nu poate despărți două ieșiri egale. Într-o rețea SP, substituția trebuie să fie bijectivă; permutarea doar redistribuie biții între grupuri.
+</Solution>
+
+Încearcă și variantele V1–V4 ale problemei 3 din setul de pe Moodle (nerezolvate aici). Teoria: [Rețele SP și Feistel](/cryptography/block-ciphers/sp-and-feistel/).
+
+## Problema 4. Rețea Feistel cu funcție de rundă neinversabilă
+
+Într-o rețea Feistel didactică, $L_0$ = 9, $R_0$ = 6, $K_1$ = A, $K_2$ = 5 (câte 4 biți, hexazecimal). Funcția de rundă este $f(R, K) = R \text{ AND } K$. Pentru $i = 1, 2$:
+
+$$
+L_i = R_{i-1}, \qquad R_i = L_{i-1} \oplus f(R_{i-1}, K_i), \qquad C = R_2 \parallel L_2.
+$$
+
+a) Calculează stările după cele două runde și criptotextul.
+
+b) Deduce relațiile inverse și recuperează starea inițială din criptotext.
+
+c) Arată printr-un exemplu că $f(\cdot, K_1)$ nu este injectivă. De ce rețeaua este totuși inversabilă?
+
+<Solution>
+a) În hexazecimal:
+
+| $i$ | $f(R_{i-1}, K_i)$ | $L_i$ | $R_i$ |
+|---|---|---|---|
+| 1 | 6 AND A = 2 | 6 | 9 ⊕ 2 = B |
+| 2 | B AND 5 = 1 | B | 6 ⊕ 1 = 7 |
+
+După interschimbarea finală a jumătăților, **C = 7B**.
+
+b) Din $L_i = R_{i-1}$ și $(a \oplus b) \oplus b = a$:
+
+$$
+R_{i-1} = L_i, \qquad L_{i-1} = R_i \oplus f(L_i, K_i).
+$$
+
+Din criptotext, $R_2$ = 7 și $L_2$ = B. Mergi cu rundele înapoi, de la $K_2$ la $K_1$:
+
+- $R_1$ = B, $L_1$ = 7 ⊕ (B AND 5) = 7 ⊕ 1 = 6;
+- $R_0$ = 6, $L_0$ = B ⊕ (6 AND A) = B ⊕ 2 = 9.
+
+Mesajul inițial este $L_0 \parallel R_0$ = **96**.
+
+c) $f(0, \text{A}) = f(1, \text{A}) = 0$, deși intrările diferă. La inversarea unei runde, însă, $R_{i-1}$ este deja cunoscut (este $L_i$), deci doar **recalculezi** $f(R_{i-1}, K_i)$ și recuperezi $L_{i-1}$ prin XOR. Nu ai nevoie de $f^{-1}$. Atenție: faptul că rețeaua se inversează nu înseamnă că cifrul didactic este sigur.
+</Solution>
+
+Încearcă și variantele V1–V4 ale problemei 4 din setul de pe Moodle (nerezolvate aici). Teoria și un pas cu pas: [Rețele SP și Feistel](/cryptography/block-ciphers/sp-and-feistel/).
+
+## Problema 5. Expansiunea și o cutie de substituție DES
+
+Într-o rundă DES, $r_{32}$ = 1 și $r_1 \dots r_5$ = 10110. Primul grup al expansiunii este $(r_{32}, r_1, r_2, r_3, r_4, r_5)$, iar primii 6 biți ai subcheii sunt 101101. Pentru cutia S1 se știe că $S_1[0, 13] = 9$ și $S_1[1, 13] = 5$ (indicii încep de la 0).
+
+a) Calculează primul grup de 6 biți după expansiune și după XOR cu subcheia.
+
+b) Determină linia, coloana și ieșirea binară a lui S1. Repetă substituția după ce inversezi ultimul bit al intrării în S1.
+
+c) De ce reducerea de la 6 la 4 biți în cutia S nu împiedică decriptarea DES?
+
+<Solution>
+a) Primul grup al expansiunii este **110110**. După XOR cu subcheia:
+
+<BitGrid
+  title="Intrarea în S1"
+  rows={[
+    { label: "E, grupul 1", value: "110110" },
+    { label: "K₁, biții 1–6", value: "101101", op: "xor" },
+    { label: "intrarea în S1", value: "011011", result: true },
+  ]}
+/>
+
+b) Pentru intrarea $b_1 \dots b_6$, linia vine din biții exteriori $b_1 b_6$, iar coloana din cei patru interiori $b_2 b_3 b_4 b_5$, citiți ca numere binare cu bitul cel mai semnificativ în stânga.
+
+| Intrare | Linie | Coloană | Valoare | Ieșire |
+|---|---|---|---|---|
+| 011011 | 01₂ = 1 | 1101₂ = 13 | 5 | 0101 |
+| 011010 | 00₂ = 0 | 1101₂ = 13 | 9 | 1001 |
+
+0101 ⊕ 1001 = 1100: un singur bit schimbat la intrare schimbă **doi** biți la ieșire.
+
+c) O cutie DES are $2^6 = 64$ de intrări și doar $2^4 = 16$ ieșiri, deci nu este injectivă. Dar cutia face parte din funcția de rundă $f$ a rețelei Feistel, care nu se inversează niciodată: din $(L_i, R_i)$ obții $R_{i-1} = L_i$ și $L_{i-1} = R_i \oplus f(L_i, K_i)$, recalculând $f$ cu aceeași subcheie. Ca la problema 4.
+</Solution>
+
+Încearcă și variantele V1–V4 ale problemei 5 din setul de pe Moodle (nerezolvate aici). Teoria: [Funcția de rundă DES](/cryptography/block-ciphers/des-round-function/).
+
+## Problema 6. Subcheile DES: rotații circulare și PC-2
+
+După PC-1, jumătățile de 28 de biți ale cheii sunt $C_0$ = 4000001 și $D_0$ = 8000000 (hexazecimal). În primele două runde, fiecare jumătate se rotește circular la stânga cu o poziție. Primele șase poziții selectate de PC-2 sunt (14, 17, 11, 24, 1, 5), numerotate de la 1, de la stânga la dreapta în $C_i \parallel D_i$.
+
+a) Calculează $C_1, D_1, C_2, D_2$ în hexazecimal, păstrând câte 28 de biți.
+
+b) Determină primii șase biți ai subcheii $K_1$.
+
+c) Două chei DES de 64 de biți diferă doar în poziția 8. Dacă sunt acceptate fără verificarea parității, dau aceleași subchei?
+
+<Solution>
+a) Rotația circulară la stânga cu o poziție a unui cuvânt $X$ de 28 de biți este
+
+$$
+\mathrm{ROTL}_1(X) = (2X \bmod 2^{28}) + \left\lfloor X / 2^{27} \right\rfloor:
+$$
+
+bitul cel mai semnificativ trece în poziția cea mai puțin semnificativă.
+
+| $i$ | $C_i$ | $D_i$ |
+|---|---|---|
+| 0 | 4000001 | 8000000 |
+| 1 | 8000002 | 0000001 |
+| 2 | 0000005 | 0000002 |
+
+De exemplu, $C_0$ are biți 1 în pozițiile 2 și 28; în $C_1$ ajung în 1 și 27, iar după încă o rotație în 28 și 26.
+
+b) Toate pozițiile cerute sunt în $C_1$ (primii 28 de biți). În ordinea PC-2:
+
+| Poziția | 14 | 17 | 11 | 24 | 1 | 5 |
+|---|---|---|---|---|---|---|
+| Bitul | 0 | 0 | 0 | 0 | 1 | 0 |
+
+Primii șase biți ai lui $K_1$ sunt **000010**.
+
+c) **Da.** În cheia de 64 de biți, pozițiile 8, 16, 24, 32, 40, 48, 56, 64 sunt biți de paritate. PC-1 îi elimină și permută doar cei 56 de biți efectivi, deci cele două chei dau aceleași $C_0, D_0$ și aceleași subchei în toate rundele. O implementare care verifică paritatea poate însă respinge cheia cu paritate greșită.
+</Solution>
+
+Încearcă și variantele V1–V4 ale problemei 6 din setul de pe Moodle (nerezolvate aici). Teoria: [Generarea subcheilor DES](/cryptography/block-ciphers/des-key-schedule/).
+
+## Problema 7. Chei slabe și semi-slabe în DES
+
+DES are 4 chei slabe, 12 chei semi-slabe (6 perechi) și 48 de chei potențial slabe, în categorii disjuncte. Cheile efective de 56 de biți se aleg uniform. $E_K$ și $D_K$ sunt criptarea și decriptarea. La o cheie slabă toate subcheile de rundă coincid. Pentru o pereche semi-slabă $(K_a, K_b)$, $E_{K_a} = D_{K_b}$.
+
+a) Pentru o cheie slabă $K$ și $C = E_K(M)$, determină $E_K(C)$.
+
+b) Simplifică $E_{K_b}(E_{K_a}(M))$ pentru perechea dată.
+
+c) Calculează probabilitatea de a alege o cheie din oricare dintre cele trei categorii. Justifică o probabilitate mică folosirea DES astăzi?
+
+<Solution>
+a) Decriptarea DES folosește aceeași structură ca și criptarea, cu subcheile în ordine inversă. La o cheie slabă toate subcheile sunt egale, deci inversarea ordinii nu schimbă nimic: $D_K = E_K$. Cum $D_K \circ E_K = \mathrm{id}$:
+
+$$
+E_K(C) = E_K(E_K(M)) = D_K(E_K(M)) = M.
+$$
+
+$E_K$ este o **involuție**: este propria ei inversă.
+
+b) Din $E_{K_a} = D_{K_b}$: $E_{K_b}(E_{K_a}(M)) = E_{K_b}(D_{K_b}(M)) = M$. Inversând ambele transformări obții și $E_{K_b} = D_{K_a}$: cele două criptări se anulează una pe alta.
+
+c) Sunt $2^{56}$ chei efective, categoriile sunt disjuncte, iar alegerea e uniformă:
+
+$$
+p = \frac{4 + 12 + 48}{2^{56}} = \frac{64}{2^{56}} = 2^{-50}.
+$$
+
+Probabilitatea e foarte mică, iar dacă elimini aceste chei rămân $2^{56} - 64$, practic la fel de multe. Problema principală a DES nu sunt aceste chei, ci lungimea mică a cheii efective (vezi [Prezentarea DES](/cryptography/block-ciphers/des-overview/)). De aceea DES nu oferă securitate adecvată pentru aplicațiile moderne.
+</Solution>
+
+Încearcă și variantele V1–V4 ale problemei 7 din setul de pe Moodle (nerezolvate aici). Teoria și tabelul cheilor: [Generarea subcheilor DES](/cryptography/block-ciphers/des-key-schedule/).
+
+## Problema 8. 3DES: inversarea compunerii EDE și chei egale
+
+În 3DES de tip EDE, un bloc $M$ se criptează cu $C = E_{K_3}(D_{K_2}(E_{K_1}(M)))$.
+
+a) Deduce expresia de decriptare, care recuperează $M$ din $C$.
+
+b) Simplifică criptarea dacă $K_1 = K_2$. Ce se întâmplă dacă toate cele trei chei coincid?
+
+<Solution>
+a) Pentru orice cheie, $D_K(E_K(X)) = X$ și $E_K(D_K(X)) = X$. Desfaci compunerea începând cu ultima etapă, cu transformarea inversă:
+
+$$
+D_{K_3}(C) = D_{K_2}(E_{K_1}(M)), \quad
+E_{K_2}(D_{K_3}(C)) = E_{K_1}(M), \quad
+D_{K_1}(E_{K_2}(D_{K_3}(C))) = M.
+$$
+
+Deci decriptarea este
+
+$$
+M = D_{K_1}(E_{K_2}(D_{K_3}(C))).
+$$
+
+b) Dacă $K_1 = K_2$, primele două etape se anulează: $C = E_{K_3}(D_{K_1}(E_{K_1}(M))) = E_{K_3}(M)$, adică **un singur DES** cu $K_3$. Dacă $K_1 = K_2 = K_3 = K$, atunci $C = E_K(M)$ și $M = D_K(C)$: DES simplu. Trei transformări DES nu garantează singure mai multă securitate; contează relațiile dintre chei și ordinea operațiilor. Varianta EDE a fost apreciată tocmai pentru această compatibilitate cu DES simplu (slide-ul 97).
+</Solution>
+
+Încearcă și variantele V1–V4 ale problemei 8 din setul de pe Moodle (nerezolvate aici). Teoria: [3DES și DES-X](/cryptography/block-ciphers/triple-des-and-desx/).
+
+## Întrebări de la sfârșitul temei
+
+Slide-urile 128–129 din *Criptografie_Tema_4_prezentare_2026* au teste de evaluare fără rezolvare. Le găsești acoperite astfel:
+
+| Testul | Unde îl exersezi |
+|---|---|
+| Completarea și numărul de blocuri pentru un mesaj ASCII | problema 1 și [exercițiile](/cryptography/block-ciphers/exercises/) |
+| Ieșirea funcției de rundă DES, din jumătatea dreaptă și cheia de rundă | problema 5, [Funcția de rundă DES](/cryptography/block-ciphers/des-round-function/) și [exercițiile](/cryptography/block-ciphers/exercises/) |
+| Blocul prea mic (atacul de tip dicționar) și blocul exagerat de mare | [Ce este un cifru bloc](/cryptography/block-ciphers/block-cipher-concept/) și [exercițiile](/cryptography/block-ciphers/exercises/) |
+| Efectul de avalanșă și rolul lui | problema 2 și [Ce este un cifru bloc](/cryptography/block-ciphers/block-cipher-concept/) |
+| Cifrul compus iterativ și modelele de construcție | [Rețele SP și Feistel](/cryptography/block-ciphers/sp-and-feistel/) și [exercițiile](/cryptography/block-ciphers/exercises/) |
+| Probabilitatea unei chei slabe, semi-slabe sau potențial slabe | problema 7 și [exercițiile](/cryptography/block-ciphers/exercises/) |
+| O subcheie DES prin PC-1, rotații și PC-2 | problema 6 și [Generarea subcheilor DES](/cryptography/block-ciphers/des-key-schedule/) |
+| Decriptarea CBC este inversa criptării CBC | [ECB și CBC](/cryptography/block-ciphers/ecb-and-cbc/) și [exercițiile](/cryptography/block-ciphers/exercises/) |
+| Diferența conceptuală dintre ECB, CBC, CFB și OFB | [ECB și CBC](/cryptography/block-ciphers/ecb-and-cbc/), [CFB, OFB și CTR](/cryptography/block-ciphers/cfb-ofb-ctr/) și [testul modulului](/cryptography/block-ciphers/quiz/) |
+
+Sarcinile pentru lucrul individual ale temei sunt pe pagina [Lucru individual: Tema 4](/cryptography/block-ciphers/individual-4/).

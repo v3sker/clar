@@ -1,9 +1,131 @@
 ---
 title: "Lucru individual: Tema 4"
-description: "Sarcinile pentru lucrul individual la cifrurile bloc."
+description: "Cele 32 de sarcini pentru lucrul individual la cifrurile bloc: DES, AES și modurile de operare, grupate pe teme, cu lecțiile de care ai nevoie."
 kind: individual
-draft: true
-sources: ["Criptografie_Tema_4_prezentare_2026", "Material teoretic - Tema N4 (ro, ru)", "Cifruri_bloc_Probleme_rezolvari_variante_evaluare", "Criptografie_Laborator_3_Cifruri_bloc_2026", "Tema 4. Sarcini pentru lucrul individual"]
+duration: 20
+draft: false
+checklist:
+  - { id: des-permutations, text: "Sarcinile 1–3: permutările IP și IP⁻¹." }
+  - { id: des-sboxes, text: "Sarcinile 4, 7, 9 și 10: cutiile S și criteriile lor de proiectare." }
+  - { id: des-pboxes, text: "Sarcina 11: criteriile de proiectare ale permutării P." }
+  - { id: des-keys, text: "Sarcinile 5, 6 și 8: cheile speciale, prima subcheie și complementaritatea." }
+  - { id: des-program, text: "Sarcina 12: programul DES." }
+  - { id: aes-transforms, text: "Sarcinile 13–20: GF(2⁸), SubBytes, ShiftRows, MixColumns și extinderea cheii." }
+  - { id: aes-words, text: "Sarcinile 21–23: cuvinte, octeți, funcțiile AES și criptarea completă AES-128." }
+  - { id: modes-errors, text: "Sarcinile 24–30: propagarea erorilor și blocurile reordonate în modurile de operare." }
+  - { id: modes-reuse, text: "Sarcinile 31–32: reutilizarea IV-ului în OFB și CTR, programul pentru moduri." }
+sources:
+  - "Tema 4. Sarcini pentru lucrul individual, sarcinile 1–32"
 ---
 
-În pregătire.
+Sarcinile de mai jos sunt cele din documentul profesorului, *Tema 4. Sarcini pentru lucrul individual*, cu numerotarea lui. Le-am grupat pe teme și am pus lângă fiecare grup lecția de care ai nevoie. **Nu au rezolvări aici**, ca să le poți folosi ca exersare reală. Pentru calcule de același tip cu răspuns verificat, folosește [problemele rezolvate](/cryptography/block-ciphers/problems/) și [exercițiile](/cryptography/block-ciphers/exercises/). Valorile hexazecimale sunt notate cu indicele 16, cele binare cu indicele 2.
+
+## DES: permutările IP și IP⁻¹
+
+Lecția: [DES: structura generală](/cryptography/block-ciphers/des-overview/).
+
+**Sarcina 1.** Aplică permutarea inițială IP șirului $(0002000000000001)_{16}$ și scrie rezultatul în hexazecimal. Arată că IP și IP⁻¹ sunt inverse una alteia, găsind ieșirea permutării finale pentru intrarea $(0000008000000002)_{16}$.
+
+**Sarcina 2.** Aplică IP șirurilor a) $(0110102341101023)_{16}$ și b) $(0002000000000001)_{16}$, cu rezultatul în hexazecimal.
+
+**Sarcina 3.** Aplică permutarea finală IP⁻¹ șirurilor a) $(\mathrm{AAAABBBBCCCCDDDD})_{16}$ și b) $(0000008000000002)_{16}$, cu rezultatul în hexazecimal.
+
+## DES: cutiile S și permutarea P
+
+Lecția: [DES: funcția de rundă](/cryptography/block-ciphers/des-round-function/).
+
+**Sarcina 4.** Trece prin cutia indicată fiecare șir de 6 biți și scrie ieșirea în binar: a) $(110111)_2$ prin S3; b) $(001100)_2$ prin S4; c) $(000000)_2$ prin S7; d) $(111111)_2$ prin S2; e) $(100011)_2$ prin S1; f) $(000000)_2$ prin S8.
+
+**Sarcina 7.** Scrie într-un tabel ieșirile celor opt cutii S pentru intrarea a) $(000000)_2$ și b) $(111111)_2$. Observi vreun șablon?
+
+**Sarcina 9.** Verifică a) criteriul 3 de proiectare pentru S3, b) criteriul 4 pentru S2, c) criteriul 5 pentru S4, cu perechile de intrări: a1) $(000000)_2$ și $(000001)_2$; a2) $(111111)_2$ și $(111011)_2$; b1) și c1) $(001100)_2$ și $(110000)_2$; b2) și c2) $(110011)_2$ și $(001111)_2$.
+
+**Sarcina 10.** Scrie 32 de perechi de șiruri de 6 biți cu care verifici criteriul 6 de proiectare pentru S5.
+
+**Sarcina 11.** Arată că sunt îndeplinite criteriile de proiectare ale permutării P: a) primul, verificând intrarea în S2 la runda 2; b) al doilea, pentru intrarea în S3 la runda 4; c) al treilea, pentru ieșirea din S4 la runda 3; d) al patrulea, pentru ieșirea din S6 la runda 12.
+
+## DES: cheile
+
+Lecțiile: [DES: generarea subcheilor](/cryptography/block-ciphers/des-key-schedule/) și [DES: structura generală](/cryptography/block-ciphers/des-overview/) (complementaritatea).
+
+**Sarcina 5.** Care este probabilitatea ca o cheie DES aleasă aleator să fie slabă, semi-slabă sau potențial slabă?
+
+**Sarcina 6.** Pentru cheia secretă $(0123\,2562\,1456\,\mathrm{ABCD})_{16}$, găsește subcheia primei runde DES.
+
+**Sarcina 8.** Fie $\beta = DES_K(\alpha)$ și $c(i_1 i_2 \dots i_n) = \bar{i}_1 \bar{i}_2 \dots \bar{i}_n$ complementul bit cu bit. Arată că $DES_{c(K)}(c(\alpha)) = c(\beta)$.
+
+## DES: implementarea
+
+**Sarcina 12.** Scrie un program MATLAB care implementează DES. Criptează și decriptează textul „Your best idea is already copyrighted”.
+
+Dacă faci [Laboratorul 3](/cryptography/block-ciphers/lab-3/), ai deja o implementare DES proprie, verificată pe vectori cunoscuți.
+
+## AES: transformările și extinderea cheii
+
+Lecțiile: [AES: concursul și structura](/cryptography/block-ciphers/aes-overview/), [AES: o rundă pe tabloul de stare](/cryptography/block-ciphers/aes-round/) și [AES: extinderea cheii](/cryptography/block-ciphers/aes-key-expansion/).
+
+**Sarcina 13.** Calculează inversul multiplicativ în GF(2⁸) al octetului a) $(95)_{16}$; b) $(8\mathrm{A})_{16}$.
+
+**Sarcina 14.** Scrie o formulă pentru numărul de transformări SubBytes, ShiftRows, MixColumns și AddRoundKey aplicate în fiecare versiune AES.
+
+**Sarcina 15.** Pentru $a = (57)_{16}$ și $b = (2\mathrm{A})_{16}$, arată că SubBytes este neliniară: $\mathrm{SubBytes}(a \oplus b) \ne \mathrm{SubBytes}(a) \oplus \mathrm{SubBytes}(b)$.
+
+**Sarcina 16.** În AES-128, care este rezultatul primei runde dacă textul clar are 128 de biți de 1, iar prima cheie de rundă tot 128 de biți de 1?
+
+**Sarcina 17.** Ce dă SubBytes pentru octetul $(0\mathrm{C})_{16}$? Ce dă InvSubBytes pentru $(\mathrm{FE})_{16}$?
+
+**Sarcina 18.** După SubBytes s-a obținut octetul $(10010111)_2$. Ce octet a intrat în SubBytes?
+
+**Sarcina 19.** După ShiftRows s-a obținut tabloul de stare de mai jos (pe rânduri, în binar). Scrie tabloul de după MixColumns.
+
+| | col. 0 | col. 1 | col. 2 | col. 3 |
+|---|---|---|---|---|
+| rândul 0 | 00000001 | 00000000 | 00000001 | 00000010 |
+| rândul 1 | 00000000 | 00000100 | 00000010 | 00000001 |
+| rândul 2 | 00000010 | 00000000 | 00000000 | 00000001 |
+| rândul 3 | 00000100 | 00000001 | 00000001 | 00000001 |
+
+**Sarcina 20.** Primele patru coloane ale cheii expandate Rijndael sunt cele de mai jos (pe rânduri, în binar). Determină coloana a cincea, $w_4$.
+
+| | $w_0$ | $w_1$ | $w_2$ | $w_3$ |
+|---|---|---|---|---|
+| octetul 0 | 00110001 | 01011010 | 01101001 | 00000010 |
+| octetul 1 | 01100010 | 00110100 | 01110010 | 00000001 |
+| octetul 2 | 10110010 | 00110010 | 11100011 | 00000001 |
+| octetul 3 | 01000100 | 00110001 | 10110011 | 00000000 |
+
+## AES: cuvinte, octeți și implementarea
+
+**Sarcina 21.** Scrie relațiile pentru: a) împărțirea unui cuvânt $X$ de 32 de biți în octeții $x_i$, $i = 0, \dots, 3$; b) interpretarea a patru octeți $z_i$ ca un cuvânt $Z$ de 32 de biți; c) scrierea octeților $p_0, \dots, p_{15}$ ca patru cuvinte $P_0, \dots, P_3$ de 32 de biți, în convenția little-endian; d) scrierea cuvintelor $C_0, \dots, C_3$ ca 16 octeți $c_0, \dots, c_{15}$, little-endian.
+
+**Sarcina 22.** Scrie funcții MATLAB pentru: a) SubBytes și InvSubBytes; b) ShiftRows și InvShiftRows; c) MixColumns și InvMixColumns; d) extinderea cheii Rijndael (ambele variante).
+
+**Sarcina 23.** Pentru cheia $K = (2\mathrm{B}7\mathrm{E}151628\mathrm{AED}2\mathrm{A}6\mathrm{ABF}7158809\mathrm{CF}4\mathrm{F}3\mathrm{C})_{16}$, determină toate cheile de rundă AES (10 runde) și criptează textul clar $(3243\mathrm{F}6\mathrm{A}8885\mathrm{A}308\mathrm{D}313198\mathrm{A}2\mathrm{E}0370734)_{16}$.
+
+<Callout kind="note">
+Datele sarcinii 23 sunt exemplul din anexa B a standardului FIPS 197, unde îți poți verifica singur rezultatul. Lecțiile AES ale cursului folosesc intenționat alt exemplu (anexa C.1), ca să nu-ți dea gata răspunsul.
+</Callout>
+
+## Moduri de operare: erori și reordonare
+
+Lecțiile: [Moduri de operare: ECB și CBC](/cryptography/block-ciphers/ecb-and-cbc/) și [Moduri de operare: CFB, OFB și CTR](/cryptography/block-ciphers/cfb-ofb-ctr/).
+
+**Sarcina 24.** Un text a fost criptat în modul ECB. Pe canal s-a produs o eroare în bitul 17 al blocului 8. Ce biți ai textului clar decriptat sunt afectați?
+
+**Sarcina 25.** Același, în modul CBC, cu erori în biții 17 și 18 ai blocului 9.
+
+**Sarcina 26.** Același, în modul CFB cu $r = 8$, cu erori în biții 3–6 ai blocului 11.
+
+**Sarcina 27.** Același, în modul CTR, cu toți biții blocurilor 3 și 4 afectați.
+
+**Sarcina 28.** Același, în modul OFB, cu toți biții blocului 11 afectați.
+
+**Sarcina 29.** Blocurile clare $x_1, \dots, x_n$ dau criptotextele $y_1, \dots, y_n$, iar blocul $y_i$ suferă o eroare de un bit. Arată că după decriptare sunt afectate: a) un bloc în ECB sau OFB; b) două blocuri în CBC sau CFB.
+
+**Sarcina 30.** Alice trimite șase blocuri de 64 de biți, $c_1, \dots, c_6$, criptate cu DES în modul CFB. Oscar le reordonează în $c_1, c_2, c_4, c_3, c_5, c_6$ și le trimite lui Bob. Ce blocuri ale mesajului inițial decriptează Bob corect?
+
+## Moduri de operare: reutilizarea IV-ului și implementarea
+
+**Sarcina 31.** Fie $X = (x_1, \dots, x_l)$ și $X' = (x'_1, \dots, x'_l)$ două șiruri de $l$ blocuri clare, criptate în OFB cu aceeași cheie și același IV. Arată că un adversar află ușor $X \oplus X'$. Arată că același lucru se întâmplă în CTR când contorul inițial $T_1 = IV$ este refolosit.
+
+**Sarcina 32.** Scrie un program MATLAB pentru criptarea și decriptarea în modul a) CBC; b) CFB; c) OFB; d) CTR.

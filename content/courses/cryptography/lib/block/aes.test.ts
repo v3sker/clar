@@ -302,7 +302,10 @@ describe("cipher", () => {
 
 describe("m4-quiz answer keys (AES section)", () => {
   type Q = { id: string; type: string; answer: unknown; options?: string[] };
-  const quiz = parse(readFileSync(fileURLToPath(new URL("../../modules/04-block-ciphers/quiz.ro.yaml", import.meta.url)), "utf8")) as { questions: Q[] };
+  // Questions moved to exercises.ro.yaml (m4-exercises) keep their ids; read both files.
+  const load = (file: string) =>
+    parse(readFileSync(fileURLToPath(new URL(`../../modules/04-block-ciphers/${file}`, import.meta.url)), "utf8")) as { questions: Q[] };
+  const quiz = { questions: [...load("quiz.ro.yaml").questions, ...load("exercises.ro.yaml").questions] };
   const q = (id: string) => {
     const found = quiz.questions.find((x) => x.id === id);
     if (!found) throw new Error(`missing question ${id}`);
