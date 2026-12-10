@@ -36,7 +36,7 @@ export function LessonBar({
   const pill = "pressable inline-flex h-11 items-center gap-2 rounded-full px-4 text-[0.9375rem] font-medium";
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6">
+    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 lg:left-[var(--sidebar-w,0px)] lg:transition-[left] lg:duration-[var(--dur-spring)] lg:ease-[var(--ease-spring)] motion-reduce:transition-none">
       <nav
         aria-label="Navigare lecție"
         className="material-strong pointer-events-auto mx-auto flex max-w-[44rem] items-center justify-between gap-2 rounded-full border border-[var(--material-edge)] p-1.5 shadow-[var(--shadow-lg)]"
