@@ -6,13 +6,24 @@ import { getCourse, localize } from "@/content/loader";
 import { courseParams } from "@/content/params";
 import type { Locale } from "@/content/schema";
 import { strings } from "@/i18n";
+import { courseOgImage, pageMetadata } from "@/og/metadata";
 
 export const dynamicParams = false;
 export const generateStaticParams = courseParams;
 
 type Params = { params: Promise<{ locale: string; course: string }> };
 
-export const metadata: Metadata = { title: "Glosar" };
+export async function generateMetadata({ params }: { params: Promise<{ locale: string; course: string }> }): Promise<Metadata> {
+  const { locale, course: slug } = await params;
+  const course = getCourse(slug);
+  return pageMetadata({
+    title: "Glosar",
+    description: course && `${localize(course.meta.title, locale)}: ${localize(course.meta.description, locale)}`,
+    path: `/${locale}/${slug}/glossary/`,
+    locale,
+    image: course && courseOgImage(course, locale),
+  });
+}
 
 /** Placeholder glossary: a plain list. Search, cross-links and hover cards come later. */
 export default async function GlossaryPage({ params }: Params) {

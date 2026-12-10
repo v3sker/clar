@@ -153,6 +153,7 @@ questions:
 /[locale]/[course]/glossary
 /about
 /dev/components                           shared-component showcase (outside the locale tree, noindex)
+/og/clar.png, /og/[locale]/[course].png   link-preview images (§10), PNGs written by a static route handler
 ```
 
 Example: `/ro/cryptography/block-ciphers/des-round-function/`. The export uses trailing slashes (`trailingSlash: true`, one `index.html` per folder) so any static host serves clean URLs. Locale prefix from day one (`/ro/...`) so adding Russian doesn't break links (today `<html lang>` is fixed to `ro` in the root layout and pages set `lang` on their wrapper; per-locale `<html lang>` is *planned* before Russian); the rest of the path is English slugs (§3.1). `generateStaticParams` enumerates everything from the content index.
@@ -209,6 +210,7 @@ src/
   content/             loader: reads content/, validates (zod), compiles MDX, builds the index used by generateStaticParams
   progress/            ProgressStore, migrations, hooks
   i18n/                UI strings (ro complete; other locales fall back key by key)
+  og/                  link previews (§10): page metadata helper, image renderer, bundled Inter (OFL) for the images
   test/                test helpers
 content/               courses (§3), redirects.yaml
 docs/                  this file, ORG.md, AUTHORING.md (how to write a course), per-course notes
@@ -244,3 +246,16 @@ e2e/                   Playwright smoke and assessment tests (static export at 1
 From here on, work moves as GitHub Issues per `docs/ORG.md`; this table is history.
 
 A goes first and alone; B and C can run in parallel once A has merged; D after B. An earlier prototype of the crypto course exists but is **not** ported: D starts from the PDFs.
+
+## 10. Deploy and link previews
+
+Hosting is not decided yet (likely Cloudflare Pages). Whatever serves it, the deploy is `npm run build` and publishing `out/` as static files.
+
+**`NEXT_PUBLIC_SITE_URL` must be set at build time** to the production origin, without a trailing slash (e.g. `https://clar.md`). It is the `metadataBase` in `src/app/layout.tsx`, which turns `og:image` and `og:url` into absolute URLs; chat apps and social sites ignore relative ones. Unset, it falls back to the placeholder `https://clar.example` (`SITE_URL_PLACEHOLDER` in `src/og/metadata.ts`), so a build without it produces previews that point nowhere. Preview deploys may set it to their own URL.
+
+Every page has Open Graph and Twitter card tags (`pageMetadata()` in `src/og/metadata.ts`): `og:title`/`og:description` from the course, module or item `title`/`description` (an item without a description uses its course's), `og:type` (`article` for items, else `website`), `og:site_name` Clar, `og:locale` `ro_RO`, `twitter:card` `summary_large_image`, and one 1200×630 PNG with width, height and alt:
+
+- `/og/clar.png`: the site image, for the home, catalog, Despre and 404 pages;
+- `/og/<locale>/<course>.png`: the course image, for the course page and everything inside it (items, exam, glossary).
+
+They are rendered at build time with `next/og` by `src/app/og/[...path]/route.tsx` (a force-static route handler with `generateStaticParams`), not the `opengraph-image` file convention, because the export of the latter has no `.png` extension and static hosts would serve it as `application/octet-stream`. The look is DESIGN.md §6 "Link previews". `e2e/link-previews.spec.ts` checks every page in `out/` for the tags and that each referenced image exists at 1200×630. A real preview (Telegram, WhatsApp, Slack, X) can only be checked once the site is deployed with the variable set.

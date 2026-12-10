@@ -11,6 +11,7 @@ import { countedItems, flatItems, getCourse, itemHref, localize } from "@/conten
 import { courseParams } from "@/content/params";
 import type { Locale } from "@/content/schema";
 import { strings } from "@/i18n";
+import { courseOgImage, pageMetadata } from "@/og/metadata";
 
 export const dynamicParams = false;
 export const generateStaticParams = courseParams;
@@ -20,7 +21,14 @@ type Params = { params: Promise<{ locale: string; course: string }> };
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { locale, course: slug } = await params;
   const course = getCourse(slug);
-  return course ? { title: localize(course.meta.title, locale), description: localize(course.meta.description, locale) } : {};
+  if (!course) return {};
+  return pageMetadata({
+    title: localize(course.meta.title, locale),
+    description: localize(course.meta.description, locale),
+    path: `/${locale}/${slug}/`,
+    locale,
+    image: courseOgImage(course, locale),
+  });
 }
 
 export default async function CoursePage({ params }: Params) {

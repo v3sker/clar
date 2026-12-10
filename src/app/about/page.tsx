@@ -4,11 +4,13 @@ import type { ReactNode } from "react";
 import { IconArrowRight, IconArrowUpRight } from "@/components/ui/icons";
 import { MaterialsToLessons } from "@/components/ui/illustrations";
 import { SiteHeader } from "@/components/ui/SiteHeader";
+import { pageMetadata } from "@/og/metadata";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Despre",
   description: "De ce există Clar, cine scrie cursurile, cum îi credităm pe profesori și unde se păstrează progresul tău.",
-};
+  path: "/about/",
+});
 
 const REPO = "https://github.com/v3sker/clar";
 
