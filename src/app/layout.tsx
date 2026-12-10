@@ -5,6 +5,7 @@ import "./globals.css";
 import { getContentIndex } from "@/content/loader";
 import { strings } from "@/i18n";
 import { ProgressInit } from "@/progress/ProgressInit";
+import { THEME_INIT_SCRIPT } from "@/components/ui/theme";
 
 export const metadata: Metadata = {
   title: { default: "Clar", template: "%s · Clar" },
@@ -22,7 +23,12 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   const { redirects } = getContentIndex();
   return (
-    <html lang="ro">
+    // suppressHydrationWarning: the inline script may set data-theme before React hydrates.
+    <html lang="ro" suppressHydrationWarning>
+      <head>
+        {/* Applies the stored theme choice (settings menu) before first paint. */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body>
         <ProgressInit redirects={redirects} />
         {children}
