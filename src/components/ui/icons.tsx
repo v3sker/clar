@@ -76,3 +76,17 @@ export const IconRotate = (p: P) => (
     <path d="M13 8a5 5 0 1 1-1.5-3.55M13 2.5v3h-3" />
   </svg>
 );
+/** Glossary: an open book. */
+export const IconBook = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M8 4.25C6.75 3.4 5 3 2.5 3v9.25c2.5 0 4.25.4 5.5 1.25 1.25-.85 3-1.25 5.5-1.25V3C11 3 9.25 3.4 8 4.25zM8 4.25v9.25" />
+  </svg>
+);
+/** Practice exam: a sheet with a tick. */
+export const IconExam = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M10.5 2.5h1.25c.7 0 1.25.55 1.25 1.25v9c0 .7-.55 1.25-1.25 1.25h-7.5c-.7 0-1.25-.55-1.25-1.25v-9c0-.7.55-1.25 1.25-1.25H5.5" />
+    <rect x="5.5" y="1.75" width="5" height="2" rx=".75" />
+    <path d="M5.75 9.25 7.25 10.75 10.25 7.25" />
+  </svg>
+);
