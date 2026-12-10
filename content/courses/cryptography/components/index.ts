@@ -8,3 +8,4 @@ export { EuclidSteps, PlayfairSteps, AdfgxSteps } from "./ClassicalSteppers";
 export { CardanoGrille } from "./CardanoGrille";
 export { CipherWheel } from "./CipherWheel";
 export { FrequencyHistogram } from "./FrequencyHistogram";
+export { A51Steps, Rc4KsaSteps, Rc4PrgaSteps } from "./StreamSteppers";

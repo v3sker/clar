@@ -5,6 +5,9 @@
  *   (1999), test vector in its main(): key 12 23 45 67 89 AB CD EF, frame 0x134;
  * - RC4: RFC 6229, "Test Vectors for the Stream Cipher RC4", section 2.
  */
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { parse } from "yaml";
 import { describe, expect, it } from "vitest";
 import {
   SLIDE_EXAMPLE,
@@ -205,5 +208,60 @@ describe("RC4 against RFC 6229", () => {
     const key = hex("01 02 03 04 05");
     const m = bytesOf("Atac la zori");
     expect(rc4Crypt(key, rc4Crypt(key, m))).toEqual(m);
+  });
+});
+
+describe("m3-quiz answer keys (A5/1 and RC4 section)", () => {
+  const quiz = parse(readFileSync(fileURLToPath(new URL("../../modules/03-stream-ciphers/quiz.ro.yaml", import.meta.url)), "utf8")) as {
+    questions: { id: string; answer: unknown; options?: string[] }[];
+  };
+  const answer = (id: string) => {
+    const q = quiz.questions.find((x) => x.id === id);
+    if (!q) throw new Error(`no question ${id}`);
+    return q.answer;
+  };
+
+  it("a51-majority: u = (0, 1, 0) shifts R1 and R3", () => {
+    const u: [Bit, Bit, Bit] = [0, 1, 0];
+    const F = majority(...u);
+    expect(F).toBe(0);
+    expect(u.map((x) => x === F)).toEqual([true, false, true]);
+    expect(answer("a51-majority")).toBe(1);
+  });
+
+  it("a51-first-bits: 110, and 0 for z2 if R3 also shifts", () => {
+    const start = stateFromOnes([[8, 18], [10, 21], [22]]);
+    const steps = a51Trace(start, 3);
+    expect(keystreamOf(steps)).toBe(answer("a51-first-bits"));
+    expect(steps[0].u).toEqual([1, 1, 0]);
+    expect(steps[0].fb).toEqual([1, 1, null]);
+    expect(steps.slice(1).map((s) => s.u)).toEqual([[0, 0, 0], [0, 0, 0]]);
+    const wrong = a51ShiftAll(start);
+    expect(wrong[0][18] ^ wrong[1][21] ^ wrong[2][22]).toBe(0);
+  });
+
+  it("a51-warmup-clocks: 64 + 22 + 100", () => {
+    expect(answer("a51-warmup-clocks")).toBe(64 + 22 + 100);
+  });
+
+  it("rc4-ksa-j: key (2, 5), N = 8: j = 2 then 0 (8 without mod)", () => {
+    const [s0, s1] = ksaTrace([2, 5], 8, 2);
+    expect(s0.j).toBe(2);
+    expect(s0.S).toEqual([2, 1, 0, 3, 4, 5, 6, 7]);
+    expect(s1.jBefore + s1.Si + s1.Ti).toBe(8);
+    expect(s1.j).toBe(answer("rc4-ksa-j"));
+  });
+
+  it("rc4-prga-z: 1 0 7; restarting every step repeats 1", () => {
+    const S = [3, 0, 6, 1, 5, 7, 2, 4];
+    const { steps } = prgaTrace({ S, i: 0, j: 0 }, 3);
+    expect(steps.map((s) => s.z).join(" ")).toBe(answer("rc4-prga-z"));
+    expect(steps.map((s) => [s.i, s.j, s.t])).toEqual([[1, 0, 3], [2, 6, 0], [3, 7, 5]]);
+    expect(prgaTrace({ S, i: 0, j: 0 }, 1).steps[0].z).toBe(1);
+  });
+
+  it("rc4-restart-fragments: the answer is the XOR of the plaintext fragments", () => {
+    const q = quiz.questions.find((x) => x.id === "rc4-restart-fragments")!;
+    expect(q.options![q.answer as number]).toMatch(/XOR/);
   });
 });

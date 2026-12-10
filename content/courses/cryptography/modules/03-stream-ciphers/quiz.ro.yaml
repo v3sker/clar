@@ -17,6 +17,59 @@ questions:
     tags: [exam]
 
   # --- A5/1 and RC4 (lessons a5-1, rc4) ---
+  - id: a51-majority
+    type: single
+    q: "În A5/1, biții de tact sunt $u_1 = 0$, $u_2 = 1$, $u_3 = 0$. Ce registre se deplasează la acest tact?"
+    options: ["Numai R2", "R1 și R3", "Toate trei", "R1 și R2"]
+    answer: 1
+    explain: "Majoritatea dintre 0, 1, 0 este $F = 0$, deci se deplasează registrele cu bitul de tact 0: R1 și R3. „Numai R2” inversează regula: registrul care diferă de majoritate este singurul care rămâne pe loc."
+
+  - id: a51-first-bits
+    type: text
+    format: bits
+    q: "În A5/1, singurele poziții cu 1 sunt R1: {8, 18}, R2: {10, 21}, R3: {22}. Calculează primii 3 biți ai cheii fluide, $z_1 z_2 z_3$ (3 biți, fără spații)."
+    answer: "110"
+    explain: "$z_1 = 1 \\oplus 1 \\oplus 1 = 1$; biții de tact (1, 1, 0) dau $F = 1$, deci R1 și R2 se deplasează cu feedback 1 și R3 rămâne. La tactul 2, $z_2 = 0 \\oplus 0 \\oplus 1 = 1$; biții de tact sunt (0, 0, 0) și toate trei se deplasează. La tactul 3, $z_3 = 0 \\oplus 0 \\oplus 0 = 0$. Dacă deplasezi și R3 la primul tact, bitul 22 al lui R3 se pierde și obții $z_2 = 0$."
+    tags: [exam]
+
+  - id: a51-warmup-clocks
+    type: numeric
+    q: "În modelul din curs, câte tacte execută A5/1 după ce registrele sunt puse pe zero și înainte să emită primul bit folosit al cheii fluide?"
+    answer: 186
+    explain: "64 de tacte cu biții cheii, 22 cu biții lui Count și 100 de tacte de încălzire: 64 + 22 + 100 = 186. Răspunsul 100 uită că încărcarea cheii și a lui Count deplasează și ea registrele."
+
+  - id: rc4-ksa-j
+    type: numeric
+    q: "Model RC4 cu N = 8 și cheia (2, 5). KSA pornește cu S = (0, 1, …, 7) și j = 0. Cât este j după pasul i = 1?"
+    answer: 0
+    explain: "La i = 0: j = (0 + 0 + 2) mod 8 = 2 și S devine (2, 1, 0, 3, 4, 5, 6, 7). La i = 1: j = (2 + 1 + 5) mod 8 = 0. Răspunsul 8 uită reducerea modulo N."
+    tags: [exam]
+
+  - id: rc4-prga-z
+    type: text
+    q: "Model RC4 cu N = 8, starea S = (3, 0, 6, 1, 5, 7, 2, 4), i = j = 0. Calculează primele trei elemente ale cheii fluide. Scrie trei numere separate prin spațiu."
+    answer: "1 0 7"
+    explain: "Pasul 1: i = 1, j = 0 + 0 = 0, interschimbi S₁ și S₀, t = 3 + 0 = 3, z = S₃ = 1. Pasul 2: i = 2, j = 6, t = (2 + 6) mod 8 = 0, z = S₀ = 0. Pasul 3: i = 3, j = 7, t = 5, z = S₅ = 7. Dacă pornești PRGA din nou la fiecare pas, cu i = j = 0, obții de fiecare dată 1."
+    tags: [exam]
+
+  - id: rc4-prga-order
+    type: order
+    q: "Ordonează operațiile unui pas PRGA în RC4."
+    options:
+      - "$i \\leftarrow (i + 1) \\bmod N$"
+      - "$j \\leftarrow (j + S_i) \\bmod N$"
+      - "Interschimbi $S_i$ și $S_j$."
+      - "$t \\leftarrow (S_i + S_j) \\bmod N$ și $z = S_t$"
+    answer: [0, 1, 2, 3]
+    explain: "j folosește noul i, iar $z = S_t$ se citește din tabloul de după interschimbare. Dacă citești $S_t$ înainte de interschimbare, greșești ori de câte ori t cade pe poziția i sau j."
+
+  - id: rc4-restart-fragments
+    type: single
+    q: "O aplicație criptează un mesaj RC4 în două fragmente și reia KSA și PRGA cu aceeași cheie înaintea fiecărui fragment. Ce află Eva din cele două fragmente de text criptat?"
+    options: ["Nimic: fiecare fragment are o cheie fluidă nouă", "Cheia secretă, direct", "XOR-ul celor două fragmente de text clar", "Doar lungimea mesajului"]
+    answer: 2
+    explain: "Ambele fragmente folosesc același început de cheie fluidă, deci $c_1 \\oplus c_2 = m_1 \\oplus m_2$ (problema 6). „O cheie fluidă nouă” ar fi adevărat doar cu un nonce diferit; aceeași cheie reluată dă același flux."
+
 
   # --- Trivium and Salsa20 (lessons trivium, salsa20) ---
 
