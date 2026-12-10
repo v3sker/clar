@@ -1,0 +1,77 @@
+terms:
+  - id: cryptography
+    term: criptografie
+    definition: Metode matematice și algoritmice pentru realizarea serviciilor de securitate (confidențialitate, integritate, autentificare, non-repudiere) în prezența adversarilor.
+    see: [cryptanalysis, steganography]
+  - id: cryptanalysis
+    term: criptanaliză
+    definition: Studiul metodelor prin care un adversar încearcă să recupereze informația sau cheia fără acces legitim la ea. Împreună cu criptografia formează criptologia.
+    see: [cryptography, attack-model]
+  - id: steganography
+    term: steganografie
+    definition: Ascunderea existenței unui mesaj, prin inserarea lui într-un obiect aparent inocent. Criptografia, spre deosebire, ascunde conținutul.
+  - id: confidentiality
+    term: confidențialitate
+    definition: Informația este accesibilă numai entităților autorizate.
+  - id: integrity
+    term: integritate
+    definition: Modificările neautorizate ale datelor (inserare, ștergere, substituție, reordonare) pot fi detectate.
+  - id: authentication
+    term: autentificare
+    definition: Verificarea sursei unui mesaj (autentificarea mesajului) sau a identității unui participant la comunicare (autentificarea entității).
+  - id: non-repudiation
+    term: non-repudiere
+    definition: Împiedică negarea ulterioară a unei acțiuni relevante (trimiterea, primirea sau asumarea unui mesaj), prin dovezi verificabile și mai târziu.
+    see: [digital-signature]
+  - id: passive-adversary
+    term: adversar pasiv
+    definition: Adversar care ascultă, înregistrează și analizează traficul, fără să-l modifice.
+    see: [active-adversary]
+  - id: active-adversary
+    term: adversar activ
+    definition: Adversar care modifică, injectează, reordonează sau șterge mesaje și încearcă impersonarea.
+    see: [passive-adversary]
+  - id: cryptosystem
+    term: criptosistem
+    definition: "Structura (P, C, K, E, D): spațiul textelor clare, al textelor criptate, al cheilor și funcțiile de criptare și decriptare, cu D_k(E_k(m)) = m pentru orice m."
+  - id: symmetric-cryptography
+    term: criptografie simetrică
+    definition: Expeditorul și destinatarul folosesc aceeași cheie secretă sau chei ușor derivabile una din alta.
+    see: [public-key-cryptography]
+  - id: public-key-cryptography
+    term: criptografie cu cheie publică (asimetrică)
+    definition: Se folosește o pereche de chei, una publică și una privată, cu roluri diferite; cheia privată nu se poate determina eficient din cea publică.
+    see: [symmetric-cryptography]
+  - id: kerckhoffs-principle
+    term: principiul Kerckhoffs
+    definition: Se presupune că adversarul cunoaște sistemul (algoritmul, specificația, adesea implementarea); secretul trebuie concentrat în cheie.
+  - id: attack-model
+    term: model de atac
+    definition: "Ce informație și ce acces are adversarul: text criptat cunoscut, text clar cunoscut, text clar ales, text criptat ales."
+  - id: brute-force
+    term: forță brută
+    definition: Încercarea tuturor cheilor; pentru N chei echiprobabile, cel mult N încercări și în medie (N + 1)/2.
+  - id: confusion
+    term: confuzie
+    definition: Principiu al lui Shannon care face relația dintre cheie și textul criptat cât mai complexă și neliniară.
+    see: [diffusion]
+  - id: diffusion
+    term: difuzie
+    definition: Principiu al lui Shannon care răspândește influența fiecărei părți a textului clar asupra multor părți ale textului criptat.
+    see: [confusion]
+  - id: perfect-secrecy
+    term: secret perfect
+    definition: Observarea textului criptat nu schimbă probabilitatea niciunui text clar, Pr[M = m | C = c] = Pr[M = m].
+    see: [one-time-pad]
+  - id: one-time-pad
+    term: one-time pad
+    definition: Cifru cu o cheie uniform aleatoare, cel puțin cât mesajul, secretă și folosită o singură dată; oferă secret perfect.
+  - id: hash-function
+    term: funcție hash criptografică
+    definition: Transformă un mesaj de lungime arbitrară într-o valoare de lungime fixă, fără cheie; trebuie să reziste la preimagine, a doua preimagine și coliziuni.
+  - id: mac
+    term: MAC (cod de autentificare a mesajului)
+    definition: Etichetă calculată dintr-un mesaj și o cheie secretă, care permite verificarea integrității și a autenticității sursei în grupul care deține cheia.
+  - id: digital-signature
+    term: semnătură digitală
+    definition: Calculată cu cheia privată a semnatarului și verificată cu cheia lui publică; oferă autentificarea originii, integritate și suport pentru non-repudiere.

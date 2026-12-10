@@ -1,0 +1,116 @@
+id: m1-exercises
+title: "Exerciții: fundamente"
+description: "Calcule de tipul problemelor din Tema 1, cu alte numere: Caesar, blocuri și completare, numărul de chei, forța brută și lungimea parolelor."
+questions:
+  - id: caesar-encrypt
+    type: text
+    q: Criptează CRIPTOGRAFIE cu cifrul Caesar, cheia $k = 5$. Scrie textul cifrat cu majuscule, fără spații.
+    answer: HWNUYTLWFKNJ
+    explain: "Fiecare literă se deplasează cu 5 poziții spre dreapta: C→H, R→W, I→N, … Aceeași metodă ca problema 11 din [Probleme](/cryptography/fundamentals/problems/)."
+    tags: [exam]
+
+  - id: caesar-decrypt
+    type: text
+    q: "Bob primește LWTNP DT MZM, criptat cu Caesar, cheia $k = 11$. Ce text clar obține? Scrie-l cu majuscule, fără spații."
+    answer: [ALICESIBOB, ALICE SI BOB]
+    explain: "Deplasezi fiecare literă cu 11 poziții spre stânga (sau cu $26 - 11 = 15$ spre dreapta): L→A, W→L, T→I, … Aceeași metodă ca problema 11 din [Probleme](/cryptography/fundamentals/problems/)."
+    tags: [exam]
+
+  - id: caesar-inverse
+    type: numeric
+    q: "Cheia de criptare Caesar este $k = 9$. Ce deplasare **spre dreapta**, între 0 și 25, decriptează mesajul?"
+    answer: 17
+    explain: "Cheia inversă este $26 - k = 26 - 9 = 17$: deplasarea cu 17 spre dreapta anulează deplasarea cu 9, pentru că $9 + 17 = 26 \\equiv 0 \\pmod{26}$."
+    tags: [exam]
+
+  - id: blocks-count
+    type: numeric
+    q: Un text de 1500 de caractere, fiecare pe 8 biți, se criptează cu un cifru bloc cu blocuri de 128 de biți. Câte blocuri sunt necesare?
+    answer: 94
+    explain: "$1500 \\cdot 8 = 12\\,000$ biți; $12\\,000 / 128 = 93{,}75$, deci ai nevoie de 94 de blocuri (ultimul e completat). Aceeași metodă ca problema 8 din [Probleme](/cryptography/fundamentals/problems/)."
+    tags: [exam]
+
+  - id: blocks-padding
+    type: numeric
+    q: Același text de 1500 de caractere pe 8 biți, blocuri de 128 de biți. Câți biți de completare (padding) se adaugă dacă se completează doar până la multiplul următor de 128?
+    answer: 32
+    explain: "94 de blocuri au $94 \\cdot 128 = 12\\,032$ biți, iar mesajul are $12\\,000$: lipsesc 32 de biți."
+    tags: [exam]
+
+  - id: blocks-always
+    type: numeric
+    q: Un text de 3000 de caractere pe 8 biți se criptează cu blocuri de 64 de biți, cu o schemă de completare care adaugă întotdeauna padding (chiar și când lungimea e deja multiplu de 64). Câte blocuri rezultă?
+    answer: 376
+    explain: "$3000 \\cdot 8 = 24\\,000$ biți = exact 375 de blocuri. Schema adaugă totuși padding, deci un bloc întreg în plus: 376."
+    tags: [exam]
+
+  - id: pairwise-50
+    type: numeric
+    q: Un grup de 50 de persoane vrea ca oricare două să poată comunica privat, cu câte o cheie simetrică separată pentru fiecare pereche. Câte chei sunt necesare?
+    answer: 1225
+    explain: "$n(n-1)/2 = 50 \\cdot 49 / 2 = 1225$. Aceeași metodă ca problema 9 din [Probleme](/cryptography/fundamentals/problems/)."
+    tags: [exam]
+
+  - id: central-50
+    type: numeric
+    q: Aceleași 50 de persoane renunță la cheile pereche-la-pereche. Fiecare partajează o singură cheie de lungă durată cu un administrator de încredere. Câte chei de lungă durată există?
+    answer: 50
+    explain: "O cheie pentru fiecare utilizator: $n = 50$, față de 1225 de chei pereche-la-pereche."
+    tags: [exam]
+
+  - id: session-long-term
+    type: numeric
+    q: Într-o rețea cu 40 de utilizatori, administratorul generează câte o cheie temporară pentru fiecare sesiune și o trimite criptat ambilor participanți. Câte chei de lungă durată trebuie păstrate permanent?
+    answer: 40
+    explain: "Fiecare utilizator are o cheie de lungă durată cu administratorul, deci $n = 40$. Cheile de sesiune sunt temporare. Aceeași metodă ca problema 10 din [Probleme](/cryptography/fundamentals/problems/)."
+    tags: [exam]
+
+  - id: session-active
+    type: numeric
+    q: În aceeași rețea cu 40 de utilizatori sunt active acum 12 sesiuni. Câte chei de sesiune există în acest moment?
+    answer: 12
+    explain: "Câte o cheie de sesiune pentru fiecare sesiune activă: $s = 12$. Numărul utilizatorilor nu contează aici."
+    tags: [exam]
+
+  - id: brute-force-average
+    type: numeric
+    q: Un cifru are 1000 de chei echiprobabile. Eva le încearcă într-o ordine aleatoare. Câte încercări face în medie până găsește cheia? Scrie rezultatul exact.
+    answer: 500.5
+    explain: "În medie $(N + 1)/2 = 1001/2 = 500{,}5$ încercări; în cel mai rău caz, toate $N = 1000$."
+    tags: [exam]
+
+  - id: password-ascii-bits
+    type: numeric
+    q: O parolă are 12 litere mici ale alfabetului latin. Câți biți are reprezentarea ei dacă fiecare caracter este scris în ASCII pe 7 biți?
+    answer: 84
+    explain: "$12 \\cdot 7 = 84$ de biți. Aceeași metodă ca problema 6 din [Probleme](/cryptography/fundamentals/problems/)."
+    tags: [exam]
+
+  - id: password-5bit
+    type: numeric
+    q: Aceeași parolă de 12 litere mici, dar fiecare literă este codificată printr-un număr de la 0 la 25 pe 5 biți. Câți biți are reprezentarea?
+    answer: 60
+    explain: "$12 \\cdot 5 = 60$ de biți. Reprezentarea se schimbă, parola nu: lungimea în biți depinde de codificare."
+    tags: [exam]
+
+  - id: password-entropy
+    type: numeric
+    q: "Parola de 12 litere mici este aleasă uniform aleator dintre toate cele $26^{12}$ posibile. Câți biți de entropie are? Rotunjește la 2 zecimale."
+    answer: 56.41
+    tolerance: 0.01
+    explain: "$\\log_2 26^{12} = 12 \\cdot \\log_2 26 \\approx 12 \\cdot 4{,}7004 \\approx 56{,}41$ biți: mai puțin decât cei 60 sau 84 de biți ai reprezentării."
+    tags: [exam]
+
+  - id: min-length-62
+    type: numeric
+    q: "O parolă folosește 62 de caractere (litere mici, litere mari, cifre). Care este lungimea minimă $\\ell$ pentru ca spațiul posibilităților să aibă cel puțin $2^{128}$ valori?"
+    answer: 22
+    explain: "$\\ell \\ge 128 / \\log_2 62 \\approx 21{,}5$, deci $\\ell = 22$. Aceeași metodă ca problema 7 din [Probleme](/cryptography/fundamentals/problems/)."
+    tags: [exam]
+
+  - id: min-length-10
+    type: numeric
+    q: "Un cod PIN folosește doar cifrele 0–9. Ce lungime minimă trebuie să aibă ca să existe cel puțin $2^{128}$ coduri posibile?"
+    answer: 39
+    explain: "$\\ell \\ge 128 / \\log_2 10 \\approx 38{,}53$, deci $\\ell = 39$. Rotunjești în sus: cu 38 de cifre nu ajungi la $2^{128}$."
+    tags: [exam]

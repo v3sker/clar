@@ -44,6 +44,8 @@ Lesson slugs are listed in course order. All are `draft: true` stubs until their
 
 Lessons: `why-cryptography`, `security-services`, `history`, `cryptosystem`, `symmetric-and-asymmetric`, `attacks-and-kerckhoffs`, `confusion-and-diffusion`, `primitives-map`, `problems` (from the exercises at the end of the Tema 1 slides; there is no separate problem set).
 
+Status: written (issue #26). The problems page numbers the 16 exercise slides (105–120) as problems 1–16. Assessment is split per PEDAGOGY §3.1 (PR #45): `quiz` (`m1-quiz`, 24 questions, 22 `exam`) and `exercises` (`m1-exercises`, after `problems`, the 16 computed test-paper questions with new numbers, all `exam`). Instruments: `KeyspaceCalculator` (`lib/keyspace.ts`, `lib/format.ts`) and `AvalancheDemo` (Caesar vs. SHA-256, `lib/caesar.ts`, `lib/sha256.ts` tested on FIPS 180-2 vectors). Caesar alphabets use LetterGrid (#34) and the avalanche bits use BitGrid (#33); other diagrams are plain SVG until FlowDiagram (#35) lands. The theory PDF (Materialul teoretic - Tema N1) is image-only; lessons follow the 2026 slides and cite the theory slides by number.
+
 Visuals and instruments: `Scene` with Alice/Bob/Eva for passive vs. active adversaries and the four security services; a key-space and brute-force-time calculator (`lib/keyspace.ts`); a diagram of the symmetric and asymmetric models; an avalanche toggle (flip one input bit, watch the output) previewing confusion and diffusion.
 
 ### 2. `classical-ciphers`: Cifruri clasice
@@ -103,7 +105,7 @@ Filed as `design` issues; course-specific instruments stay in `content/courses/c
 
 ## Slide errata
 
-None recorded yet. Workers add rows here, with the correct value computed and tested in `lib/` and shown in a `slide-erratum` callout.
+None recorded yet. Module 1: every value on the Tema 1 slides (Caesar example, slides 73–78; formulas on slides 48, 86, 111) was recomputed in `lib/fundamentals.test.ts` and found correct. Workers add rows here, with the correct value computed and tested in `lib/` and shown in a `slide-erratum` callout.
 
 | Module | Source, location | What the slide says | Correct | Test |
 |---|---|---|---|---|
@@ -112,7 +114,7 @@ None recorded yet. Workers add rows here, with the correct value computed and te
 
 | # | Module | Status | Issue | PR |
 |---|---|---|---|---|
-| 1 | fundamentals | skeleton | | |
+| 1 | fundamentals | written, in review | #26 | |
 | 2 | classical-ciphers | skeleton | | |
 | 3 | stream-ciphers | skeleton | | |
 | 4 | block-ciphers | skeleton | | |

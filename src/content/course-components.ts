@@ -10,5 +10,6 @@
  *   export const courseComponents = { cryptography };
  */
 import type { MdxComponents } from "./mdx";
+import * as cryptography from "@content/courses/cryptography/components";
 
-export const courseComponents: Record<string, MdxComponents> = {};
+export const courseComponents: Record<string, MdxComponents> = { cryptography };

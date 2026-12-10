@@ -1,10 +1,153 @@
 ---
 title: "Harta primitivelor criptografice"
-description: "Cifruri bloc și fluide, funcții hash, MAC, semnături digitale."
+description: "Hash, MAC, semnături, aleatoritate și autentificarea entităților, ordonate după numărul de chei."
 overview:
-  - "Cifruri bloc și fluide, funcții hash, MAC, semnături digitale."
-draft: true
-sources: ["Tema 1 - 2026 CrSI", "Materialul teoretic - Tema N1 (ro, ru)"]
+  - "Clasele de algoritmi criptografici, după numărul de chei."
+  - "Ce face o funcție hash și de ce coliziunile există, dar trebuie să fie greu de găsit."
+  - "Când folosești un hash și când un MAC."
+  - "Ce oferă o semnătură digitală și de ce nu este „criptare cu cheia privată”."
+  - "Ce primitivă realizează fiecare serviciu de securitate."
+duration: 20
+draft: false
+sources:
+  - "Tema 1 - 2026 CrSI, slides 7–8, 79–80 (clasificare), 90–103 (hash, MAC, aleatoritate, semnături, identificare), 121–122 (harta temei)"
+  - "Materialul teoretic - Tema N1 (ro), slides 60–77 (principalele clase de algoritmi criptografici)"
 ---
 
-În pregătire.
+## Introducere
+
+Ai văzut patru servicii de securitate: confidențialitate, integritate, autentificare, non-repudiere. Criptografia le realizează cu câteva **primitive**, blocuri de construcție pe care protocoalele le combină. Cea mai simplă hartă a lor le sortează după o singură întrebare: **câte chei folosește algoritmul?**
+
+<Figure caption="Algoritmii criptografici, grupați după numărul de chei." description="Trei coloane. Fără cheie: funcții hash, surse și generatoare de aleatoritate. O cheie secretă: criptare simetrică (cifruri bloc și fluide), MAC, unele PRF și PRNG, protocoale de autentificare. Două chei: criptare asimetrică, semnături digitale, protocoale cu chei publice.">
+  <svg viewBox="0 0 600 220" width="600" role="presentation" fontFamily="var(--font-sans)">
+    <g fill="var(--bg-sunken)" stroke="var(--fg-muted)" strokeWidth="1.5">
+      <rect x="10" y="10" width="180" height="200" rx="12" />
+      <rect x="210" y="10" width="180" height="200" rx="12" />
+      <rect x="410" y="10" width="180" height="200" rx="12" />
+    </g>
+    <g fill="var(--fg)" fontSize="14" fontWeight="600" textAnchor="middle">
+      <text x="100" y="40">fără cheie</text>
+      <text x="300" y="40">o cheie secretă</text>
+      <text x="500" y="40">două chei</text>
+    </g>
+    <g stroke="var(--separator-strong)" strokeWidth="1">
+      <line x1="30" y1="54" x2="170" y2="54" />
+      <line x1="230" y1="54" x2="370" y2="54" />
+      <line x1="430" y1="54" x2="570" y2="54" />
+    </g>
+    <g fill="var(--fg-muted)" fontSize="12.5" textAnchor="middle">
+      <text x="100" y="82">funcții hash</text>
+      <text x="100" y="112">surse și generatoare</text>
+      <text x="100" y="128">de aleatoritate</text>
+      <text x="300" y="82">criptare simetrică</text>
+      <text x="300" y="98">(cifruri bloc, fluide)</text>
+      <text x="300" y="128">MAC</text>
+      <text x="300" y="158">unele PRF / PRNG</text>
+      <text x="300" y="188">autentificare</text>
+      <text x="500" y="82">criptare asimetrică</text>
+      <text x="500" y="112">semnături digitale</text>
+      <text x="500" y="142">protocoale cu</text>
+      <text x="500" y="158">chei publice</text>
+    </g>
+  </svg>
+</Figure>
+
+Criptarea, din ambele coloane cu cheie, ai văzut-o deja. Lecția trece prin restul.
+
+## Funcții hash
+
+<Example title="Amprenta unui fișier">
+Descarci un program de 2 GB. Pe pagina de descărcare e publicată o valoare scurtă, amprenta fișierului. Calculezi amprenta fișierului descărcat și o compari cu cea publicată. Dacă sunt egale, fișierul tău este identic bit cu bit cu cel publicat, fără să fi transferat din nou cei 2 GB.
+</Example>
+
+<Callout kind="def" title="Funcția hash criptografică">
+Primește un mesaj de lungime arbitrară și produce o valoare hash de lungime fixă. Aceeași intrare produce întotdeauna aceeași valoare, iar calculul este eficient. Nu folosește nicio cheie.
+</Callout>
+
+Ca să fie utilă în criptografie, funcția trebuie să reziste la trei atacuri:
+
+| Proprietatea | Cerința |
+| --- | --- |
+| Rezistență la preimagine | dat $h$, e dificil de găsit $m$ cu $H(m) = h$ |
+| Rezistență la a doua preimagine | dat $m$, e dificil de găsit $m' \ne m$ cu $H(m') = H(m)$ |
+| Rezistență la coliziuni | e dificil de găsit **orice** pereche $m \ne m'$ cu $H(m) = H(m')$ |
+
+<Callout kind="warn">
+„Rezistent la coliziuni” nu înseamnă „fără coliziuni”. SHA-256 are doar $2^{256}$ valori posibile, dar mesajele posibile sunt mult mai multe, deci unele mesaje diferite **trebuie** să aibă același hash. Cerința criptografică este ca găsirea lor să fie dificilă.
+</Callout>
+
+Repere: MD4 și MD5 au importanță istorică, dar nu mai oferă rezistență modernă la coliziuni; SHA-1 este și el depășit pentru securitate la coliziuni; familiile SHA-2 și SHA-3 sunt exemple moderne folosite pe scară largă. Le studiezi în [modulul 6](/cryptography/hash-functions/integrity-and-hashing/).
+
+## MAC: integritate cu o cheie
+
+O funcție hash nu are cheie, deci o poate calcula oricine, inclusiv Eva. Dacă Eva schimbă un mesaj și îi recalculează hash-ul, Bob nu observă nimic.
+
+<Callout kind="def" title="Codul de autentificare a mesajului (MAC)">
+Folosește o cheie secretă și un mesaj și produce o etichetă. Eticheta permite verificarea integrității și a autenticității sursei în cadrul grupului care deține cheia.
+</Callout>
+
+Alice calculează eticheta $t = \mathrm{MAC}_k(m)$ și trimite $(m, t)$. Bob recalculează eticheta cu aceeași cheie și o compară cu $t$. Fără $k$, Eva nu poate produce o etichetă validă pentru un mesaj modificat. Familii de MAC: HMAC, CMAC, Poly1305.
+
+| Situația | Mecanismul |
+| --- | --- |
+| verifici dacă un fișier descărcat s-a corupt **accidental** | hash |
+| publici amprenta unei imagini, ca oricine s-o poată verifica | hash |
+| verifici că un mesaj vine de la cineva care cunoaște **cheia comună** | MAC |
+| protejezi integritatea unei comenzi într-un protocol cu **secret partajat** | MAC |
+
+## Aleatoritate
+
+Toată securitatea stă în cheie, iar cheia e bună doar dacă Eva nu o poate ghici.
+
+- Cheile trebuie generate din **surse de entropie** adecvate.
+- **Generatoarele pseudoaleatoare criptografice** extind un seed secret într-o secvență care pare aleatoare.
+- **Predictibilitatea** generatorului poate compromite întregul sistem, oricât de bun ar fi cifrul.
+
+## Semnături digitale
+
+Un MAC îl convinge pe Bob, dar nu un judecător: Bob are aceeași cheie, deci ar fi putut produce el însuși eticheta. Pentru non-repudiere ai nevoie de ceva ce numai Alice poate produce, dar oricine poate verifica.
+
+<Callout kind="def" title="Semnătura digitală">
+Alice semnează cu cheia ei privată, $\sigma = \mathrm{Sign}_{sk}(m)$; oricine verifică cu cheia ei publică, $\mathrm{Verify}_{pk}(m, \sigma)$. Semnătura oferă autentificarea originii, integritatea mesajului și suport pentru non-repudiere, împreună cu infrastructura și procedurile corespunzătoare.
+</Callout>
+
+<Callout kind="warn" title="Nu este „criptare cu cheia privată”">
+Semnarea și criptarea au obiective și modele de securitate diferite. În multe scheme se semnează o reprezentare hash a mesajului, nu mesajul însuși. Chiar dacă unele primitive folosesc operații matematice înrudite, semnarea nu trebuie prezentată ca simpla inversare a criptării. Și o semnătură nu ascunde nimic: mesajul semnat poate fi citit de oricine.
+</Callout>
+
+RSA și DSA/ECDSA sunt familii clasice de semnături. Certificatele și infrastructura PKI leagă cheile publice de identități, iar protocoale precum TLS folosesc semnături pentru autentificarea participanților.
+
+## Autentificarea entităților
+
+Cum demonstrează Alice că este Alice, acum?
+
+- **Parolele** sunt cea mai simplă formă de autentificare bazată pe secret.
+- Schemele **challenge–response** evită transmiterea directă a secretului.
+- Protocoalele **zero-knowledge** permit demonstrarea cunoașterii unui secret fără dezvăluirea lui.
+
+Toate trei sunt subiectul [modulului 7](/cryptography/user-authentication/authentication-basics/).
+
+## Servicii și primitive
+
+| Serviciul | Primitive tipice |
+| --- | --- |
+| Confidențialitate | criptare simetrică sau asimetrică |
+| Integritate | hash (erori accidentale), MAC, semnătură |
+| Autentificare | MAC, semnătură, challenge–response |
+| Non-repudiere | semnătură digitală, plus chei, certificate și dovezi păstrate |
+
+<Callout kind="key">
+Un sistem criptografic nu este doar o formulă de criptare. Este o combinație de obiectiv de securitate, model de adversar, algoritm, chei, parametri, protocol și implementare.
+</Callout>
+
+## Verifică-te
+
+<Check q="m1-quiz#hash-or-mac-download" />
+
+<Check q="m1-quiz#signature-keys" />
+
+<Check q="m1-quiz#hash-collisions" />
+
+## Sarcină
+
+Rezolvă [problemele 13, 14 și 15](/cryptography/fundamentals/problems/) (hash sau MAC; semnătura digitală; mini-test).
