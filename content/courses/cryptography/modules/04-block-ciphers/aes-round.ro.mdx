@@ -1,10 +1,162 @@
 ---
-title: "AES: o rundă pe matricea de stare"
-description: "SubBytes, ShiftRows, MixColumns și AddRoundKey."
+title: "AES: o rundă pe tabloul de stare"
+description: "SubBytes, ShiftRows, MixColumns și AddRoundKey, pe octeți reali și în corpul GF(2⁸)."
 overview:
-  - "SubBytes, ShiftRows, MixColumns și AddRoundKey."
-draft: true
-sources: ["Criptografie_Tema_4_prezentare_2026", "Material teoretic - Tema N4 (ro, ru)", "Cifruri_bloc_Probleme_rezolvari_variante_evaluare", "Criptografie_Laborator_3_Cifruri_bloc_2026", "Tema 4. Sarcini pentru lucrul individual"]
+  - "Cum aduni și înmulțești octeți în GF(2⁸)."
+  - "SubBytes: substituția neliniară prin S-box."
+  - "ShiftRows: rotirea rândurilor tabloului de stare."
+  - "MixColumns: amestecarea fiecărei coloane cu o matrice fixă."
+  - "AddRoundKey și o rundă completă, octet cu octet."
+duration: 25
+draft: false
+sources:
+  - "Material teoretic - Tema N4 (ru), pp. 96–104 (funcția de rundă) și p. 121 (înmulțirea octeților)"
+  - "Material teoretic - Tema N4 (ro), pp. 99–178, Fig. 2.3.23 (p. 157)"
+  - "FIPS-197, §4–5 și Anexa C.1 (exemplul de rundă)"
 ---
 
-În pregătire.
+## Introducere
+
+Schimbă un singur octet al textului clar. După prima rundă AES sunt modificați 4 octeți ai stării, după a doua toți 16. Nicio transformare a rundei nu face asta singură: SubBytes schimbă fiecare octet pe loc, ShiftRows doar mută octeți, MixColumns amestecă doar câte o coloană, iar AddRoundKey nu face decât un XOR. Efectul vine din combinația lor. În lecția asta iei fiecare transformare pe octeți reali, apoi urmărești o rundă întreagă. Înainte de asta îți trebuie o singură unealtă: aritmetica octeților.
+
+## Octeții ca polinoame: GF(2⁸)
+
+SubBytes și MixColumns nu înmulțesc octeții ca pe numere obișnuite. Un octet $b_7 b_6 \dots b_0$ este un polinom cu coeficienți 0 sau 1: $b_7 x^7 + \dots + b_1 x + b_0$.
+
+<Example title="{57} · {83} (ru, p. 121)">
+$57_{16} = 0101\,0111_2$ și $83_{16} = 1000\,0011_2$, deci
+
+$$
+a(x) = x^6 + x^4 + x^2 + x + 1, \qquad b(x) = x^7 + x + 1.
+$$
+
+Înmulțești polinoamele; doi termeni egali se anulează, fiindcă $1 + 1 = 0$:
+
+$$
+a(x)\,b(x) = x^{13} + x^{11} + x^9 + x^8 + x^6 + x^5 + x^4 + x^3 + 1.
+$$
+
+Gradul trece de 7, deci împarți la $m(x) = x^8 + x^4 + x^3 + x + 1$ și păstrezi restul: $x^7 + x^6 + 1 = 1100\,0001_2$. Așadar $\{57\} \cdot \{83\} = \{\mathrm{c1}\}$.
+</Example>
+
+Același produs se obține mai repede prin dublări succesive. Înmulțirea cu $x$, adică cu $\{02\}$, se numește **xtime**: deplasezi octetul cu un bit la stânga, iar dacă un bit 1 a ieșit din octet, faci XOR cu $\mathrm{1b}$. Pornind de la 57, dublările dau 57, ae, 47, 8e, 07, 0e, 1c, 38 (pentru $x^0, \dots, x^7$). Cum $83 = x^7 + x + 1$, aduni termenii pentru $x^0$, $x^1$ și $x^7$: $57 \oplus \mathrm{ae} \oplus 38 = \mathrm{c1}$. Metoda xtime vine din FIPS-197; materialul face împărțirea polinomială.
+
+<Callout kind="def" title="Aritmetica în GF(2⁸)">
+- **Adunarea** este XOR bit cu bit: $\{57\} + \{83\} = \{\mathrm{d4}\}$.
+- **Înmulțirea** este produsul polinoamelor, modulo polinomul ireductibil $m(x) = x^8 + x^4 + x^3 + x + 1$ ($\mathrm{11b}_{16}$).
+- $\{02\} \cdot b$ = xtime($b$); $\{03\} \cdot b = \text{xtime}(b) \oplus b$.
+- Orice octet nenul are un invers: $b \cdot b^{-1} = \{01\}$.
+</Callout>
+
+<Callout kind="warn">
+Nu există transport. $\{03\} \cdot \{\mathrm{6e}\}$ nu este $3 \cdot 110 = 330$, ci $\mathrm{dc} \oplus \mathrm{6e} = \mathrm{b2}$. Iar la xtime nu uita reducerea: dacă bitul cel mai semnificativ era 1, XOR-ul cu $\mathrm{1b}$ este obligatoriu.
+</Callout>
+
+## SubBytes: substituția octet cu octet
+
+<Example title="Octetul s₁,₁ = 53 (ru, p. 98)">
+Prima cifră hexazecimală, 5, alege rândul $x$ din S-box, iar a doua, 3, coloana $y$. La intersecție este $\mathrm{ed}$, deci $s'_{1,1} = \mathrm{ed}$.
+
+<AesSbox mark={["53"]} title="S-box-ul Rijndael (Tabelul 2.3.15); marcat: intrarea 53" />
+</Example>
+
+<Callout kind="def" title="SubBytes (ru, p. 97)">
+Fiecare octet al stării se înlocuiește cu $S(s_{r,c})$, independent de ceilalți. Este singura transformare neliniară a rundei și aduce **confuzia**. Tabelul nu e ales la întâmplare: FIPS-197 îl definește ca inversul octetului în GF(2⁸), urmat de o transformare afină fixă. De exemplu, $53^{-1} = \mathrm{ca}$, iar transformarea afină duce $\mathrm{ca}$ în $\mathrm{ed}$. Testele cursului calculează tot S-box-ul așa și îl compară cu tabelul din material.
+</Callout>
+
+<Callout kind="warn">
+Rândul este prima cifră, coloana a doua. Dacă le inversezi, pentru 53 citești rândul 3, coloana 5 și obții $96$ în loc de $\mathrm{ed}$.
+</Callout>
+
+## ShiftRows: rotirea rândurilor
+
+<Example title="Octeții 00, 01, …, 0f">
+Scrii octeții 00…0f coloană cu coloană, deci rândul $r$ conține $r$, $r + 4$, $r + 8$, $r + 12$. După ShiftRows, coloana 0 devine 00 05 0a 0f: câte un octet din fiecare coloană veche.
+
+<AesState hex="000102030405060708090a0b0c0d0e0f" title="Înainte de ShiftRows" marks={[{ row: 1, tone: "note" }, { row: 2, tone: "accent" }, { row: 3, tone: "success" }]} />
+
+<AesState hex="00050a0f04090e03080d02070c01060b" title="După ShiftRows" marks={[{ row: 1, tone: "note" }, { row: 2, tone: "accent" }, { row: 3, tone: "success" }]} />
+</Example>
+
+<Callout kind="def" title="ShiftRows (ru, p. 99)">
+Rândul $r$ ($r = 0, 1, 2, 3$) se rotește ciclic la stânga cu $r$ poziții:
+
+$$
+s'_{r,c} = s_{r,\,(c + r) \bmod 4}.
+$$
+
+Rândul 0 rămâne pe loc.
+</Callout>
+
+<Callout kind="warn">
+Rotirea este spre **stânga**. Rotirea spre dreapta este InvShiftRows, folosită la decriptare; aplicată la criptare, ar da coloana 0 = 00 0d 0a 07.
+</Callout>
+
+## MixColumns: amestecarea unei coloane
+
+<Example title="Coloana 63 53 e0 8c (runda 1 din FIPS-197, Anexa C.1)">
+Primul octet nou este $\{02\} \cdot 63 \oplus \{03\} \cdot 53 \oplus \mathrm{e0} \oplus \mathrm{8c}$:
+
+- $\{02\} \cdot 63$: $63 = 0110\,0011$, deplasat dă $1100\,0110 = \mathrm{c6}$; niciun bit nu iese, deci nu reduci;
+- $\{03\} \cdot 53 = \{02\} \cdot 53 \oplus 53 = \mathrm{a6} \oplus 53 = \mathrm{f5}$;
+- $\mathrm{c6} \oplus \mathrm{f5} \oplus \mathrm{e0} \oplus \mathrm{8c} = \mathrm{5f}$.
+
+Al doilea octet folosește $\{03\} \cdot \mathrm{e0}$. Aici $\mathrm{e0} = 1110\,0000$ pierde un bit la deplasare: $\mathrm{c0} \oplus \mathrm{1b} = \mathrm{db}$, apoi $\mathrm{db} \oplus \mathrm{e0} = \mathrm{3b}$. Așa $s'_1 = 63 \oplus \mathrm{a6} \oplus \mathrm{3b} \oplus \mathrm{8c} = 72$. La fel se obțin ceilalți doi octeți: coloana 63 53 e0 8c devine 5f 72 64 15.
+</Example>
+
+<Callout kind="def" title="MixColumns (ru, p. 101)">
+Fiecare coloană $c$ se înmulțește, în GF(2⁸), cu o matrice fixă:
+
+$$
+\begin{pmatrix} s'_{0,c} \\ s'_{1,c} \\ s'_{2,c} \\ s'_{3,c} \end{pmatrix}
+=
+\begin{pmatrix} 02 & 03 & 01 & 01 \\ 01 & 02 & 03 & 01 \\ 01 & 01 & 02 & 03 \\ 03 & 01 & 01 & 02 \end{pmatrix}
+\begin{pmatrix} s_{0,c} \\ s_{1,c} \\ s_{2,c} \\ s_{3,c} \end{pmatrix}.
+$$
+
+Fiecare din cei 4 octeți de intrare influențează toți cei 4 octeți de ieșire. Împreună cu ShiftRows, care mută octeții între coloane, MixColumns este sursa principală de **difuzie** în AES (ru, p. 102).
+</Callout>
+
+<Callout kind="warn">
+În produsul matricei, „+” înseamnă XOR și „·” înseamnă înmulțire în GF(2⁸). Dacă aduni ca la numere întregi, rezultatul iese din octet și nu mai este inversabil. Iar ultima rundă a criptării nu are MixColumns.
+</Callout>
+
+## AddRoundKey și o rundă completă
+
+<Callout kind="def" title="AddRoundKey (ru, p. 103; Fig. 2.3.23)">
+Coloana $c$ a stării se combină prin XOR cu cuvântul $w_{round \cdot N_b + c}$ al cheii expandate:
+
+$$
+(s'_{0,c}, s'_{1,c}, s'_{2,c}, s'_{3,c}) = (s_{0,c}, s_{1,c}, s_{2,c}, s_{3,c}) \oplus w_{round \cdot N_b + c}.
+$$
+
+Aplicată de două ori cu aceeași cheie, se anulează: AddRoundKey este propria inversă.
+</Callout>
+
+<Example title="Runda 1 din FIPS-197, Anexa C.1">
+Textul clar 00 11 22 … ff, cheia 00 01 02 … 0f. Treci prin pași și urmărește coloana 0: tabelul de sub player o arată după fiecare transformare. Valorile sunt calculate de biblioteca cursului și verificate pe vectorii din FIPS-197.
+
+<AesRoundSteps plaintext="00112233445566778899aabbccddeeff" cipherKey="000102030405060708090a0b0c0d0e0f" round={1} />
+</Example>
+
+<Example title="Ultima rundă (runda 10) pe același bloc">
+Aici lipsește MixColumns: după ShiftRows urmează direct AddRoundKey cu $k_{10}$, iar rezultatul este textul criptat.
+
+<AesRoundSteps plaintext="00112233445566778899aabbccddeeff" cipherKey="000102030405060708090a0b0c0d0e0f" round={10} title="Runda 10 (ultima)" />
+</Example>
+
+<Callout kind="warn">
+Ordinea contează. SubBytes și ShiftRows pot fi schimbate între ele fără efect, fiindcă una lucrează pe fiecare octet și cealaltă doar mută octeți. MixColumns și AddRoundKey nu: dacă aduni cheia înainte de MixColumns, cheia trece prin matrice și rezultatul se schimbă.
+</Callout>
+
+## Verifică-te
+
+<Check q="m4-quiz#aes-sbox-lookup" />
+
+<Check q="m4-quiz#aes-shiftrows" />
+
+<Check q="m4-quiz#aes-mixcolumn-byte" />
+
+## Sarcină
+
+În „Tema 4. Sarcini pentru lucrul individual”, sarcinile 13 și 15–19 exersează exact transformările de aici: inversul unui octet în GF(2⁸), neliniaritatea lui SubBytes, S-box-ul și inversul lui, o rundă pe un bloc dat și MixColumns pe un tablou dat. Sarcina 23 și exercițiul din materialul teoretic (ru, p. 122) cer criptarea completă a unui bloc. Vezi și [lucrul individual 4](/cryptography/block-ciphers/individual-4/).

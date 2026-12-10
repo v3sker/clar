@@ -14,3 +14,4 @@ export { TriviumRegisters, TriviumIterationSteps, SalsaState, QuarterroundSteps,
 export { A51Steps, Rc4KsaSteps, Rc4PrgaSteps } from "./StreamSteppers";
 // Module 4a (block-ciphers: concept, SP, Feistel): logic in ../lib/block.
 export { FeistelSteps } from "./BlockSteppers";
+export { AesState, AesRoundSteps, AesCipherRounds, AesKeyExpansionSteps, AesRoundKeys, AesSbox } from "./AesSteppers";
