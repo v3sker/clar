@@ -92,3 +92,44 @@ export function beatsOutsideCast(beats: Beat[], cast: Actor[]): number[] {
   });
   return bad;
 }
+
+/** Animation lengths, kept in step with the keyframes in globals.css. */
+export const FLY_MS = 1100;
+export const FLY_VIA_MS = 2200;
+export const POP_MS = 320;
+/** Catch-up playback: steps the reader skipped run at this fraction of their speed. */
+export const FAST = 0.35;
+/** Pause after each fast step, so the reader can tell the steps apart. */
+export const FAST_HOLD_MS = 250;
+
+/** When the watcher's note appears: as the envelope reaches them (mid-flight if they stand between). */
+export function seenDelayMs(via: number | null): number {
+  return via != null ? Math.round(FLY_VIA_MS * 0.4) : FLY_MS;
+}
+
+/** How long a beat's animation runs at normal speed, in ms. */
+export function beatMs(beat: Beat, cast: Actor[]): number {
+  let end = beat.say ? POP_MS : 0;
+  if (beat.send) {
+    const { via } = envelopeSpan(layout(cast), beat.send);
+    end = Math.max(end, via != null ? FLY_VIA_MS : FLY_MS);
+    if (beat.send.seenBy) end = Math.max(end, seenDelayMs(via) + POP_MS);
+  }
+  return end;
+}
+
+/** How long a skipped beat stays on screen during fast catch-up. */
+export function fastBeatMs(beat: Beat, cast: Actor[]): number {
+  return Math.round(beatMs(beat, cast) * FAST) + FAST_HOLD_MS;
+}
+
+/**
+ * Steps to replay quickly before jumping to `target`, given the last step the
+ * reader has already seen played (`played`, −1 for none): every step in
+ * between, so the story is never skipped. Going back, or to the next step, needs none.
+ */
+export function catchUpSteps(played: number, target: number): number[] {
+  const out: number[] = [];
+  for (let n = Math.max(0, played + 1); n < target; n++) out.push(n);
+  return out;
+}
