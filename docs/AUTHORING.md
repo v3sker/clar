@@ -119,7 +119,7 @@ checklist:                    # ticked by the student on the lab page, stored in
 4. `## Sarcină` (optional): exercises, usually links to the module's problems or lab.
 5. `## Resurse suplimentare` (optional, always last).
 
-Only `Sarcină` and `Resurse suplimentare` may follow `Verifică-te`. The "Pe această pagină" list, the lesson overview box, attribution and the bottom bar (Cursul · Marchează ca finalizat · Următoarea) come from the layout; don't write them in MDX.
+Only `Sarcină` and `Resurse suplimentare` may follow `Verifică-te`. The "Pe această pagină" list, the lesson overview box, attribution and the closing card ("Lecția următoare", or "Înapoi la curs" on the last page) come from the layout; don't write them in MDX. There is no "mark complete" button: following that card marks the page done (quizzes complete by passing), so never tell the student to mark a page complete.
 
 ### Writing
 
