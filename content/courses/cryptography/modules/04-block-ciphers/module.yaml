@@ -21,6 +21,7 @@ items:
   - serpent-and-twofish
   - ecb-and-cbc
   - cfb-ofb-ctr
+  - quiz
   - problems
   - lab-3
   - individual-4

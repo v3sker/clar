@@ -1,0 +1,25 @@
+# Module 4 quiz. Parallel workers append only under their own section marker
+# (one block per issue), so their PRs don't conflict. The quiz + problems
+# worker (last) completes it, removes `draft`, and adds exercises.ro.yaml if
+# it passes 25 questions (PEDAGOGY §3.1).
+id: m4-quiz
+title: "Test: cifruri bloc"
+description: Cifrul bloc, rețele SP și Feistel, DES, 3DES, AES și modurile de operare.
+draft: true
+questions:
+  # --- concept, SP and Feistel, Serpent and Twofish (lessons block-cipher-concept, sp-and-feistel, serpent-and-twofish) ---
+
+  # --- DES (lessons des-overview, des-round-function, des-key-schedule) ---
+  - id: des-rounds
+    type: single
+    q: Câte runde Feistel aplică DES unui bloc de 64 de biți?
+    options: ["8", "15", "16", "32"]
+    answer: 2
+    explain: "DES are 16 runde (Tema 4, prezentarea 2026, slide-ul 41). 15 este numărul de interschimbări între jumătăți, fiindcă după ultima rundă jumătățile nu se mai schimbă."
+    tags: [exam]
+
+  # --- 3DES, DES-X and modes (lessons triple-des-and-desx, ecb-and-cbc, cfb-ofb-ctr) ---
+
+  # --- AES (lessons aes-overview, aes-round, aes-key-expansion) ---
+
+  # --- test-paper questions (quiz + problems worker) ---
