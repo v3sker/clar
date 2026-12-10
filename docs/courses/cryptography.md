@@ -120,9 +120,9 @@ Module 1: every value on the Tema 1 slides (Caesar example, slides 73–78; form
 | # | Module | Status | Issue | PR |
 |---|---|---|---|---|
 | 1 | fundamentals | done | #26 | #44 |
-| 2 | classical-ciphers | written, in review | #27 | |
-| 3 | stream-ciphers | written, in review | #28 | #71, #72, #73 |
-| 4 | block-ciphers | skeleton | | |
+| 2 | classical-ciphers | done | #27 | #54 |
+| 3 | stream-ciphers | done (Trivium official vector: #74) | #28, #67–#70 | #66, #71, #72, #73, #76 |
+| 4 | block-ciphers | split, not started | #29, #61–#65 | #60 (quiz scaffold) |
 | 5 | public-key | skeleton | | |
 | 6 | hash-functions | skeleton | | |
 | 7 | user-authentication | skeleton | | |
