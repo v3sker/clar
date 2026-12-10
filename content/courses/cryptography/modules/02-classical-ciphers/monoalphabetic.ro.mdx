@@ -1,10 +1,93 @@
 ---
-title: "Substituție monoalfabetică: Atbash, Caesar, alfabet mixt"
-description: "O literă devine mereu aceeași literă."
+title: "Substituția monoalfabetică"
+description: "Litere înlocuite, poziții păstrate: Caesar, ROT13, Atbash și alfabetul mixt generat de un cuvânt-cheie."
 overview:
-  - "O literă devine mereu aceeași literă."
-draft: true
-sources: ["Tema 2 -2026 + Laborator N1", "Materialul teoretic - Tema N2 (ro, ru)", "Cifruri_clasice_Probleme_rezolvari_variante_evaluare", "Criptografie_Laborator_1_Cifruri_clasice_2026", "Exemplu de interfață pentru Laborator N1"]
+  - "Diferența dintre substituție și transpoziție."
+  - "Caesar ca substituție: cheia din perechi și compunerea a două chei."
+  - "ROT13 și Atbash, două transformări care se anulează singure."
+  - "Alfabetul mixt generat de un cuvânt-cheie și cele 26! chei teoretice."
+duration: 20
+draft: false
+sources:
+  - "Tema 2 -2026 + Laborator N1, slides 30–38 (principiul substituției, taxonomie, normalizare, alfabet mixt, Atbash, Caesar, ROT13, spațiul cheilor)"
+  - "Materialul teoretic - Tema N2 (ro), slides 30–38 (Exemplul 2.1.12)"
+  - "Cifruri_clasice_Probleme_rezolvari_variante_evaluare, problemele 1–6"
 ---
 
-În pregătire.
+## Introducere
+
+În transpoziție literele își schimbau locul. Acum face invers: fiecare literă rămâne pe poziția ei, dar e **înlocuită** cu alt simbol. Dacă înlocuirea e mereu aceeași pe tot mesajul (A devine mereu M, B devine mereu A, …), cifrul este **monoalfabetic**: un singur alfabet criptat, folosit de la început până la sfârșit.
+
+Cel mai simplu exemplu îl știi din [modulul 1](/cryptography/fundamentals/cryptosystem/): cifrul Caesar. Aici îl privești ca pe o substituție și înveți să-l ataci cu ce știi despre perechi de litere.
+
+## Substituție sau transpoziție
+
+| | Transpoziție | Substituție |
+|---|---|---|
+| Ce se schimbă | pozițiile | simbolurile |
+| Ce se păstrează | simbolurile (deci și frecvențele lor) | pozițiile (deci și tiparul literelor egale) |
+| Exemple | Rail Fence, pe coloană, Cardano | Caesar, afin, Atbash, Vigenère |
+
+Cursul împarte substituțiile în **monoalfabetice** (aceeași regulă peste tot) și **polialfabetice** (regula depinde de poziție sau de cheie). Etichetele „homofonic”, „fracționare” și „poligrafic” descriu mecanismul și se pot întâlni în ambele familii (slide-urile 31 și 67).
+
+## Caesar pe roată
+
+Pune deplasarea pe 5 și scrie XYZAB: roata îți arată imediat CDEFG.
+
+<CipherWheel a={1} b={5} text="XYZAB" lockA />
+
+Cu A = 0, …, Z = 25, criptarea este $c = (m + k) \bmod 26$ și decriptarea $m = (c - k) \bmod 26$. Pentru $k = 5$, XYZAB are valorile 23, 24, 25, 0, 1; adunând 5 modulo 26 obții 2, 3, 4, 5, 6, adică CDEFG.
+
+<Callout kind="warn">
+Decriptarea cu o deplasare pozitivă folosește $26 - k$, nu $k$. Pentru $k = 5$, deplasarea inversă este 21. Formula „$D(c) = (c + 5) \bmod 26$” aplică încă o criptare: C devine H, nu X (problema 1).
+</Callout>
+
+### Cheia dintr-o pereche cunoscută
+
+Dacă Eva știe că X a devenit C, cheia iese dintr-o scădere: $k = (2 - 23) \bmod 26 = 5$. Orice altă pereche trebuie să dea aceeași cheie: B ↦ G și M ↦ R confirmă $k = 5$, dar Z ↦ F ar cere $k = 6$, deci nu vine din aceeași cheie (problema 2). Cu o singură literă criptată, fără litera clară, nu afli nimic: fiecare dintre cele 26 de litere are câte o cheie compatibilă (problema 4).
+
+### Două criptări nu fac un cifru mai tare
+
+Criptezi cu $k_1 = 9$, apoi cu $k_2 = 20$. Rezultatul este $(m + 9 + 20) \bmod 26 = (m + 3) \bmod 26$: o singură criptare Caesar cu cheia 3. AZ devine DC. Din cele $26^2 = 676$ de perechi de chei se obțin tot 26 de transformări; fiecare apare de 26 de ori. Perechea (7, 19) dă chiar identitatea (problema 3).
+
+<Callout kind="key">
+Compunerea a două criptări Caesar este o criptare Caesar. Dublarea operației nu mărește spațiul efectiv al cheilor.
+</Callout>
+
+## ROT13 și Atbash
+
+- **ROT13** este Caesar cu $k = 13$. Aplicat de două ori dă textul inițial, pentru că $13 + 13 = 26 \equiv 0$: ZEBRA → MROEN → ZEBRA. A fost folosit în sisteme informatice ca să ascundă textul de o privire accidentală, nu ca protecție.
+- **Atbash** inversează alfabetul: A ↔ Z, B ↔ Y, …, adică $c = 25 - m$. Aceeași formulă decriptează.
+- $k = 0$ este identitatea; de aceea Caesar are doar 25 de chei utile.
+
+## Alfabetul mixt
+
+Un cuvânt-cheie generează o permutare a alfabetului: scrii literele lui distincte, apoi restul alfabetului în ordine. Pentru MARTOR literele distincte sunt M, A, R, T, O:
+
+<SubstitutionTable keyword="MARTOR" title="Alfabetul mixt generat de MARTOR" markLetters="STUDENT" />
+
+STUDENT devine **QSUTOJS** (S → Q, T → S, U → U, D → T, E → O, N → J). Alfabetul mixt este cheia efectivă; cuvântul-cheie e doar o cale ușor de ținut minte de a-l genera.
+
+<Callout kind="def" title="Spațiul cheilor unei substituții monoalfabetice">
+Dacă orice permutare a celor 26 de litere e permisă, există $26! \approx 4 \cdot 10^{26}$ alfabete de substituție. Un cuvânt-cheie obișnuit generează doar o parte mică și structurată din ele.
+</Callout>
+
+<Callout kind="warn">
+Un spațiu de $26!$ chei nu înseamnă securitate: substituția monoalfabetică păstrează frecvențele literelor și tiparul literelor egale, iar [analiza frecvențelor](/cryptography/classical-ciphers/frequency-analysis/) o sparge fără să încerce cheile una câte una.
+</Callout>
+
+### Corectitudine nu înseamnă securitate
+
+O transformare permite decriptarea unică numai dacă este bijectivă. Pe alfabetul $\{0, 1, 2, 3\}$, E = (2, 0, 2, 1) duce și 0, și 2 în 2: Bob nu poate decide ce s-a trimis. F = (2, 0, 3, 1) e bijectivă, cu inversa (1, 3, 0, 2). Dar și identitatea este bijectivă și nu ascunde nimic (problema 5). La fel, Caesar nu protejează integritatea: dacă Eva înlocuiește litera criptată F cu G, Bob decriptează C în loc de B și nu are cum să observe (problema 6).
+
+## Verifică-te
+
+<Check q="m2-exercises#caesar-key-pair" />
+
+<Check q="m2-quiz#keyword-alphabet" />
+
+<Check q="m2-quiz#integrity-service" />
+
+## Sarcină
+
+Rezolvă [problemele 1–6](/cryptography/classical-ciphers/problems/): Caesar cu valori numerice, cheia din perechi, compunerea, forța brută, decriptarea unică și integritatea.

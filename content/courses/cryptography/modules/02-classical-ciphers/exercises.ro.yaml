@@ -1,0 +1,178 @@
+id: m2-exercises
+title: "Exerciții: cifruri clasice"
+description: "Problemele din lucrarea de evaluare, cu date noi: Caesar, permutări, cifrul afin, Vigenère, Playfair și ADFGX."
+questions:
+  - id: caesar-encrypt
+    type: text
+    q: "Cifrul Caesar, A = 0, …, Z = 25, cheia $k = 9$. Criptează LUNA. Scrie textul cifrat cu majuscule."
+    answer: UDWJ
+    explain: "L = 11, $11 + 9 = 20$: U. U = 20, $29 \\equiv 3$: D. N → W, A → J. Aceeași metodă ca problema 1 din [Probleme](/cryptography/classical-ciphers/problems/)."
+    tags: [exam]
+
+  - id: caesar-inverse
+    type: numeric
+    q: "Cheia Caesar este 23. Ce deplasare pozitivă, între 0 și 25, decriptează?"
+    answer: 3
+    explain: "$26 - 23 = 3$: $23 + 3 = 26 \\equiv 0$. Adunarea lui 23 încă o dată ar cripta din nou. Problema 1 din [Probleme](/cryptography/classical-ciphers/problems/)."
+    tags: [exam]
+
+  - id: caesar-key-pair
+    type: numeric
+    q: "Într-un cifru Caesar se știe că S ↦ Y. Care este cheia $k$, între 0 și 25?"
+    answer: 6
+    explain: "$k = (c - m) \\bmod 26 = (24 - 18) \\bmod 26 = 6$. Aceeași metodă ca problema 2 din [Probleme](/cryptography/classical-ciphers/problems/)."
+    tags: [exam]
+
+  - id: caesar-pair-decrypt
+    type: text
+    q: "Cu cheia dedusă din S ↦ Y, decriptează YUGXK. Scrie textul clar cu majuscule."
+    answer: SOARE
+    explain: "Scazi 6 modulo 26: Y → S, U → O, G → A, X → R, K → E. Problema 2 din [Probleme](/cryptography/classical-ciphers/problems/)."
+    tags: [exam]
+
+  - id: caesar-compose
+    type: numeric
+    q: "Se aplică succesiv două criptări Caesar, cu cheile 17 și 21. Care este cheia echivalentă, între 0 și 25?"
+    answer: 12
+    explain: "$(17 + 21) \\bmod 26 = 38 \\bmod 26 = 12$. Aceeași metodă ca problema 3 din [Probleme](/cryptography/classical-ciphers/problems/)."
+    tags: [exam]
+
+  - id: caesar-triples
+    type: numeric
+    q: "Se aplică în ordine patru criptări Caesar modulo 26, fiecare cheie în {0, …, 25}. Câte cvadruple ordonate de chei produc aceeași transformare?"
+    answer: 17576
+    explain: "Primele trei chei sunt libere ($26^3 = 17\\,576$ de alegeri), iar a patra e determinată de suma dorită. Sunt $26^4$ cvadruple și doar 26 de transformări. Problema 3 din [Probleme](/cryptography/classical-ciphers/problems/)."
+    tags: [exam]
+
+  - id: brute-average
+    type: numeric
+    q: "Într-un cifru Caesar se admit doar cheile 1, …, 15, echiprobabile. Le încerci fără repetare, într-o ordine fixă, și recunoști cheia corectă. Câte încercări faci în medie?"
+    answer: 8
+    explain: "Media pentru $N$ chei este $(N + 1)/2 = 16/2 = 8$; în cel mai rău caz faci 15. Aceeași metodă ca problema 4 din [Probleme](/cryptography/classical-ciphers/problems/)."
+    tags: [exam]
+
+  - id: brute-even
+    type: numeric
+    q: "Cheia Caesar se alege echiprobabil din {3, 6, 9, 12}. Câte încercări faci în medie, căutând fără repetare? Scrie un număr zecimal."
+    answer: 2.5
+    explain: "Sunt 4 chei: $(4 + 1)/2 = 2{,}5$. Contează numărul cheilor posibile, nu valorile lor. Problema 4 din [Probleme](/cryptography/classical-ciphers/problems/)."
+    tags: [exam]
+
+  - id: integrity-bob
+    type: text
+    q: "Alice criptează R cu Caesar, cheia 10. Un adversar înlocuiește litera criptată cu litera precedentă din alfabet (ciclic). Ce literă decriptează Bob?"
+    answer: Q
+    explain: "R = 17 → $27 \\equiv 1$ = B; adversarul trimite A = 0; Bob calculează $0 - 10 \\equiv 16$ = Q, o literă validă, fără nicio alarmă. Aceeași metodă ca problema 6 din [Probleme](/cryptography/classical-ciphers/problems/)."
+    tags: [exam]
+
+  - id: perm-encrypt
+    type: text
+    q: "Transpoziția $c_i = m_{\\pi(i)}$ cu $\\pi = (3, 4, 2, 1)$ se aplică pe blocuri de 4 litere. Criptează ROMA. Scrie rezultatul cu majuscule."
+    answer: MAOR
+    explain: "$c_1 = m_3 = M$, $c_2 = m_4 = A$, $c_3 = m_2 = O$, $c_4 = m_1 = R$. Aceeași metodă ca problema 8 din [Probleme](/cryptography/classical-ciphers/problems/)."
+    tags: [exam]
+
+  - id: perm-decrypt
+    type: text
+    q: "Cu $c_i = m_{\\pi(i)}$ și $\\pi = (2, 3, 1, 4)$, decriptează ERPA. Scrie textul clar cu majuscule."
+    answer: PERA
+    explain: "Permutarea inversă este $(3, 1, 2, 4)$: $m = (c_3, c_1, c_2, c_4) = $ P E R A. Verifici: PERA cu $\\pi$ dă E R P A. Problema 8 din [Probleme](/cryptography/classical-ciphers/problems/)."
+    tags: [exam]
+
+  - id: affine-inverse
+    type: numeric
+    q: "Cifrul afin cu cheia $(a, b) = (9, 4)$. Cât este $a^{-1} \\bmod 26$?"
+    answer: 3
+    explain: "$9 \\cdot 3 = 27 = 26 + 1$. O cheie cu $a = 8$ ar fi nevalidă: $\\gcd(8, 26) = 2$. Aceeași metodă ca problema 9 din [Probleme](/cryptography/classical-ciphers/problems/)."
+    tags: [exam]
+
+  - id: affine-encrypt
+    type: text
+    q: "Cifrul afin $c = (5m + 11) \\bmod 26$. Criptează LAB. Scrie textul cifrat cu majuscule."
+    answer: OLQ
+    explain: "L = 11: $55 + 11 = 66 \\equiv 14$ = O. A = 0: 11 = L. B = 1: $5 + 11 = 16$ = Q. Problema 9 din [Probleme](/cryptography/classical-ciphers/problems/)."
+    tags: [exam]
+
+  - id: affine-key
+    type: numeric
+    q: "Cifrul afin, $\\gcd(a, 26) = 1$. Se cunosc A ↦ H și C ↦ B. Care este multiplicatorul $a$?"
+    answer: 23
+    explain: "A ↦ H dă $b = 7$. C ↦ B: $2a + 7 \\equiv 1$, deci $2a \\equiv 20 \\pmod{26}$, cu soluțiile 10 și 23; 10 nu e inversabil, rămâne $a = 23$. Aceeași metodă ca problema 10 din [Probleme](/cryptography/classical-ciphers/problems/)."
+    tags: [exam]
+
+  - id: affine-key-count
+    type: numeric
+    q: "Cifrul afin, $\\gcd(a, 26) = 1$. Se cunosc doar A ↦ K și N ↦ X. Câte chei valide sunt compatibile cu aceste două perechi?"
+    answer: 12
+    explain: "$b = 10$, iar $13a \\equiv 13 \\pmod{26}$ este adevărată pentru orice $a$ impar: toate cele 12 valori inversabile. Diferența 13 dintre literele clare are factor comun cu 26. Problema 10 din [Probleme](/cryptography/classical-ciphers/problems/)."
+    tags: [exam]
+
+  - id: vigenere-align-wrong
+    type: text
+    q: "Vigenère cu cheia DOR. Mesajul MASINA e procesat în fragmentele MA și SINA, iar cheia se reia **greșit** de la D la fiecare fragment. Ce text cifrat rezultă?"
+    answer: POVWED
+    explain: "MA cu DO: PO. SINA cu DORD: V, W, E, D. Corect (cheia continuă) ar fi POJLBR. Aceeași metodă ca problema 11 din [Probleme](/cryptography/classical-ciphers/problems/)."
+    tags: [exam]
+
+  - id: vigenere-align-right
+    type: text
+    q: "Vigenère cu cheia DOR, repetată ciclic de la prima literă. Criptează MASINA ca un singur mesaj."
+    answer: POJLBR
+    explain: "Cheia extinsă DORDOR; sumele 15, 14, 35 ≡ 9, 11, 27 ≡ 1, 17: POJLBR. Problema 11 din [Probleme](/cryptography/classical-ciphers/problems/)."
+    tags: [exam]
+
+  - id: vigenere-period
+    type: numeric
+    q: "Vigenère: textul clar AAAAAAAA s-a criptat în RAZERAZE, de la începutul cheii. Care este perioada minimă compatibilă cu fragmentul?"
+    answer: 4
+    explain: "Deplasările sunt 17, 0, 25, 4, 17, 0, 25, 4. Perioadele 1, 2 și 3 cad (17 ≠ 0, 17 ≠ 25, 17 ≠ 4), 4 se potrivește. Aceeași metodă ca problema 12 din [Probleme](/cryptography/classical-ciphers/problems/)."
+    tags: [exam]
+
+  - id: vigenere-period-encrypt
+    type: text
+    q: "Continuare: lungimea cheii este 4, deci cheia este RAZE. Criptează LUME cu ea."
+    answer: CULI
+    explain: "Deplasările 17, 0, 25, 4: L → C, U → U, M → L, E → I. Problema 12 din [Probleme](/cryptography/classical-ciphers/problems/)."
+    tags: [exam]
+
+  - id: playfair-encrypt
+    type: text
+    q: "Playfair cu cheia CHEIE (J = I; X între literele egale ale unei perechi și la final). Criptează COMOARA. Scrie textul cifrat cu majuscule, fără spații."
+    answer: ILNPHUEZ
+    explain: "Pătratul: CHEIA / BDFGK / LMNOP / QRSTU / VWXYZ. Perechile CO, MO, AR, AX: CO dreptunghi → IL, MO aceeași linie → NP, AR dreptunghi → HU, AX dreptunghi → EZ. Aceeași metodă ca problema 13 din [Probleme](/cryptography/classical-ciphers/problems/)."
+    tags: [exam]
+
+  - id: playfair-decrypt
+    type: text
+    q: "Playfair cu cheia MARE (pătratul M A R E B / C D F G H / I K L N O / P Q S T U / V W X Y Z). Decriptează UIES. Scrie textul clar cu majuscule."
+    answer: PORT
+    explain: "UI: U pe linia 4, I pe linia 3, dreptunghi: PO. ES: dreptunghi: RT. La decriptare regula dreptunghiului e aceeași. Problema 13 din [Probleme](/cryptography/classical-ciphers/problems/)."
+    tags: [exam]
+
+  - id: vigenere-encrypt
+    type: text
+    q: "Vigenère, A = 0, …, Z = 25, cheia SUD repetată ciclic. Criptează CRIPTARE. Scrie textul cifrat cu majuscule."
+    answer: ULLHNDJY
+    explain: "Cheia extinsă SUDSUDSU; C + S = 2 + 18 = 20 = U, R + U = 17 + 20 = 37 ≡ 11 = L, … Aceeași metodă ca problema 14 din [Probleme](/cryptography/classical-ciphers/problems/)."
+    tags: [exam]
+
+  - id: vigenere-decrypt
+    type: text
+    q: "Vigenère, cheia NOR repetată ciclic. Decriptează FHLQSEG. Scrie textul clar cu majuscule."
+    answer: STUDENT
+    explain: "Scazi cheia NORNORN: F − N = 5 − 13 = −8 ≡ 18 = S, H − O = 7 − 14 = −7 ≡ 19 = T, … Problema 14 din [Probleme](/cryptography/classical-ciphers/problems/)."
+    tags: [exam]
+
+  - id: adfgx-encrypt
+    type: text
+    q: "ADFGX cu cheia de pătrat TIGRU și cheia de transpoziție ZEB (pătrat pe linii, J = I, etichete A D F G X; transpoziție fără completare). Criptează PARC. Scrie textul cifrat cu majuscule."
+    answer: DGFAFGAD
+    explain: "Pătratul: TIGRU / ABCDE / FHKLM / NOPQS / VWXYZ. PARC → GF DA AG DF. Sub ZEB (ranguri 3, 2, 1) citești întâi coloana sub B (DG), apoi sub E (FAF), apoi sub Z (GAD). Aceeași metodă ca problema 15 din [Probleme](/cryptography/classical-ciphers/problems/)."
+    tags: [exam]
+
+  - id: adfgx-decrypt
+    type: text
+    q: "ADFGX cu cheia de pătrat VULPE și cheia de transpoziție MAC. Decriptează AGGGGGDD. Scrie textul clar cu majuscule."
+    answer: NORD
+    explain: "8 simboluri, 3 coloane: $8 = 2 \\cdot 3 + 2$, deci coloanele sub M și A au 3 simboluri, cea sub C are 2. În ordinea A, C, M: AGG, GG, GDD; așezate sub M A C și citite pe linii: GAGDGGDG. Perechile GA, GD, GG, DG: N, O, R, D. Problema 15 din [Probleme](/cryptography/classical-ciphers/problems/)."
+    tags: [exam]

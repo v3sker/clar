@@ -1,10 +1,68 @@
 ---
-title: "Grandpré și cifrul-carte"
-description: "Mai multe simboluri pentru aceeași literă."
+title: "Substituția homofonică și cifrul Book"
+description: "Mai multe reprezentări pentru aceeași literă: cifrul Grandpré, și o carte comună folosită drept cheie."
 overview:
-  - "Mai multe simboluri pentru aceeași literă."
-draft: true
-sources: ["Tema 2 -2026 + Laborator N1", "Materialul teoretic - Tema N2 (ro, ru)", "Cifruri_clasice_Probleme_rezolvari_variante_evaluare", "Criptografie_Laborator_1_Cifruri_clasice_2026", "Exemplu de interfață pentru Laborator N1"]
+  - "De ce mai multe coduri pentru aceeași literă aplatizează frecvențele."
+  - "Tabloul Grandpré 10×10 și criptarea cu coordonate de două cifre."
+  - "Cifrul Book: cheia este o ediție exactă a unei cărți."
+  - "Când o metodă e cod și când e cifru."
+duration: 15
+draft: false
+sources:
+  - "Tema 2 -2026 + Laborator N1, slides 67–71 (subtipuri, Grandpré, Book cipher)"
+  - "Materialul teoretic - Tema N2 (ro), slides 68–71 (Exemplul 2.1.19, Figura 2.1.5)"
 ---
 
-În pregătire.
+## Introducere
+
+Eva a interceptat un text criptat cu o substituție monoalfabetică. Numără simbolurile și vede că unul apare de trei ori mai des decât celelalte: e aproape sigur E. Ce-ar fi dacă E n-ar avea un singur simbol, ci zece, folosite pe rând? Atunci fiecare dintre cele zece apare rar, iar vârful din histogramă dispare. Aceasta este **substituția homofonică**: o literă clară are mai multe reprezentări criptate, numite **homofone**.
+
+## Cifrul Grandpré
+
+Grandpré folosește un tablou 10 × 10 cu liniile și coloanele numerotate 0–9. Fiecare linie este un cuvânt de 10 litere, iar prima coloană formează alt cuvânt. Tabloul trebuie să conțină toate literele alfabetului, cu repetări intenționate.
+
+<LetterGrid
+  title="Tabloul din Exemplul 2.1.19 (prima coloană: REGULATORY)"
+  cells={["RADIOMETER", "EXPLICABLE", "GYMNOSPERM", "UBIQUITOUS", "LOQUACIOUS", "ADJECTIVAL", "TRAFFICKED", "OTHERWORLD", "RENDEZVOUS", "YESTERYEAR"]}
+  colHeaders={["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]}
+  rowHeaders={["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]}
+  marks={[{ col: 0, tone: "note" }]}
+/>
+
+O literă se criptează prin coordonata „linie, coloană” a **oricărei** celule în care apare. E apare de 13 ori în tablou, deci are 13 homofone, iar o literă rară ca Z are una singură (85, în RENDEZVOUS).
+
+<Example title="happiness is good health and a bad memory">
+Profesorul alege, literă cu literă, una dintre coordonatele disponibile:
+
+<Ct block>72 98 26 12 32 82 19 92 39 56 89 20 70 41 69 72 53 58 40 36 72 98 23 02 44 31 58 83 05 19 29 76 80 96</Ct>
+
+Verifici începutul: 72 = linia 7 (OTHERWORLD), coloana 2 = H; 98 = linia 9 (YESTERYEAR), coloana 8 = A; 26 = linia 2 (GYMNOSPERM), coloana 6 = P. La decriptare nu e nicio ambiguitate: fiecare coordonată indică o singură celulă.
+</Example>
+
+<Callout kind="def" title="Substituția homofonică">
+Un simbol clar poate avea mai multe reprezentări criptate; la criptare se alege una (aleator sau după o regulă). Decriptarea rămâne unică, pentru că fiecare reprezentare aparține unei singure litere. Cursul o tratează ca extensie a substituției monoalfabetice: corespondența de bază literă → mulțime de coduri rămâne fixă (slide-ul 67).
+</Callout>
+
+<Callout kind="warn">
+Homofonele aplatizează frecvențele literelor individuale, dar nu și structura limbii: perechile frecvente de litere și cuvintele scurte lasă în continuare urme. Și dacă emițătorul nu variază alegerea (scrie mereu 72 pentru H), cifrul redevine monoalfabetic.
+</Callout>
+
+## Cifrul Book
+
+Alice și Bob au aceeași carte. În loc de un tablou, cheia este cartea însăși: fiecare literă sau fiecare cuvânt se înlocuiește printr-o referință în carte, de exemplu un triplet **pagină–rând–poziție**. Materialul teoretic arată criptarea expresiei DRDOBBS prin numerele unor cuvinte dintr-o pagină: fiecare literă e indicată de un cuvânt care începe cu ea.
+
+Imaginează-ți o variantă pe o singură propoziție, numerotând cuvintele de la 1: „(1) Mâine (2) ajungem (3) devreme (4) la (5) intrarea (6) din (7) aripa (8) nouă”. Mesajul DAL se poate scrie 3 2 4 sau 6 7 4: A apare ca 2 sau ca 7, deci și Book e homofonic.
+
+<Callout kind="key">
+Cheia nu este „titlul cărții”: Alice și Bob trebuie să fixeze ediția, paginația și regula de numărare. O altă ediție, cu altă paginare, produce o decriptare greșită (slide-ul 71). Avantajul istoric era o cheie foarte lungă, ușor de ascuns într-o carte obișnuită.
+</Callout>
+
+<Callout kind="note">
+Dacă referințele înlocuiesc **cuvinte** întregi, metoda e mai aproape de un **cod** (un dicționar de cuvinte). Dacă înlocuiesc litere sau alte unități fixe, e un cifru de substituție prin referințe (slide-ul 70).
+</Callout>
+
+## Verifică-te
+
+<Check q="m2-quiz#homophonic-why" />
+
+<Check q="m2-quiz#grandpre-decode" />

@@ -54,7 +54,9 @@ Lessons: `transposition`, `cardano-grille`, `multiple-transposition`, `monoalpha
 
 Visuals and instruments: a letter grid (transposition tables, Polybius, Playfair and four-square keys, tabula recta) with cell highlighting; a rotating Cardano grille; a Caesar/affine wheel; extended Euclid as a `Stepper` table; a Playfair bigram stepper; an ADFGVX two-stage stepper; a letter-frequency histogram with a crack-the-shift demo. Logic and tests in `lib/classical/*.ts` against every worked example and problem.
 
-Possible gap: Kasiski/index of coincidence. The slides only ask why a repeated key can be broken; decide in the module PR whether a short `gap` section is needed.
+Kasiski / index of coincidence: decided in the module PR (#27) not to add a `gap` lesson. The slides name the Kasiski test (slide 101) and problem 12 asks about the period; `frequency-analysis` explains Kasiski's idea in one section, says in the text that the example goes beyond the slides, and computes it in `lib/classical/frequency.ts`. The index of coincidence is left out.
+
+Status: written (issue #27). Assessment split per PEDAGOGY §3.1: `quiz` (`m2-quiz`, 25 questions: goal checks plus problem types 5 and 7, and the concept part of 6) and `exercises` (`m2-exercises`, 25 questions, all `exam`, after `problems`: problem types 1–4, 6, 8–15, with new data computed and tested in `lib/classical/module2.test.ts`). The professor's unsolved evaluation variants V1–V4 are listed by name on the problems page as practice and get no answer keys (PEDAGOGY §3.5, PR #55). The problems page also solves the computable self-assessment exercises of slides 113–117 (9, 13, 14, 15, 16); 10–12 are left as lab practice because their conventions are the student's to declare. Instruments: `CardanoGrille`, `CipherWheel`, `FrequencyHistogram` (reference profile computed from an original Romanian paragraph, no typed language statistics); grids and steppers computed from `lib/classical/` (`TranspositionTable`, `KeySquare`, `SubstitutionTable`, `TabulaRecta`, `VigenereTable`, `EuclidSteps`, `PlayfairSteps`, `AdfgxSteps`). `lib/classical/modular.ts` (extended Euclid with every row, modular inverse) is meant for module 5. The theory PDF (Materialul teoretic - Tema N2, ro) is image-only; its worked examples were read from the rendered pages and are cited as "Materialul teoretic - Tema N2 (ro), slides N". The Nihilist sum Y + Y = 108 follows the 2026 convention (slide 55); the theory material's "08" is the mod-100 variant and is explained in a note, not logged as an erratum.
 
 ### 3. `stream-ciphers`: Cifruri fluide
 
@@ -105,17 +107,20 @@ Filed as `design` issues; course-specific instruments stay in `content/courses/c
 
 ## Slide errata
 
-None recorded yet. Module 1: every value on the Tema 1 slides (Caesar example, slides 73–78; formulas on slides 48, 86, 111) was recomputed in `lib/fundamentals.test.ts` and found correct. Workers add rows here, with the correct value computed and tested in `lib/` and shown in a `slide-erratum` callout.
+Module 1: every value on the Tema 1 slides (Caesar example, slides 73–78; formulas on slides 48, 86, 111) was recomputed in `lib/fundamentals.test.ts` and found correct. Workers add rows here, with the correct value computed and tested in `lib/` and shown in a `slide-erratum` callout.
 
 | Module | Source, location | What the slide says | Correct | Test |
 |---|---|---|---|---|
+| 2 | Materialul teoretic - Tema N2 (ro), slide 24 (Cardano, Exemplul 2.1.7) | 4th group EEUAOURO_ | EEUAONRO_ (cell row 3, col 6 holds N; the table has 4 N and 2 U) | `lib/classical/classical.test.ts`, "erratum MT s.24" |
+| 2 | Materialul teoretic - Tema N2 (ro), slides 77–78 (Playfair MURPHY, Exemplul 2.1.20) | RE → GM (first RE), IN → QF; four E's → M, G, L, I | RE → MG, IN → FQ; ciphertext YQQBSZXGQTOMAVRLMGNPQIESAYRPFQIGMGLMEPIT; E's → G, G, L, I | `lib/classical/classical.test.ts`, "erratum MT s.77–78" |
+| 2 | Materialul teoretic - Tema N2 (ro), slide 64 (checkerboard PLAYWRIGHT, Exemplul 2.1.17) | 74 digits, Y in QUICKLY coded 34 (decodes as V) | Y = 4; 73 digits, 1136311118392321236362053526310192305121118364210501235142170191923712619 | `lib/classical/classical.test.ts`, "checkerboard, columns PLAYWRIGHT" |
 
 ## Status
 
 | # | Module | Status | Issue | PR |
 |---|---|---|---|---|
-| 1 | fundamentals | written, in review | #26 | |
-| 2 | classical-ciphers | skeleton | | |
+| 1 | fundamentals | done | #26 | #44 |
+| 2 | classical-ciphers | written, in review | #27 | |
 | 3 | stream-ciphers | skeleton | | |
 | 4 | block-ciphers | skeleton | | |
 | 5 | public-key | skeleton | | |

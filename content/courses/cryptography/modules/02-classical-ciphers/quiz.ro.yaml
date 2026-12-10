@@ -1,0 +1,211 @@
+id: m2-quiz
+title: "Test: cifruri clasice"
+description: "Verifici obiectivele modulului: transpoziții, substituții, inversul modular, fracționare, cifruri pe bigrame și polialfabetice, analiza frecvențelor."
+questions:
+  - id: columnar-encrypt
+    type: text
+    q: "Criptează ATACAMLAZORI prin transpoziție pe coloană neregulată cu cheia LUNA (scrii pe linii, citești coloanele în ordinea alfabetică a literelor cheii). Scrie textul cifrat cu majuscule, fără spații."
+    answer: CAIAAZALRTMO
+    explain: "LUNA are rangurile 2, 4, 3, 1 (A, L, N, U). Citești întâi coloana sub A (CAI), apoi sub L (AAZ), sub N (ALR), sub U (TMO). Metoda din [Cifruri cu transpoziție](/cryptography/classical-ciphers/transposition/)."
+    tags: [exam]
+
+  - id: columnar-lengths
+    type: numeric
+    q: "Un text criptat de 31 de simboluri a fost obținut prin transpoziție pe coloană neregulată, cu o cheie de 7 litere. Câte coloane ale tabloului au câte 5 simboluri?"
+    answer: 3
+    explain: "$31 = 4 \\cdot 7 + 3$: primele 3 coloane din tablou au $q + 1 = 5$ simboluri, celelalte 4 au câte 4. Împărțirea în bucăți egale este greșeala tipică."
+    tags: [exam]
+
+  - id: myszkowski-ranks
+    type: text
+    q: "Ce ranguri primesc coloanele în transpoziția Myszkowski cu cheia BANANA? Scrie șase numere separate prin spațiu, de la stânga la dreapta."
+    answer: "2 1 3 1 3 1"
+    explain: "Literele egale primesc același rang: A = 1, B = 2, N = 3, deci B A N A N A → 2 1 3 1 3 1. La transpoziția pe coloană obișnuită, A-urile ar primi 1, 2, 3 de la stânga la dreapta."
+    tags: [exam]
+
+  - id: rail-fence
+    type: text
+    q: "Criptează ATACAMLAZORI cu Rail Fence pe 3 linii, zigzagul pornind de pe linia de sus. Citești liniile de sus în jos. Scrie textul cifrat cu majuscule, fără spații."
+    answer: AAZTCMAOIALR
+    explain: "Linia 1 primește pozițiile 1, 5, 9 (A, A, Z), linia 2 pozițiile 2, 4, 6, 8, 10, 12 (T, C, M, A, O, I), linia 3 pozițiile 3, 7, 11 (A, L, R)."
+    tags: [exam]
+
+  - id: cardano-holes
+    type: numeric
+    q: "Câte găuri are o grilă Cardano rotativă validă de dimensiune 8 × 8?"
+    answer: 16
+    explain: "În cele patru orientări găurile trebuie să acopere fiecare dintre cele 64 de celule exact o dată, deci grila are $64 / 4 = 16$ găuri (Richelieu 6 × 6 are 9)."
+    tags: [exam]
+
+  - id: cardano-valid
+    type: single
+    q: "O grilă 6 × 6 are 9 găuri, dar după cele patru rotații o celulă este descoperită de două ori. Ce se întâmplă cu cifrul?"
+    options:
+      - "Cifrul funcționează, dar textul criptat e mai lung cu un simbol."
+      - "Cifrul funcționează, doar că e mai slab la analiza frecvențelor."
+      - "Transformarea nu mai e bijectivă: un simbol apare de două ori și altul lipsește, deci decriptarea eșuează."
+      - "Decriptarea reușește dacă Bob rotește grila în sens invers."
+    answer: 2
+    explain: "Dacă o celulă e acoperită de două ori, alta nu e acoperită deloc: o literă a textului se pierde. Condiția de pe slide-ul 21 cere fiecare celulă exact o dată."
+    tags: [exam]
+
+  - id: double-decrypt-order
+    type: order
+    q: "Bob decriptează un text obținut prin dublă transpoziție pe verticală, cu cheia K1 în prima etapă și K2 în a doua. Ordonează pașii."
+    options:
+      - "Calculezi lungimile coloanelor pentru cheia K2 din N = qm + r."
+      - "Anulezi transpoziția cu K2 și obții textul intermediar."
+      - "Calculezi lungimile coloanelor pentru cheia K1."
+      - "Anulezi transpoziția cu K1 și obții textul clar."
+    answer: [0, 1, 2, 3]
+    explain: "Etapele se anulează în ordine inversă: întâi a doua transpoziție, apoi prima, fiecare cu tabloul ei neregulat refăcut."
+    tags: [exam]
+
+  - id: row-column-keys
+    type: numeric
+    q: "O transpoziție pe coloane și linii folosește un tablou cu 4 linii și 3 coloane, cu trasee de scriere și citire fixate. Câte perechi (permutarea liniilor, permutarea coloanelor) există?"
+    answer: 144
+    explain: "$n! \\cdot m! = 4! \\cdot 3! = 24 \\cdot 6 = 144$ (slide-ul 27)."
+    tags: [exam]
+
+  - id: mono-keys
+    type: single
+    q: "Câte chei are o substituție monoalfabetică în care orice permutare a celor 26 de litere este permisă?"
+    options: ["$26$", "$26!$", "$26^{26}$", "$312$"]
+    answer: 1
+    explain: "Orice alfabet criptat este o permutare a celor 26 de litere: $26!$ chei. 26 este Caesar, 312 este afinul, iar $26^{26}$ ar număra și funcțiile neinjective."
+    tags: [exam]
+
+  - id: keyword-alphabet
+    type: text
+    q: "Alfabetul mixt e generat de cuvântul-cheie SECRET (literele lui distincte, apoi restul alfabetului). Criptează CRIPTOGRAFIE. Scrie textul cifrat cu majuscule, fără spații."
+    answer: COFMQLBOSAFT
+    explain: "Alfabetul mixt este SECRTABDFGHIJKLMNOPQUVWXYZ: A → S, C → C, E → T, … La fel ca exemplul MARTOR din [Substituția monoalfabetică](/cryptography/classical-ciphers/monoalphabetic/)."
+    tags: [exam]
+
+  - id: integrity-service
+    type: single
+    q: "Eva înlocuiește în tranzit o literă criptată Caesar cu alta. Bob decriptează și obține o literă validă, fără să observe nimic. Ce serviciu de securitate lipsește?"
+    options: ["Confidențialitatea", "Non-repudierea", "Disponibilitatea", "Integritatea"]
+    answer: 3
+    explain: "Decriptarea reușește matematic, dar nimic nu verifică dacă mesajul a fost modificat: lipsește integritatea (și autentificarea sursei). Confidențialitatea e ce încearcă să ofere cifrul. Aceeași idee ca problema 6 din [Probleme](/cryptography/classical-ciphers/problems/)."
+    tags: [exam]
+
+  - id: inj-collision
+    type: single
+    q: "Pe alfabetul {0, 1, 2, 3, 4}, transformarea E are valorile (1, 4, 3, 2, 4) pentru intrările 0, 1, 2, 3, 4. Care două intrări formează o coliziune?"
+    options: ["0 și 4", "2 și 3", "1 și 4", "1 și 3"]
+    answer: 2
+    explain: "E(1) = E(4) = 4, deci un destinatar nu poate decide între 1 și 4; iar valoarea 0 nu apare deloc. Aceeași metodă ca problema 5 din [Probleme](/cryptography/classical-ciphers/problems/)."
+    tags: [exam]
+
+  - id: inj-inverse
+    type: numeric
+    q: "Pe alfabetul {0, 1, 2, 3}, F are valorile (2, 3, 1, 0) pentru intrările 0, 1, 2, 3. F este bijectivă. Cât este $D(1)$, unde D este inversa lui F?"
+    answer: 2
+    explain: "Inversa citește tabelul invers: F(2) = 1, deci D(1) = 2. Inversa completă este (3, 2, 0, 1). Aceeași metodă ca problema 5 din [Probleme](/cryptography/classical-ciphers/problems/)."
+    tags: [exam]
+
+  - id: euclid-inverse-11
+    type: numeric
+    q: "Calculează $11^{-1} \\bmod 26$ cu algoritmul lui Euclid extins. Scrie un număr între 0 și 25."
+    answer: 19
+    explain: "$11 \\cdot 19 = 209 = 8 \\cdot 26 + 1$. Algoritmul dă un coeficient $x$ cu $11x + 26y = 1$; dacă iese negativ, aduni 26. Vezi [Cifrul afin](/cryptography/classical-ciphers/affine-cipher/)."
+    tags: [exam]
+
+  - id: affine-keycount
+    type: numeric
+    q: "Câte chei valide $(a, b)$ are cifrul afin pe alfabetul latin de 26 de litere (inclusiv identitatea)?"
+    answer: 312
+    explain: "$\\varphi(26) = 12$ valori inversabile pentru $a$ și 26 pentru $b$: $12 \\cdot 26 = 312$. Fără identitate (1, 0) rămân 311."
+    tags: [exam]
+
+  - id: polybius-encrypt
+    type: text
+    q: "Cu pătratul Polybius al profesorului (25 de litere fără W, pe linii: ABCDE / FGHIJ / KLMNO / PQRST / UVXYZ, etichete A–E), criptează CASA. Scrie perechile lipite, cu majuscule."
+    answer: ACAADDAA
+    explain: "C: linia A, coloana C = AC. A = AA. S: linia D, coloana D = DD. Ca în exemplul MERGEM ACASA din [Fracționarea](/cryptography/classical-ciphers/fractionation/)."
+    tags: [exam]
+
+  - id: nihilist-sum
+    type: numeric
+    q: "Cifrul Nihilist cu pătratul SIMPLE (S I M P L / E A B C D / F G H K N / O Q R T U / V W X Y Z, etichete 1–5) și a doua cheie LUNA. Textul clar este CRIPTA. Care este al doilea număr al textului criptat?"
+    answer: 88
+    explain: "R = 43 (linia 4, coloana 3) și U = 45 (a doua literă a cheii): $43 + 45 = 88$. Sumele se adună ca numere întregi, fără reducere."
+    tags: [exam]
+
+  - id: checkerboard-decode
+    type: text
+    q: "Cu tabla straddling checkerboard din Exemplul 2.1.16 (prima linie M U R P H Y și spațiu în coloanele 0, 4, 5, 6, 7, 8, 9; prefixele 1, 2, 3 pentru liniile A B C D E F G I J K, L N O Q S T V W X Z, 0–9), decriptează 651714251421. Scrie textul cu majuscule."
+    answer: PRIETEN
+    explain: "6 nu e prefix: P. 5: R. 1 e prefix, deci 17: I. 14: E. 25: T. 14: E. 21: N. Regula de pe slide-ul 60: un prefix cere încă o cifră."
+    tags: [exam]
+
+  - id: homophonic-why
+    type: single
+    q: "De ce dă cifrul Grandpré mai multe coduri de două cifre aceleiași litere?"
+    options:
+      - "Ca să poată fi decriptat în mai multe feluri, după context."
+      - "Ca să aplatizeze frecvențele: o literă frecventă e împărțită între mai multe simboluri criptate."
+      - "Ca să scurteze textul criptat."
+      - "Ca să ascundă ordinea literelor, ca o transpoziție."
+    answer: 1
+    explain: "Homofonele împart aparițiile unei litere frecvente între mai multe coduri. Decriptarea rămâne unică: fiecare cod indică o singură celulă."
+    tags: [exam]
+
+  - id: grandpre-decode
+    type: text
+    q: "Cu tabloul Grandpré din lecție (liniile RADIOMETER, EXPLICABLE, GYMNOSPERM, UBIQUITOUS, LOQUACIOUS, ADJECTIVAL, TRAFFICKED, OTHERWORLD, RENDEZVOUS, YESTERYEAR, numerotate 0–9), decriptează 39 06 15 00 19 07. Scrie textul cu majuscule."
+    answer: SECRET
+    explain: "39 = linia 3, coloana 9: S. 06: E. 15: C. 00: R. 19: E (alt homofon decât 06). 07: T."
+
+  - id: foursquare-doubles
+    type: single
+    q: "Ce face cifrul celor patru pătrate cu bigrama LL din textul clar?"
+    options:
+      - "Inserează X între cele două L, ca Playfair."
+      - "O lasă necriptată."
+      - "Înlocuiește al doilea L cu Q."
+      - "O criptează direct, ca pe orice altă pereche."
+    answer: 3
+    explain: "La four-square literele unei bigrame pot coincide: LL devine EG în exemplul MURPHY / EXAMPLE. Inserarea lui X este regula lui Playfair."
+    tags: [exam]
+
+  - id: vigenere-why-breaks
+    type: single
+    q: "Ce slăbiciune a lui Vigenère cu cheie repetată exploatează testul Kasiski?"
+    options:
+      - "Faptul că fiecare literă clară are mereu aceeași imagine."
+      - "Faptul că literele dublate se criptează în litere dublate."
+      - "Periodicitatea: aceeași bucată de text la aceeași poziție a cheii dă aceeași bucată criptată."
+      - "Spațiul mic de chei, de doar 26 de valori."
+    answer: 2
+    explain: "Distanța dintre secvențe repetate e multiplu al lungimii cheii. A doua opțiune descrie un cifru monoalfabetic, iar 26 de chei are Caesar."
+    tags: [exam]
+
+  - id: adfgx-decrypt-order
+    type: order
+    q: "Ordonează pașii decriptării ADFGX."
+    options:
+      - "Calculezi lungimile coloanelor din lungimea textului și lungimea cheii de transpoziție."
+      - "Tai textul criptat în coloane, în ordinea alfabetică a cheii."
+      - "Citești tabloul pe linii și obții șirul de coordonate."
+      - "Grupezi coordonatele câte două și le cauți în pătrat."
+    answer: [0, 1, 2, 3]
+    explain: "Întâi se anulează transpoziția, apoi fracționarea (slide-ul 104)."
+    tags: [exam]
+
+  - id: pattern-candidate
+    type: single
+    q: "O substituție monoalfabetică bijectivă a produs KWKPW. Care text clar candidat este compatibil?"
+    options: ["ABCAB", "AABCB", "ABACC", "ABACB"]
+    answer: 3
+    explain: "KWKPW are tiparul 1, 2, 1, 3, 2; doar ABACB îl are. ABACC are 1, 2, 1, 3, 3 și cade la ultima poziție. Aceeași metodă ca problema 7 din [Probleme](/cryptography/classical-ciphers/problems/)."
+    tags: [exam]
+
+  - id: pattern-freq
+    type: numeric
+    q: "Într-o substituție monoalfabetică criptotextul este DKDDRDKD. Care este frecvența relativă a lui D? Scrie un număr zecimal."
+    answer: 0.625
+    explain: "D apare de 5 ori din 8: $5/8 = 0{,}625$. Aceeași metodă ca problema 7 din [Probleme](/cryptography/classical-ciphers/problems/)."
+    tags: [exam]

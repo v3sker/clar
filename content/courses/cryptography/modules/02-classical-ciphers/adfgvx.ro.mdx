@@ -1,10 +1,83 @@
 ---
 title: "ADFGX și ADFGVX"
-description: "Fracționare plus transpoziție: cifrul mixt al Primului Război Mondial."
+description: "Un cifru mixt: fracționare printr-un pătrat Polybius, urmată de o transpoziție pe coloane. Criptare și decriptare pas cu pas."
 overview:
-  - "Fracționare plus transpoziție: cifrul mixt al Primului Război Mondial."
-draft: true
-sources: ["Tema 2 -2026 + Laborator N1", "Materialul teoretic - Tema N2 (ro, ru)", "Cifruri_clasice_Probleme_rezolvari_variante_evaluare", "Criptografie_Laborator_1_Cifruri_clasice_2026", "Exemplu de interfață pentru Laborator N1"]
+  - "De ce se combină fracționarea cu transpoziția."
+  - "Etapa 1: pătratul ADFGX și perechile de coordonate."
+  - "Etapa 2: transpoziția pe coloane cu a doua cheie."
+  - "Decriptarea: întâi transpoziția, apoi coordonatele."
+  - "Ce schimbă ADFGVX (6×6, litere și cifre)."
+duration: 20
+draft: false
+sources:
+  - "Tema 2 -2026 + Laborator N1, slides 102–109 (cifruri mixte, ADFGX, ADFGVX)"
+  - "Materialul teoretic - Tema N2 (ro), slides 102–109 (Exemplul 2.1.29)"
+  - "Cifruri_clasice_Probleme_rezolvari_variante_evaluare, problema 15"
 ---
 
-În pregătire.
+## Introducere
+
+Polybius transformă fiecare literă în două coordonate, dar le lasă una lângă alta: perechea DA înseamnă mereu aceeași literă, deci frecvențele trec neschimbate. O transpoziție mută literele, dar le lasă neschimbate. Ce-ar fi să le pui pe amândouă una după alta? Coordonatele aceleiași litere ajung departe una de alta, în coloane diferite: identitatea literei și poziția ei sunt ascunse simultan. Acesta este **cifrul mixt** ADFGX, folosit de armata germană în 1918. Literele A, D, F, G, X au fost alese pentru că se deosebesc bine în codul Morse.
+
+## Etapa 1: pătratul și fracționarea
+
+Pătratul 5 × 5 are liniile și coloanele etichetate A, D, F, G, X. Se completează pe linii cu literele distincte ale primei chei, apoi cu restul alfabetului (J se scrie I). Pentru cheia SECRET:
+
+<KeySquare kind="adfgx" keyword="SECRET" mark="ATC" title="Pătratul ADFGX pentru SECRET" />
+
+Fiecare literă se înlocuiește cu perechea (eticheta liniei, eticheta coloanei). ATACA: A → DA, T → AX, A → DA, C → AF, A → DA, deci șirul **DAAXDAAFDA**, de lungime dublă.
+
+## Etapa 2: transpoziția pe coloane
+
+Șirul se scrie pe linii sub a doua cheie, MARS; ultima linie nu se completează. Coloanele se citesc de sus în jos, în ordinea alfabetică a literelor cheii: A, M, R, S.
+
+<TranspositionTable title="Transpoziția cu MARS" text="DAAXDAAFDA" keyword="MARS" highlightRank={1} />
+
+Coloana sub A: AAA; sub M: DDD; sub R: AA; sub S: XF. Textul criptat: **AAADDDAAXF**, format numai din A, D, F, G, X.
+
+Pas cu pas, cu ambele etape:
+
+<AdfgxSteps text="ATACA" squareKey="SECRET" transKey="MARS" />
+
+## Decriptarea
+
+<Callout kind="key">
+La decriptare ordinea transformărilor se inversează: întâi anulezi **transpoziția**, abia apoi grupezi perechile de coordonate și le cauți în pătrat (slide-ul 104).
+</Callout>
+
+<Example title="AAADDDAAXF cu SECRET și MARS">
+1. Lungimea este 10, cheia are 4 litere: $10 = 2 \cdot 4 + 2$. Primele două coloane din tablou (sub M și A) au câte 3 simboluri, ultimele două (sub R și S) câte 2.
+2. Tai textul criptat în ordinea alfabetică a cheii: sub A ia 3 simboluri (AAA), sub M 3 (DDD), sub R 2 (AA), sub S 2 (XF).
+3. Așezi coloanele sub M, A, R, S și citești pe linii: DAAXDAAFDA.
+4. Perechile DA, AX, DA, AF, DA înseamnă A, T, A, C, A: **ATACA**.
+</Example>
+
+Greșeala tipică: tai textul criptat în bucăți egale. Cu 10 simboluri și 4 coloane, bucățile au 3, 3, 2, 2 simboluri, iar care coloană e lungă depinde de poziția ei în tablou, nu de ordinea cheii.
+
+## Exemplul din materialul teoretic
+
+Pentru „Trying is the first step to failing”, cu cheia FAILURE pentru pătrat și VICTORY pentru transpoziție, alfabetul mixt este FAILUREBCDGHKMNOPQSTVWXYZ. Fracționarea dă un șir de 58 de simboluri, scris pe 7 coloane (ordinea C, I, O, R, T, V, Y înseamnă rangurile 6 2 1 5 3 4 7 deasupra lui V I C T O R Y), iar textul criptat final este
+
+<Ct block group={5}>DXGAGDAGXFGAGDAAAXAFFGDAFGADDGGDFAFXAXGAAGFGDGXGFFAFDAGXAX</Ct>
+
+Pentru verificare, un program trebuie să păstreze trei niveluri: textul normalizat, coordonatele Polybius și rezultatul după transpoziție (slide-ul 108).
+
+## ADFGVX
+
+ADFGVX extinde pătratul la 6 × 6, cu etichetele A, D, F, G, V, X, și cuprinde 26 de litere și 10 cifre. Restul algoritmului e același.
+
+<KeySquare kind="adfgvx" keyword="MONKEYS" title="Un pătrat ADFGVX pentru cheia MONKEYS" />
+
+<Callout kind="note">
+Avantajul lui ADFGVX este că literele și cifrele se criptează direct, în același alfabet. Nu scurtează textul: fiecare simbol produce tot două litere înainte de transpoziție (slide-ul 109). Ordinea de completare a pătratului face parte din cheie; materialul teoretic descrie și o schemă care pune cifra 1 după A, 2 după B, …, 0 după J.
+</Callout>
+
+## Verifică-te
+
+<Check q="m2-quiz#adfgx-decrypt-order" />
+
+<Check q="m2-exercises#adfgx-decrypt" />
+
+## Sarcină
+
+Rezolvă [problema 15](/cryptography/classical-ciphers/problems/) și problema ADFGX cu cheile MONKEYS și ZEBRAS din autoevaluare. ADFGX sau ADFGVX e obligatoriu în fiecare variantă a [laboratorului](/cryptography/classical-ciphers/lab-1/).

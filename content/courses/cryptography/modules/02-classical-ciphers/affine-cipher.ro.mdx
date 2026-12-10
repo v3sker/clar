@@ -1,10 +1,115 @@
 ---
 title: "Cifrul afin și inversul modular"
-description: "Caesar generalizat, algoritmul lui Euclid extins și câte chei există."
+description: "c = (a·x + b) mod 26: cum alegi a, cum îl inversezi cu algoritmul lui Euclid extins și cum afli cheia din două perechi."
 overview:
-  - "Caesar generalizat, algoritmul lui Euclid extins și câte chei există."
-draft: true
-sources: ["Tema 2 -2026 + Laborator N1", "Materialul teoretic - Tema N2 (ro, ru)", "Cifruri_clasice_Probleme_rezolvari_variante_evaluare", "Criptografie_Laborator_1_Cifruri_clasice_2026", "Exemplu de interfață pentru Laborator N1"]
+  - "Criptarea afină pe exemplul PRIMAVARA TARZIE."
+  - "De ce a trebuie să fie prim cu 26."
+  - "Inversul modular calculat cu algoritmul lui Euclid extins."
+  - "Câte chei are cifrul afin și cum se află cheia din perechi cunoscute."
+duration: 25
+draft: false
+sources:
+  - "Tema 2 -2026 + Laborator N1, slides 39–46 (cifrul afin, criptare, decriptare, numărul de chei), 110–111 (Anexa A1: algoritmul lui Euclid extins, inversul modular)"
+  - "Materialul teoretic - Tema N2 (ro), slides 39–46 (Exemplul 2.1.13), 110–111"
+  - "Cifruri_clasice_Probleme_rezolvari_variante_evaluare, problemele 9–10"
 ---
 
-În pregătire.
+## Introducere
+
+Caesar are 25 de chei utile, prea puține. Ce-ar fi să **înmulțești** litera înainte s-o deplasezi? Cu $E(x) = (3x + 5) \bmod 26$, A devine F, B devine I, C devine L: alfabetul criptat nu mai e doar alunecat, ci amestecat. Dar înmulțirea are o capcană: cu $a = 2$, atât A cât și N devin aceeași literă și decriptarea devine imposibilă. Lecția aceasta îți arată cum alegi $a$ și cum îl „împarți” înapoi.
+
+## Criptarea pe un exemplu
+
+Cheia este $(a, b) = (3, 5)$, deci $E(x) = (3x + 5) \bmod 26$.
+
+<SubstitutionTable a={3} b={5} title="Alfabetul afin pentru (a, b) = (3, 5)" markLetters="PRIMAVTZE" />
+
+<Example title="PRIMAVARA TARZIE">
+P = 15: $3 \cdot 15 + 5 = 50$, iar $50 \bmod 26 = 24$, deci Y. R = 17: $56 \bmod 26 = 4$, deci E. I = 8: $29 \bmod 26 = 3$, deci D. Continui la fel pentru fiecare literă:
+
+<Ct block label="Text clar">PRIMAVARATARZIE</Ct>
+
+<Ct block label="Text criptat">YEDPFQFEFKFECDR</Ct>
+
+Fiecare A devine F, oriunde apare: cifrul afin este monoalfabetic.
+</Example>
+
+Încearcă și alte chei. Alege un $a$ marcat „nevalid” și privește ce se întâmplă cu inelul interior.
+
+<CipherWheel a={3} b={5} text="PRIMAVARA" />
+
+## De ce a trebuie să fie prim cu 26
+
+<Example title="Cheia (2, 3) nu funcționează (problema 9)">
+A = 0 dă $2 \cdot 0 + 3 = 3$, adică D. N = 13 dă $2 \cdot 13 + 3 = 29 \equiv 3$, tot D. Două litere clare au aceeași imagine: Bob nu poate decide care a fost trimisă.
+</Example>
+
+Același lucru se întâmplă cu $E(x) = 10x + 1$: A și N devin amândouă B, iar litera O nu apare deloc în alfabetul criptat (materialul teoretic, slide-ul 45).
+
+<Callout kind="def" title="Cifrul afin">
+Pentru un alfabet de $r$ simboluri, cheia este $(a, b)$ cu $\gcd(a, r) = 1$ și
+
+$$
+E_{(a,b)}(x) = (a x + b) \bmod r, \qquad D_{(a,b)}(y) = a^{-1}(y - b) \bmod r,
+$$
+
+unde $a^{-1}$ este inversul lui $a$ modulo $r$: $a \cdot a^{-1} \equiv 1 \pmod r$. Condiția $\gcd(a, r) = 1$ garantează că $E$ este bijectivă. Caesar este cazul $a = 1$.
+</Callout>
+
+## Inversul modular cu Euclid extins
+
+Pentru $a = 3$ găsești inversul și din cap: $3 \cdot 9 = 27 \equiv 1 \pmod{26}$, deci $3^{-1} \equiv 9$. Pentru numere mai mari ai nevoie de o metodă. **Algoritmul lui Euclid extins** calculează $d = \gcd(a, n)$ și numerele $x, y$ cu $a x + n y = d$. Dacă $d = 1$, atunci $a x \equiv 1 \pmod n$, deci $a^{-1} \equiv x$.
+
+Algoritmul din Anexa A1 pornește de la $r_0 = a$, $r_1 = n$, $x_0 = 1$, $x_1 = 0$, $y_0 = 0$, $y_1 = 1$. Cât timp $r_1 \ne 0$, calculează $q = \lfloor r_0 / r_1 \rfloor$ și actualizează simultan
+
+$$
+(r_0, r_1) \leftarrow (r_1,\ r_0 - q r_1), \quad (x_0, x_1) \leftarrow (x_1,\ x_0 - q x_1), \quad (y_0, y_1) \leftarrow (y_1,\ y_0 - q y_1).
+$$
+
+La final $r_0 = d$ și $a x_0 + n y_0 = d$. Urmărește-l pentru $a = 17$:
+
+<EuclidSteps a={17} n={26} />
+
+Ultimul pas dă $17 \cdot (-3) + 26 \cdot 2 = 1$, deci $17^{-1} \equiv -3 \equiv 23 \pmod{26}$. Verifici: $17 \cdot 23 = 391 = 15 \cdot 26 + 1$.
+
+<Callout kind="note">
+Coeficientul $x$ poate ieși negativ; îl aduci în $\{0, \dots, 25\}$ adunând 26. La decriptare poți calcula $a^{-1}(y - b)$ și cu valori intermediare negative, reducând modulo 26 la sfârșit (slide-ul 42).
+</Callout>
+
+Același algoritm îl vei folosi în [modulul 5](/cryptography/public-key/rsa/), la RSA.
+
+### Decriptarea exemplului
+
+Cu $3^{-1} = 9$, $D(y) = 9(y - 5) \bmod 26$. Pentru Y = 24: $9 \cdot 19 = 171$, iar $171 \bmod 26 = 15$, adică P. Pentru E = 4: $9 \cdot (-1) = -9 \equiv 17$, adică R. Textul YEDPFQFEFKFECDR se decriptează înapoi în PRIMAVARATARZIE.
+
+## Câte chei are cifrul afin
+
+Valorile inversabile ale lui $a$ modulo 26 sunt cele prime cu 26: 1, 3, 5, 7, 9, 11, 15, 17, 19, 21, 23, 25, adică $\varphi(26) = 12$. Pentru fiecare, $b$ poate lua 26 de valori:
+
+$$
+|K| = 12 \cdot 26 = 312.
+$$
+
+Dintre ele, $(1, 0)$ este identitatea; dacă o excluzi rămân 311 transformări. Oricum ar fi, 312 chei se încearcă instantaneu, iar cifrul rămâne monoalfabetic: frecvențele literelor trec neschimbate în textul criptat.
+
+## Cheia din două perechi
+
+<Example title="A ↦ D și C ↦ N (problema 10)">
+A = 0 se duce în D = 3, deci $a \cdot 0 + b = 3$: $b = 3$. Apoi C = 2 se duce în N = 13: $2a + 3 \equiv 13$, adică $2a \equiv 10 \pmod{26}$. Congruența are două soluții în $\{0, \dots, 25\}$: $a = 5$ și $a = 18$. Cum $\gcd(18, 26) = 2$, doar $a = 5$ e valid. Perechea B ↦ I confirmă: $5 \cdot 1 + 3 = 8$, adică I. Cheia este $(5, 3)$.
+</Example>
+
+<Callout kind="warn">
+Nu orice două perechi determină cheia. Cu A ↦ D și N ↦ Q obții $13a \equiv 13 \pmod{26}$, adică orice $a$ impar: 12 chei valide se potrivesc. Diferența dintre literele clare (aici 13) are factor comun cu 26 și pierde informație.
+</Callout>
+
+## Verifică-te
+
+<Check q="m2-quiz#euclid-inverse-11" />
+
+<Check q="m2-exercises#affine-key" />
+
+<Check q="m2-quiz#affine-keycount" />
+
+## Sarcină
+
+Rezolvă [problemele 9 și 10](/cryptography/classical-ciphers/problems/) și problema din autoevaluare cu THE TREE IS A GOOD HIDING PLACE. Cifrul afin e obligatoriu în toate variantele [laboratorului](/cryptography/classical-ciphers/lab-1/).

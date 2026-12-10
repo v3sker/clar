@@ -1,10 +1,111 @@
 ---
-title: "Vigenère, Beaufort și Autokey"
-description: "Substituție polialfabetică cu cheie repetată și de ce cedează."
+title: "Cifrul Vigenère"
+description: "O succesiune de alfabete Caesar alese de un cuvânt-cheie: tabula recta, forma algebrică, alinierea cheii, Beaufort și Autokey."
 overview:
-  - "Substituție polialfabetică cu cheie repetată și de ce cedează."
-draft: true
-sources: ["Tema 2 -2026 + Laborator N1", "Materialul teoretic - Tema N2 (ro, ru)", "Cifruri_clasice_Probleme_rezolvari_variante_evaluare", "Criptografie_Laborator_1_Cifruri_clasice_2026", "Exemplu de interfață pentru Laborator N1"]
+  - "Criptarea și decriptarea cu tabula recta și modulo 26."
+  - "De ce contează alinierea cheii când textul vine pe fragmente."
+  - "Ce spune un fragment cunoscut despre cheie și perioada ei."
+  - "Beaufort și Autokey, două variante."
+  - "De ce o cheie repetată poate fi spartă."
+duration: 25
+draft: false
+sources:
+  - "Tema 2 -2026 + Laborator N1, slides 90–101 (ideea, tabula recta, exemplele BATTISTA și FOCAR, forma algebrică, Beaufort, Autokey, slăbiciunea cheii repetate)"
+  - "Materialul teoretic - Tema N2 (ro), slides 90–101 (Exemplele 2.1.23–2.1.25)"
+  - "Cifruri_clasice_Probleme_rezolvari_variante_evaluare, problemele 11, 12 și 14"
 ---
 
-În pregătire.
+## Introducere
+
+În ASIMPLEEXAMPLE apar patru E și trei A. Criptat cu Caesar, fiecare E ar deveni aceeași literă. Vigenère schimbă deplasarea la fiecare poziție, după literele unui cuvânt-cheie: primul E poate deveni X, al doilea E, al treilea T. Aceeași literă clară are imagini diferite, iar histograma simplă nu mai funcționează. Timp de secole cifrul a fost considerat de nespart; în 1917 *Scientific American* încă îl considera imposibil de atacat, deși Babbage și Kasiski îl spărseseră deja în secolul al XIX-lea.
+
+## Tabula recta
+
+Tabelul are 26 de linii: prima este alfabetul, fiecare linie următoare e deplasată cu o poziție. **Linia** o alege litera cheii, **coloana** litera textului clar; la intersecție e litera criptată.
+
+<TabulaRecta keyLetter="T" plainLetter="I" title="Tabula recta: cheia T, litera clară I" />
+
+Linia T, coloana I: **B**. Tabelul este doar o reprezentare vizuală a adunării modulo 26: $8 + 19 = 27 \equiv 1$, adică B.
+
+<Example title="A SIMPLE EXAMPLE, cheia BATTISTA">
+Repeți cheia până la lungimea textului și combini pozițiile una câte una:
+
+<VigenereTable text="ASIMPLEEXAMPLE" keyword="BATTISTA" numbers={false} />
+
+A cu B dă B; S cu A rămâne S; I cu T dă B. Textul criptat: <Ct>BSBFXDXEYAFITW</Ct>.
+</Example>
+
+## Forma algebrică
+
+<Callout kind="def" title="Cifrul Vigenère">
+Cu A = 0, …, Z = 25 și o cheie de lungime $p$ cu codurile $k_0, \dots, k_{p-1}$:
+
+$$
+c_i = (m_i + k_{i \bmod p}) \bmod 26, \qquad m_i = (c_i - k_{i \bmod p}) \bmod 26.
+$$
+</Callout>
+
+<Example title="SECRET, cheia LUNA (problema 14)">
+<VigenereTable text="SECRET" keyword="LUNA" />
+
+Sumele 29, 24, 15, 17, 15, 39 se reduc modulo 26 la 3, 24, 15, 17, 15, 13: **DYPRPN**. La decriptare diferențele sunt −8, 4, 2, 17, 4, −7, care modulo 26 dau 18, 4, 2, 17, 4, 19: SECRET.
+</Example>
+
+Același calcul îl face materialul teoretic pentru NU POT VENI AZI cu cheia FOCAR (codurile 5, 14, 2, 0, 17): rezultatul este SIROKASPIREW.
+
+<Callout kind="note">
+Termenul „bigramă” se folosește uneori informal pentru perechea (literă clară, literă de cheie), dar Vigenère nu criptează bigrame ca unități: fiecare poziție produce o singură literă criptată (slide-ul 93).
+</Callout>
+
+## Alinierea cheii
+
+Indicele cheii este **poziția globală** în mesaj, nu poziția într-un fragment.
+
+<Example title="ABCDE, cheia BCD (problema 11)">
+Mesajul întreg: cheia extinsă BCDBC, deci ABCDE → **BDFEG**. Dacă mesajul e procesat în fragmentele AB și CDE și cheia se reia de la B la fiecare fragment, al doilea fragment primește deplasările 1, 2, 3 și devine DFH: rezultatul greșit e BDDFH. Corect, al doilea fragment începe la poziția $i = 2$, cu deplasarea 3, apoi 1 și 2: FEG.
+</Example>
+
+În laborator, păstrează contorul cheii între apelurile pe fragmente, și la criptare, și la decriptare.
+
+## Ce spune un fragment cunoscut
+
+Dacă Eva știe că AAAAAA s-a criptat în DBFDBF, deplasările sunt chiar codurile literelor criptate: 3, 1, 5, 3, 1, 5. Perioada 1 nu se potrivește (3 ≠ 1), nici 2 (3 ≠ 5); perioada **3** da. Dacă știe că cheia are 3 litere, cheia e DBF și TEST devine WFXW.
+
+<Callout kind="warn">
+Un fragment finit nu stabilește singur perioada reală. Cheia DBFDBFA, de lungime 7, dă aceleași șase deplasări inițiale, dar a șaptea este 0, nu 3: perioada ei minimă e 7 (problema 12).
+</Callout>
+
+## Beaufort și Autokey
+
+**Beaufort** scade în loc să adune: $c_i = k_i - m_i \pmod{26}$. Aceeași formă recuperează textul, $m_i = k_i - c_i$, deci transformarea e **reciprocă**: același procedeu criptează și decriptează.
+
+**Autokey** (Autoclave) folosește cheia inițială o singură dată, apoi continuă cheia cu **textul clar** însuși. Așa dispare periodicitatea unui cuvânt-cheie repetat.
+
+<Example title="A VENIT TOAMNA, cheia COVOR">
+| Text clar | A | V | E | N | I | T | T | O | A | M | N | A |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Cheie | C | O | V | O | R | A | V | E | N | I | T | T |
+| Text criptat | C | J | Z | B | Z | T | O | S | N | U | G | T |
+
+După COVOR, cheia continuă cu AVENITT, primele litere ale mesajului.
+</Example>
+
+## De ce cheia repetată se sparge
+
+Repetarea unei chei scurte introduce **periodicitate**. Odată estimată lungimea $p$ a cheii, pozițiile $0, p, 2p, \dots$ sunt criptate toate cu aceeași literă de cheie: formează un text Caesar obișnuit, care se sparge cu histograma. Metode ca **testul Kasiski** găsesc $p$ din distanțele dintre secvențe repetate în textul criptat (le vezi în [analiza frecvențelor](/cryptography/classical-ciphers/frequency-analysis/)).
+
+<Callout kind="key">
+Vigenère devine echivalent unui one-time pad pe alfabet numai dacă cheia are lungimea mesajului, este aleasă **uniform și independent**, rămâne secretă și **nu este reutilizată**. „O cheie lungă folosită o dată” nu ajunge fără aleatoritate și independență (slide-ul 101). One-time pad-ul îl studiezi în [modulul 3](/cryptography/stream-ciphers/one-time-pad/).
+</Callout>
+
+## Verifică-te
+
+<Check q="m2-exercises#vigenere-encrypt" />
+
+<Check q="m2-exercises#vigenere-align-wrong" />
+
+<Check q="m2-quiz#vigenere-why-breaks" />
+
+## Sarcină
+
+Rezolvă [problemele 11, 12 și 14](/cryptography/classical-ciphers/problems/) și cele două probleme Vigenère din autoevaluare (cheile CIPHER și ALBERTI).

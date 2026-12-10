@@ -5,9 +5,12 @@ title:
 description:
   ro: "Transpoziții, substituții și cifruri mixte, de la Caesar la ADFGVX, și cum se sparg."
 goals:
-  - "Criptezi și decriptezi manual cu cifrurile de transpoziție, substituție și mixte din curs."
-  - "Calculezi inversul modular cu algoritmul lui Euclid extins și îl folosești în cifrul afin."
-  - "Explici de ce cifrurile clasice cedează la analiza frecvențelor."
+  - "Criptezi și decriptezi cu transpozițiile din curs (Rail Fence, pe coloană, Myszkowski, dublă, grila Cardano) și refaci forma unui tablou neregulat."
+  - "Criptezi și decriptezi cu substituții monoalfabetice (Caesar, alfabet mixt, afin) și găsești cheia Caesar din perechi cunoscute."
+  - "Calculezi inversul modular cu algoritmul lui Euclid extins, verifici o cheie afină și o deduci din perechi cunoscute."
+  - "Aplici fracționarea (Polybius, Nihilist, checkerboard) și cifrurile ADFGX/ADFGVX în ambele sensuri."
+  - "Criptezi și decriptezi cu Playfair, four-square și Vigenère, respectând regulile de completare și alinierea cheii."
+  - "Explici ce informație păstrează fiecare familie de cifruri și cum o exploatează analiza frecvențelor."
 items:
   - transposition
   - cardano-grille
@@ -20,5 +23,7 @@ items:
   - vigenere
   - adfgvx
   - frequency-analysis
+  - quiz
   - problems
+  - exercises
   - lab-1
