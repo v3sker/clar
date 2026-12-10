@@ -1,10 +1,168 @@
 ---
 title: "Moduri de operare: CFB, OFB și CTR"
-description: "Cifrul bloc folosit ca generator de cheie fluidă."
+description: "Cifrul bloc folosit ca generator de cheie fluidă: cu feedback din criptotext, din ieșirea cifrului sau dintr-un contor."
 overview:
-  - "Cifrul bloc folosit ca generator de cheie fluidă."
-draft: true
-sources: ["Criptografie_Tema_4_prezentare_2026", "Material teoretic - Tema N4 (ro, ru)", "Cifruri_bloc_Probleme_rezolvari_variante_evaluare", "Criptografie_Laborator_3_Cifruri_bloc_2026", "Tema 4. Sarcini pentru lucrul individual"]
+  - "CFB: un registru care se deplasează cu s biți și primește criptotextul."
+  - "OFB: fluxul depinde doar de cheie și de IV și se poate calcula dinainte."
+  - "CTR: un contor în locul feedback-ului (dincolo de slide-uri, după NIST SP 800-38A)."
+  - "De ce aceste moduri nu folosesc niciodată decriptarea cifrului bloc."
+  - "Ce strică un bit greșit în fiecare mod și ce se întâmplă când refolosești IV-ul."
+duration: 25
+draft: false
+sources:
+  - "Criptografie_Tema_4_prezentare_2026, slides 112–124 (CFB cu segmente de s biți, OFB, schemele de criptare și decriptare)"
+  - "Criptografie_Laborator_3_Cifruri_bloc_2026 (variantele II și III)"
+  - "NIST SP 800-38A, §6.3–6.5 și Appendix F.3–F.5 (CFB, OFB, CTR și vectorii de test AES-128)"
 ---
 
-În pregătire.
+## Introducere
+
+Un terminal trimite câte un caracter, 8 biți, imediat ce îl tastezi. DES lucrează pe 64 de biți. Dacă aștepți să se adune un bloc întreg, primul caracter pleacă abia după al optulea. Soluția: nu mai cripta datele cu cifrul bloc. Folosește cifrul ca să produci un flux de biți pseudoaleatori și adună-l prin XOR cu datele, exact ca la un [cifru fluid](/cryptography/stream-ciphers/keystream-generators/). CFB, OFB și CTR fac asta, fiecare cu altă sursă pentru intrarea cifrului.
+
+<Callout kind="note">
+Exemplele folosesc același cifru de jucărie pe 8 biți ca în [lecția despre ECB și CBC](/cryptography/block-ciphers/ecb-and-cbc/): $E_K(x) = (x \oplus K) \lll 3$, cu $K$ = `5A`. IV-ul este `C4`, iar mesajul, tot `A7 3C A7`.
+</Callout>
+
+## CFB: feedback din criptotext
+
+<Example title="CFB cu segmente de 4 biți">
+Mesajul `A7 3C A7` se taie în șase segmente de $s = 4$ biți, câte o cifră hexazecimală. Registrul de intrare începe cu $I_1 = IV$ = `C4`. La fiecare pas cifrul criptează registrul, iar din ieșire se iau doar primii 4 biți.
+
+<ModeSteps mode="cfb" s={4} message="A73CA7" />
+
+Urmărește registrul: `C4`, `45`, `58`, `82`, `20`, `07`. La fiecare pas, ultimii 4 biți ai registrului vechi trec în față, iar în dreapta intră segmentul de **criptotext** abia produs. Criptotextul este `5 8 2 0 7 9`, adică `58 20 79`.
+</Example>
+
+<Figure caption="Modul CFB, criptarea: registrul I se deplasează cu s biți și primește segmentul de criptotext (după slide-ul 116)." description="Trei coloane. Sus, registrul de intrare: I1 = IV, apoi I2, I3. Din fiecare registru o săgeată coboară într-o casetă E_K; din ieșirea ei se iau primii s biți, MSBs(Oi), care intră într-un cerc XOR. Din stânga intră segmentul clar xi. Din XOR iese segmentul de criptotext ci, de la care o săgeată urcă în registrul coloanei următoare. O săgeată punctată între registre arată deplasarea cu s biți.">
+  <ModeDiagram mode="cfb" />
+</Figure>
+
+<Callout kind="def" title="Modul CFB (Cipher Feedback, slide-urile 112–115)">
+Mesajul se prelucrează în segmente de $s$ biți, cu $1 \le s \le n$, unde $n$ este lungimea blocului. Se pornește de la $I_1 = IV$. Pentru fiecare segment:
+
+$$
+O_i = E_K(I_i), \quad z_i = \mathrm{MSB}_s(O_i),
+$$
+
+$$
+c_i = x_i \oplus z_i,
+$$
+
+apoi registrul se deplasează cu $s$ biți și primește $c_i$: $I_{i+1} = \mathrm{LSB}_{n-s}(I_i) \| c_i$. La decriptare, $x_i = c_i \oplus z_i$, cu același registru, actualizat tot cu $c_i$.
+</Callout>
+
+<Example title="La dimensiune reală: AES-128 în CFB8">
+Vectorul NIST SP 800-38A F.3.7 criptează octet cu octet ($s = 8$, $n = 128$). Primii doi octeți clari, `6b` și `c1`, dau `3b` și `79`. Registrul pierde un octet în stânga și primește criptotextul în dreapta:
+
+<BitGrid format="hex" rows={[{ label: "I₁ = IV", value: "000102030405060708090a0b0c0d0e0f", tone: "note" }, { label: "I₂", value: "0102030405060708090a0b0c0d0e0f3b", highlight: "30-31", tone: "accent" }, { label: "I₃", value: "02030405060708090a0b0c0d0e0f3b79", highlight: "30-31", tone: "accent" }]} />
+</Example>
+
+<Callout kind="warn">
+Cifrul bloc lucrează în CFB numai în direcția de **criptare**, atât la criptare, cât și la decriptare (slide-ul 112). La decriptare nu calculezi $D_K$: refaci același flux $z_i$ din același registru. Și nu confunda ce intră în registru: este criptotextul $c_i$, nu ieșirea cifrului și nici textul clar.
+</Callout>
+
+## OFB: feedback din ieșirea cifrului
+
+<Example title="OFB pe trei octeți">
+În OFB, registrul primește ieșirea cifrului, nu criptotextul. Fluxul de cheie `F4 75 79` nu depinde deloc de mesaj.
+
+<ModeSteps mode="ofb" message="A73CA7" />
+
+Criptotextul este `53 49 DE`. Primul bloc coincide cu primul bloc CFB pe 8 biți: ambele fac $x_1 \oplus E_K(IV)$. De la al doilea bloc încolo, modurile se despart.
+</Example>
+
+<Figure caption="Modul OFB, criptarea: ieșirea cifrului devine intrarea următoare (după slide-ul 122)." description="Trei coloane. Sus, registrul I1 = IV, apoi I2, I3. Din fiecare registru o săgeată coboară într-o casetă E_K. Ieșirea Oi coboară într-un cerc XOR, unde din stânga intră blocul clar xi; din XOR iese ci. De sub fiecare E_K pleacă o săgeată spre dreapta și în sus, în registrul coloanei următoare. Criptotextul nu se întoarce în registru.">
+  <ModeDiagram mode="ofb" />
+</Figure>
+
+<Callout kind="def" title="Modul OFB (Output Feedback, slide-urile 119–121)">
+Se pornește de la $O_0 = IV$. Pentru $i = 1, \dots, \ell$:
+
+$$
+O_i = E_K(O_{i-1}), \quad z_i = \mathrm{MSB}_s(O_i),
+$$
+
+$$
+c_i = x_i \oplus z_i, \qquad x_i = c_i \oplus z_i.
+$$
+
+Fluxul depinde numai de $K$ și de IV, deci poate fi calculat înainte să sosească datele (slide-ul 124). La decriptare trebuie folosite aceeași cheie și același IV.
+</Callout>
+
+<Callout kind="warn">
+Nu refolosi niciodată perechea $(K, IV)$ în OFB. Același flux criptează atunci două mesaje, iar $c \oplus c' = x \oplus x'$: e aceeași greșeală ca reutilizarea cheii la [one-time pad](/cryptography/stream-ciphers/one-time-pad/) (slide-ul 124). Cu cifrul de jucărie, dacă mai criptezi `00 FF 10` cu același IV, XOR-ul celor două criptotexte este `A7 C3 B7`, exact XOR-ul celor două texte clare, fără nicio cheie.
+</Callout>
+
+## CTR: un contor în locul feedback-ului
+
+<Callout kind="note" title="Dincolo de slide-uri">
+Modul CTR nu apare pe slide-urile temei. Îl cere varianta III a Laboratorului 3, așa că secțiunea aceasta urmează standardul NIST SP 800-38A, §6.5.
+</Callout>
+
+<Example title="CTR pe trei octeți">
+În CTR, intrarea cifrului este un **contor**: $T_1$ = `C4`, apoi `C5`, `C6`. Niciun bloc nu așteaptă după altul.
+
+<ModeSteps mode="ctr" message="A73CA7" />
+
+Criptotextul este `53 C0 43`. Primul bloc este iar `53`, pentru că și aici primul pas criptează `C4`. Din al doilea bloc, intrarea e contorul, nu ieșirea anterioară.
+</Example>
+
+<Figure caption="Modul CTR: blocurile contor T₁, T₂ = T₁ + 1, … trec prin E_K, iar ieșirea se adună prin XOR cu datele." description="Trei coloane. Sus, blocurile contor T1 = ctr, T2 = ctr + 1, T3 = ctr + 2, legate prin săgeți punctate. Din fiecare contor o săgeată coboară într-o casetă E_K, apoi ieșirea Oi intră într-un cerc XOR, unde din stânga intră blocul clar xi. Din XOR iese ci. Între coloane nu există feedback.">
+  <ModeDiagram mode="ctr" />
+</Figure>
+
+<Callout kind="def" title="Modul CTR (Counter, NIST SP 800-38A, §6.5)">
+Se aleg blocurile contor $T_1, T_2, \dots, T_\ell$, de obicei $T_{j+1} = T_j + 1 \bmod 2^n$. Atunci
+
+$$
+O_j = E_K(T_j),
+$$
+
+$$
+c_j = x_j \oplus O_j, \qquad x_j = c_j \oplus O_j.
+$$
+
+Ultimul bloc poate fi incomplet, cu $u$ biți: folosești $\mathrm{MSB}_u(O_\ell)$. Criptarea și decriptarea sunt aceeași operație, iar toate blocurile se pot calcula în paralel.
+</Callout>
+
+<Example title="La dimensiune reală: AES-128 în CTR">
+Vectorul NIST SP 800-38A F.5.1 pornește de la contorul `f0f1f2f3f4f5f6f7f8f9fafbfcfdfeff`. Adunarea cu 1 trece peste ultimul octet: transportul ajunge în octetul dinainte.
+
+<BitGrid format="hex" rows={[{ label: "T₁", value: "f0f1f2f3f4f5f6f7f8f9fafbfcfdfeff", tone: "note", highlight: "28-31" }, { label: "T₂", value: "f0f1f2f3f4f5f6f7f8f9fafbfcfdff00", tone: "accent", highlight: "28-31" }, { label: "T₃", value: "f0f1f2f3f4f5f6f7f8f9fafbfcfdff01", tone: "accent", highlight: "28-31" }]} />
+
+Primul bloc clar, `6bc1bee22e409f96e93d7e117393172a`, dă criptoblocul `874d6191b620e3261bef6864990db6ce`. Biblioteca cursului reproduce toate cele patru blocuri.
+</Example>
+
+<Callout kind="warn">
+Fiecare bloc contor trebuie să fie diferit de toate celelalte folosite cu aceeași cheie, în **toate** mesajele, nu doar într-unul. Dacă două mesaje pornesc de la același contor, fluxurile coincid și ai exact problema reutilizării de la OFB.
+</Callout>
+
+## Erori de transmisie: cele cinci moduri alăturate
+
+Un bit al lui $c_1$ se inversează pe canal. În OFB și CTR fluxul nu depinde de criptotext, deci se strică exact bitul acela, în $x_1$ (slide-ul 119). În CFB bitul greșit se inversează întâi în $x_1$, apoi intră în registru și strică segmentele următoare cât timp stă acolo: cu $s = n$, tot blocul următor; cu $s = 8$ pe AES, cele 16 segmente de după. Pe cele patru blocuri AES din NIST SP 800-38A:
+
+<ErrorTable />
+
+| Mod | Ce intră în $E_K$ | Folosește $D_K$ | Criptare în paralel | Un bit greșit în $c_1$ |
+|---|---|---|---|---|
+| ECB | $x_i$ | da | da | strică $x_1$ |
+| CBC | $x_i \oplus c_{i-1}$ | da | nu | strică $x_1$, un bit în $x_2$ |
+| CFB | registrul, cu criptotextul | nu | nu | un bit în $x_1$, apoi strică ce urmează cât e în registru |
+| OFB | ieșirea anterioară | nu | fluxul, dinainte | doar bitul acela |
+| CTR | contorul | nu | da | doar bitul acela |
+
+## Verifică-te
+
+<Check q="m4-quiz#cfb-register" />
+
+<Check q="m4-quiz#ofb-reuse" />
+
+<Check q="m4-quiz#ctr-counter" />
+
+## Sarcină
+
+În [Laboratorul 3](/cryptography/block-ciphers/lab-3/), varianta II compară CFB cu OFB, iar varianta III, CBC cu CTR. Laboratorul construiește modurile peste DES-ul tău; vectorii NIST de mai sus sunt pentru AES, deci îți verifică logica modului dacă îl scrii generic, peste orice cifru bloc. Pe DES, verifică proba de reversibilitate cerută de laborator.
+
+## Resurse suplimentare
+
+- NIST SP 800-38A, *Recommendation for Block Cipher Modes of Operation: Methods and Techniques* (2001): definițiile oficiale ale celor cinci moduri și vectorii de test din Appendix F.

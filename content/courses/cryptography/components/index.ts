@@ -17,3 +17,5 @@ export { DesRoundSteps, DesRoundsSteps, SboxTable, KeyScheduleSteps, DesDiff } f
 // Module 4a (block-ciphers: concept, SP, Feistel): logic in ../lib/block.
 export { FeistelSteps } from "./BlockSteppers";
 export { AesState, AesRoundSteps, AesCipherRounds, AesKeyExpansionSteps, AesRoundKeys, AesSbox } from "./AesSteppers";
+// Module 4c (block-ciphers: 3DES, DES-X, modes of operation): logic in ../lib/block/triple and ../lib/block/modes.
+export { TripleSteps, DesxGrid, ModeSteps, ModeDiagram, ErrorTable, EcbCbcPicture } from "./ModeSteppers";
