@@ -50,7 +50,7 @@ export function LessonShell({
   const [drawer, setDrawer] = useState(false);
   const [animate, setAnimate] = useState(false);
   const asideRef = useRef<HTMLElement>(null);
-  const scrollRef = useRef<HTMLDivElement>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
 
   // A new lesson closes the drawer.
@@ -68,7 +68,7 @@ export function LessonShell({
 
   // Bring the current item into view inside the sidebar.
   useEffect(() => {
-    const box = scrollRef.current;
+    const box = boxRef.current?.querySelector<HTMLElement>("[data-sidebar-scroll]");
     const el = box?.querySelector<HTMLElement>('[aria-current="page"]');
     if (box && el) {
       const top = el.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop;
@@ -117,7 +117,7 @@ export function LessonShell({
           open ? "lg:w-[var(--sidebar-w)] lg:border-r" : "lg:invisible lg:w-0"
         }`}
       >
-        <div ref={scrollRef} className="h-full overflow-y-auto overscroll-contain max-lg:w-full lg:w-[18rem]">
+        <div ref={boxRef} className="h-full max-lg:w-full lg:w-[18rem]">
           {sidebar}
         </div>
       </aside>

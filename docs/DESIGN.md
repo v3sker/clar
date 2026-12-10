@@ -1,6 +1,6 @@
 # Clar design system
 
-Owner: **Chief Design** (`docs/ORG.md`). Status: **v0.2** (2026-12-10). v0.1 was written from `main`; v0.2 adds the Odin lesson layout, completion on Next, the manual theme choice, BitGrid/LetterGrid, and the Scene start behaviour.
+Owner: **Chief Design** (`docs/ORG.md`). Status: **v0.3** (2026-12-10). v0.1 was written from `main`; v0.2 adds the Odin lesson layout, completion on Next, the manual theme choice, BitGrid/LetterGrid, and the Scene start behaviour; v0.3 adds Inter off Apple platforms and the lesson sidebar's static top block.
 
 How Clar looks, moves and lays out pages, and which lesson component to reach for. Follow it without reading code; when it and the code disagree, file a `design` issue. Structure comes from The Odin Project, feel from the `apple-design` skill (load it before UI work).
 
@@ -15,7 +15,7 @@ How Clar looks, moves and lays out pages, and which lesson component to reach fo
 
 ## 2. Type
 
-System font stack (`--font-sans`: SF on Apple, Segoe/Roboto elsewhere), `--font-mono` for code, bits and hex. Tracking tightens as size grows; body tracking stays 0.
+`--font-sans` is `-apple-system, BlinkMacSystemFont, var(--font-inter), system-ui, sans-serif`: **Apple platforms (macOS, iOS, iPadOS) use the system font (SF Pro)**, everything else uses **Inter**, self-hosted by `next/font` in `src/app/layout.tsx` (subsets `latin`, `latin-ext` for ș ț ă â î, `cyrillic` for Russian; `preload: false`). The two Apple names only resolve on Apple, so Apple devices never download Inter. Never bundle SF Pro files: its licence allows it only on Apple platforms. `--font-mono` (`ui-monospace`, then installed fonts only) is for code, bits and hex. Tracking tightens as size grows; body tracking stays 0.
 
 | Role | Use | Spec |
 |---|---|---|
@@ -73,7 +73,7 @@ Motion explains where something came from; it never decorates.
 
 **Lesson page** (Odin's three columns, any item: lesson, quiz, problems, lab):
 - **Header** is not sticky here: it scrolls away with the page (`SiteHeader sticky={false}`).
-- **Left: course sidebar** (`LessonShell` + `CourseSidebar`, 18rem). It is sticky and full height with its own scroll, and contains: "Înapoi la curs", course title, progress bar with a percentage caption ("9% finalizat"), then every module as a disclosure (current module open) listing its items with a kind icon, title and done state, the current item highlighted. A panel-icon toggle above the content collapses it (remembered per browser). Below `lg` it becomes a drawer from the left over a scrim; it closes on Escape, on the scrim or when you navigate.
+- **Left: course sidebar** (`LessonShell` + `CourseSidebar`, 18rem). It is sticky and full height. Its top block is static: "Înapoi la curs", course title, progress bar with a percentage caption ("9% finalizat"). Below it, only the module list scrolls, in its own container filling the remaining height (`sidebar-scroll`: no visible scrollbar, still scrolls by wheel, touch and keyboard focus; a 2.5rem mask fade at the bottom hints there is more, dropped under `prefers-reduced-transparency`; the list's bottom padding means the fade never covers the last item once you reach it). The list holds every module as a disclosure (current module open) listing its items with a kind icon, title and done state, the current item highlighted. A panel-icon toggle above the content collapses it (remembered per browser). Below `lg` it becomes a drawer from the left over a scrim; it closes on Escape, on the scrim or when you navigate.
 - **Centre:** a row of pill badges above the title (kind in `bg-accent-soft text-accent`, then duration with the clock icon and, for drafts, "în pregătire", both `bg-bg-sunken text-fg-muted`; `text-caption`, `rounded-full`), then `text-title`, description, then "Ce vei învăța" (from `overview`), then the prose at `--content-width`. The breadcrumb shows only below `lg`, where the sidebar is hidden.
 - **Right: "Pe această pagină" TOC**, sticky, from `xl`. Below `xl` it's a collapsible box above the body.
 - **End of the lesson: `LessonNav`**: two cards after the body, "Lecția anterioară" on the left and "Lecția următoare" on the right, each a compact card (`px-4 py-3`, ≥ 44 px tall) with a small round arrow (`size-9`). On the last item the next card says "Înapoi la curs". There is no floating bar and no "Mark complete" button: **clicking the next card marks the current page complete**. Quizzes are the exception: they complete by passing. Drafts never count.
@@ -124,6 +124,7 @@ Design decisions that someone could re-argue get a record in `docs/decisions/` a
 - 2026-12-10: no "Mark complete" button; the Next card marks a page done, quizzes complete by passing (owner, PR #49).
 - 2026-12-10: Scenes never autoplay; they wait for the reader (owner, PR #53).
 - 2026-12-10: manual theme choice via `data-theme`; dark rules key on both the media query and the attribute (PR #56).
+- 2026-12-10: SF Pro (system font) on Apple platforms, self-hosted Inter elsewhere; the lesson sidebar's top block is static and only its module list scrolls, with no visible scrollbar (owner).
 
 ## 10. State and open work
 

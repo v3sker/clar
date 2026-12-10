@@ -89,3 +89,27 @@ test("showcase has no horizontal scroll and is not in the catalog", async ({ pag
   await page.goto("/ro/");
   await expect(page.locator('a[href*="/dev/"]')).toHaveCount(0);
 });
+
+test("lesson sidebar: top block static, only the module list scrolls, no scrollbar", async ({ page }, info) => {
+  await page.setViewportSize({ width: info.project.name === "desktop" ? 1280 : 390, height: 420 });
+  await page.goto(LESSON);
+  if (info.project.name !== "desktop") await page.getByRole("button", { name: "Arată cuprinsul cursului" }).click();
+  const nav = page.locator("#course-sidebar nav");
+  const list = nav.locator("[data-sidebar-scroll]");
+  // Open every module so the list overflows the short viewport.
+  for (const s of await list.locator("details:not([open]) summary").all()) await s.click();
+  const m = await list.evaluate((el: HTMLElement) => {
+    const cs = getComputedStyle(el);
+    return { overflow: cs.overflowY, sw: cs.scrollbarWidth, can: el.scrollHeight > el.clientHeight, bar: el.offsetWidth - el.clientWidth };
+  });
+  expect(m.overflow).toBe("auto");
+  expect(m.sw).toBe("none");
+  expect(m.can).toBe(true);
+  expect(m.bar).toBe(0);
+  const back = nav.getByRole("link", { name: "Înapoi la curs" });
+  const before = await back.boundingBox();
+  await list.hover();
+  await page.mouse.wheel(0, 400);
+  await expect.poll(() => list.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  expect((await back.boundingBox())?.y).toBe(before?.y);
+});
