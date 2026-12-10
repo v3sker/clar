@@ -16,5 +16,6 @@ items:
   - rc4
   - trivium
   - salsa20
+  - quiz
   - problems
   - lab-2

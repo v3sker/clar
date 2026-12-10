@@ -1,0 +1,23 @@
+# Module 3 quiz. Parallel workers append only under their own section marker
+# (one block per issue), so their PRs don't conflict. The quiz + problems
+# worker (last) completes it, removes `draft`, and adds exercises.ro.yaml if
+# it passes 25 questions (PEDAGOGY §3.1).
+id: m3-quiz
+title: "Test: cifruri fluide"
+description: XOR, one-time pad, generatoare de cheie fluidă, A5/1, RC4, Trivium și Salsa20.
+draft: true
+questions:
+  # --- bits, XOR, one-time pad, keystream generators (lessons bits-and-xor, one-time-pad, keystream-generators) ---
+  - id: xor-self-inverse
+    type: single
+    q: Alice calculează $c = m \oplus k$. Ce operație face Bob cu aceeași cheie fluidă $k$ ca să obțină $m$?
+    options: ["$c \\oplus k$", "$c \\oplus m$", "$c \\land k$", "$\\lnot c \\oplus k$"]
+    answer: 0
+    explain: "XOR este propriul invers: $(m \\oplus k) \\oplus k = m$ (Tema 3, slide-urile 7–8). Varianta $c \\oplus m$ dă cheia, nu mesajul: așa o află Eva când cunoaște textul clar."
+    tags: [exam]
+
+  # --- A5/1 and RC4 (lessons a5-1, rc4) ---
+
+  # --- Trivium and Salsa20 (lessons trivium, salsa20) ---
+
+  # --- test-paper questions (quiz + problems worker) ---
