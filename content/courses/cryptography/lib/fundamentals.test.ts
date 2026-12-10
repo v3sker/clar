@@ -219,9 +219,11 @@ describe("format", () => {
   });
 });
 
-describe("m1-quiz answer keys", () => {
-  const quizPath = fileURLToPath(new URL("../modules/01-fundamentals/quiz.ro.yaml", import.meta.url));
-  const quiz = parse(readFileSync(quizPath, "utf8")) as { questions: { id: string; type: string; answer: unknown }[] };
+describe("m1-quiz and m1-exercises answer keys", () => {
+  type Quiz = { id: string; questions: { id: string; type: string; answer: unknown }[] };
+  const load = (f: string) => parse(readFileSync(fileURLToPath(new URL(`../modules/01-fundamentals/${f}`, import.meta.url)), "utf8")) as Quiz;
+  const files = [load("quiz.ro.yaml"), load("exercises.ro.yaml")];
+  const quiz = { questions: files.flatMap((f) => f.questions) };
   const q = (id: string) => {
     const found = quiz.questions.find((x) => x.id === id);
     if (!found) throw new Error(`missing question ${id}`);
@@ -261,8 +263,13 @@ describe("m1-quiz answer keys", () => {
     expect(round2(128 / Math.log2(10))).toBe(38.53);
     expect(keySpaceSize(10, 38) < 2n ** 128n).toBe(true);
   });
-  it("every Check card in the module points at a question that exists", () => {
+  it("question ids are unique across both files, and each file has 8–25 questions", () => {
     const ids = new Set(quiz.questions.map((x) => x.id));
     expect(ids.size).toBe(quiz.questions.length);
+    expect(files.map((f) => f.id)).toEqual(["m1-quiz", "m1-exercises"]);
+    for (const f of files) {
+      expect(f.questions.length).toBeGreaterThanOrEqual(8);
+      expect(f.questions.length).toBeLessThanOrEqual(25);
+    }
   });
 });

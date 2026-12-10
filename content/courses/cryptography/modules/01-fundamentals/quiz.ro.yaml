@@ -1,8 +1,9 @@
 id: m1-quiz
 title: "Test: concepte fundamentale"
-description: Servicii de securitate, adversari, modele de atac, spațiul cheilor, Caesar, secret perfect și primitivele criptografice.
+description: Servicii de securitate, adversari, modele de atac, sisteme de criptare, confuzie și difuzie, secret perfect și primitivele criptografice.
 questions:
   # --- De ce criptografie (slides 8–14) ---------------------------------
+
   - id: stego-vs-crypto
     type: single
     q: Alice ascunde un mesaj în ultimii biți ai pixelilor unei fotografii de vacanță. Cine vede fotografia nu bănuiește că există vreun mesaj. Ce tehnică a folosit?
@@ -12,6 +13,7 @@ questions:
     tags: [exam]
 
   # --- Servicii de securitate (slides 26–35, problema 3) -----------------
+
   - id: service-confidentiality
     type: single
     q: Rezultatele analizelor medicale ajung la pacient corecte și de la laboratorul potrivit, dar un angajat al furnizorului de internet le citește pe drum. Ce serviciu de securitate a lipsit?
@@ -19,6 +21,7 @@ questions:
     answer: 3
     explain: "Mesajul nu a fost modificat și sursa e cea corectă, deci integritatea și autentificarea sunt în regulă. A citit cineva neautorizat: lipsește confidențialitatea."
     tags: [exam]
+
   - id: service-integrity
     type: single
     q: Eva interceptează un ordin de plată și schimbă contul destinatarului. Banca execută ordinul modificat fără să observe nimic. Ce serviciu de securitate a lipsit?
@@ -26,6 +29,7 @@ questions:
     answer: 1
     explain: "O modificare neautorizată trebuia detectată: asta e integritatea. Confidențialitatea nu ar fi ajutat, Eva putea schimba octeți și fără să-i înțeleagă."
     tags: [exam]
+
   - id: service-authentication
     type: single
     q: Un server primește o cerere „șterge contul lui Bob” care pretinde că vine de la Bob, dar nu are cum să verifice cine a trimis-o. Ce serviciu de securitate lipsește?
@@ -33,6 +37,7 @@ questions:
     answer: 0
     explain: "Serverul nu poate verifica cine a generat cererea: lipsește autentificarea. Non-repudierea ar privi o negare ulterioară, nu verificarea de acum."
     tags: [exam]
+
   - id: service-nonrepudiation
     type: single
     q: Bob a primit de la Alice o comandă de 500 de bucăți și a livrat-o. Acum Alice susține că nu a trimis niciodată comanda, iar Bob nu are nicio dovadă pe care să o arate unui judecător. Ce serviciu a lipsit?
@@ -42,6 +47,7 @@ questions:
     tags: [exam]
 
   # --- Adversarul (slides 23–25, problema 4) -----------------------------
+
   - id: adversary-record
     type: single
     q: Eva copiază tot traficul criptat al unei firme pe un disc, ca să-l analizeze peste câțiva ani. Nu modifică și nu trimite nimic. Ce fel de adversar este?
@@ -49,6 +55,7 @@ questions:
     answer: 0
     explain: "Ascultă, înregistrează și analizează, fără să modifice traficul: este un adversar pasiv."
     tags: [exam]
+
   - id: adversary-active-actions
     type: multiple
     q: Care dintre aceste acțiuni le poate face doar un adversar activ?
@@ -63,6 +70,7 @@ questions:
     tags: [exam]
 
   # --- Istorie (slides 15–22) ---------------------------------------------
+
   - id: history-periods
     type: order
     q: Pune în ordine cronologică perioadele din evoluția criptografiei.
@@ -75,6 +83,7 @@ questions:
     explain: "Antichitatea (substituții monoalfabetice), Evul Mediu și Renașterea (frecvențe, polialfabetice), începutul secolului XX (rotoare), mijlocul secolului XX (Shannon)."
 
   # --- Sistemul de criptare (slides 57–65, 71–78) -------------------------
+
   - id: cryptosystem-injective
     type: single
     q: "Pentru o cheie fixă $k$, un cifru dă $E_k(m_1) = E_k(m_2)$ pentru două mesaje diferite $m_1 \\ne m_2$. Poate fi un sistem de criptare corect?"
@@ -86,44 +95,9 @@ questions:
     answer: 0
     explain: "Corectitudinea cere $D_k(E_k(m)) = m$ pentru orice $m$, deci $E_k$ trebuie să fie injectivă. Funcțiile hash nu sunt destinate decriptării, de aceea ele pot avea coliziuni."
     tags: [exam]
-  - id: caesar-encrypt
-    type: text
-    q: Criptează CRIPTOGRAFIE cu cifrul Caesar, cheia $k = 5$. Scrie textul cifrat cu majuscule, fără spații.
-    answer: HWNUYTLWFKNJ
-    explain: "Fiecare literă se deplasează cu 5 poziții spre dreapta: C→H, R→W, I→N, … Aceeași metodă ca problema 11 din [Probleme](/cryptography/fundamentals/problems/)."
-    tags: [exam]
-  - id: caesar-decrypt
-    type: text
-    q: "Bob primește LWTNP DT MZM, criptat cu Caesar, cheia $k = 11$. Ce text clar obține? Scrie-l cu majuscule, fără spații."
-    answer: [ALICESIBOB, ALICE SI BOB]
-    explain: "Deplasezi fiecare literă cu 11 poziții spre stânga (sau cu $26 - 11 = 15$ spre dreapta): L→A, W→L, T→I, … Aceeași metodă ca problema 11 din [Probleme](/cryptography/fundamentals/problems/)."
-    tags: [exam]
-  - id: caesar-inverse
-    type: numeric
-    q: "Cheia de criptare Caesar este $k = 9$. Ce deplasare **spre dreapta**, între 0 și 25, decriptează mesajul?"
-    answer: 17
-    explain: "Cheia inversă este $26 - k = 26 - 9 = 17$: deplasarea cu 17 spre dreapta anulează deplasarea cu 9, pentru că $9 + 17 = 26 \\equiv 0 \\pmod{26}$."
-    tags: [exam]
-  - id: blocks-count
-    type: numeric
-    q: Un text de 1500 de caractere, fiecare pe 8 biți, se criptează cu un cifru bloc cu blocuri de 128 de biți. Câte blocuri sunt necesare?
-    answer: 94
-    explain: "$1500 \\cdot 8 = 12\\,000$ biți; $12\\,000 / 128 = 93{,}75$, deci ai nevoie de 94 de blocuri (ultimul e completat). Aceeași metodă ca problema 8 din [Probleme](/cryptography/fundamentals/problems/)."
-    tags: [exam]
-  - id: blocks-padding
-    type: numeric
-    q: Același text de 1500 de caractere pe 8 biți, blocuri de 128 de biți. Câți biți de completare (padding) se adaugă dacă se completează doar până la multiplul următor de 128?
-    answer: 32
-    explain: "94 de blocuri au $94 \\cdot 128 = 12\\,032$ biți, iar mesajul are $12\\,000$: lipsesc 32 de biți."
-    tags: [exam]
-  - id: blocks-always
-    type: numeric
-    q: Un text de 3000 de caractere pe 8 biți se criptează cu blocuri de 64 de biți, cu o schemă de completare care adaugă întotdeauna padding (chiar și când lungimea e deja multiplu de 64). Câte blocuri rezultă?
-    answer: 376
-    explain: "$3000 \\cdot 8 = 24\\,000$ biți = exact 375 de blocuri. Schema adaugă totuși padding, deci un bloc întreg în plus: 376."
-    tags: [exam]
 
   # --- Simetric și asimetric (slides 36–41, 81–89, problemele 9–10) -------
+
   - id: asym-encrypt-key
     type: single
     q: Alice vrea să-i trimită lui Bob un mesaj confidențial folosind criptarea cu cheie publică. Cu ce cheie criptează Alice?
@@ -131,32 +105,9 @@ questions:
     answer: 1
     explain: "Alice criptează cu $pk_B$, cheia publică a lui Bob, iar numai Bob poate decripta cu $sk_B$. Cheia privată a lui Bob nu o are nimeni în afară de Bob."
     tags: [exam]
-  - id: pairwise-50
-    type: numeric
-    q: Un grup de 50 de persoane vrea ca oricare două să poată comunica privat, cu câte o cheie simetrică separată pentru fiecare pereche. Câte chei sunt necesare?
-    answer: 1225
-    explain: "$n(n-1)/2 = 50 \\cdot 49 / 2 = 1225$. Aceeași metodă ca problema 9 din [Probleme](/cryptography/fundamentals/problems/)."
-    tags: [exam]
-  - id: central-50
-    type: numeric
-    q: Aceleași 50 de persoane renunță la cheile pereche-la-pereche. Fiecare partajează o singură cheie de lungă durată cu un administrator de încredere. Câte chei de lungă durată există?
-    answer: 50
-    explain: "O cheie pentru fiecare utilizator: $n = 50$, față de 1225 de chei pereche-la-pereche."
-    tags: [exam]
-  - id: session-long-term
-    type: numeric
-    q: Într-o rețea cu 40 de utilizatori, administratorul generează câte o cheie temporară pentru fiecare sesiune și o trimite criptat ambilor participanți. Câte chei de lungă durată trebuie păstrate permanent?
-    answer: 40
-    explain: "Fiecare utilizator are o cheie de lungă durată cu administratorul, deci $n = 40$. Cheile de sesiune sunt temporare. Aceeași metodă ca problema 10 din [Probleme](/cryptography/fundamentals/problems/)."
-    tags: [exam]
-  - id: session-active
-    type: numeric
-    q: În aceeași rețea cu 40 de utilizatori sunt active acum 12 sesiuni. Câte chei de sesiune există în acest moment?
-    answer: 12
-    explain: "Câte o cheie de sesiune pentru fiecare sesiune activă: $s = 12$. Numărul utilizatorilor nu contează aici."
-    tags: [exam]
 
   # --- Atacuri și Kerckhoffs (slides 38, 42–54, problemele 5–7) -----------
+
   - id: kerckhoffs
     type: single
     q: Ce spune principiul Kerckhoffs?
@@ -168,6 +119,7 @@ questions:
     answer: 0
     explain: "Se presupune că adversarul știe sistemul, deci securitatea nu poate depinde de ascunderea algoritmului. A treia variantă e o condiție a one-time pad, nu principiul Kerckhoffs."
     tags: [exam]
+
   - id: attack-known-plaintext
     type: single
     q: Toate fișierele PDF încep cu același antet, „%PDF-”. Eva are mai multe fișiere PDF criptate cu aceeași cheie. În ce model de atac se află?
@@ -175,6 +127,7 @@ questions:
     answer: 1
     explain: "Eva cunoaște o parte din textul clar (antetul) și criptarea lui: are perechi $(m, E_k(m))$, deci text clar cunoscut. Nu a ales ea mesajele, deci nu e text clar ales."
     tags: [exam]
+
   - id: attack-chosen-ciphertext
     type: single
     q: Un server decriptează orice mesaj primit și răspunde „format greșit” sau „OK”. Eva îi trimite texte criptate construite de ea și notează răspunsurile. În ce model de atac se află?
@@ -182,6 +135,7 @@ questions:
     answer: 2
     explain: "Eva alege texte criptate și află ceva despre decriptarea lor printr-un oracol: text criptat ales. Ar fi text clar ales dacă ar cere criptarea unor mesaje alese de ea."
     tags: [exam]
+
   - id: attack-hierarchy
     type: order
     q: Ordonează modelele de atac de la cea mai puțină informație disponibilă adversarului la cea mai multă.
@@ -189,45 +143,9 @@ questions:
     answer: [1, 3, 0, 2]
     explain: "Text criptat cunoscut → text clar cunoscut → text clar ales → text criptat ales. Cu cât adversarul interacționează mai mult cu sistemul, cu atât cerința de securitate e mai puternică."
     tags: [exam]
-  - id: brute-force-average
-    type: numeric
-    q: Un cifru are 1000 de chei echiprobabile. Eva le încearcă într-o ordine aleatoare. Câte încercări face în medie până găsește cheia? Scrie rezultatul exact.
-    answer: 500.5
-    explain: "În medie $(N + 1)/2 = 1001/2 = 500{,}5$ încercări; în cel mai rău caz, toate $N = 1000$."
-    tags: [exam]
-  - id: password-ascii-bits
-    type: numeric
-    q: O parolă are 12 litere mici ale alfabetului latin. Câți biți are reprezentarea ei dacă fiecare caracter este scris în ASCII pe 7 biți?
-    answer: 84
-    explain: "$12 \\cdot 7 = 84$ de biți. Aceeași metodă ca problema 6 din [Probleme](/cryptography/fundamentals/problems/)."
-    tags: [exam]
-  - id: password-5bit
-    type: numeric
-    q: Aceeași parolă de 12 litere mici, dar fiecare literă este codificată printr-un număr de la 0 la 25 pe 5 biți. Câți biți are reprezentarea?
-    answer: 60
-    explain: "$12 \\cdot 5 = 60$ de biți. Reprezentarea se schimbă, parola nu: lungimea în biți depinde de codificare."
-    tags: [exam]
-  - id: password-entropy
-    type: numeric
-    q: "Parola de 12 litere mici este aleasă uniform aleator dintre toate cele $26^{12}$ posibile. Câți biți de entropie are? Rotunjește la 2 zecimale."
-    answer: 56.41
-    tolerance: 0.01
-    explain: "$\\log_2 26^{12} = 12 \\cdot \\log_2 26 \\approx 12 \\cdot 4{,}7004 \\approx 56{,}41$ biți: mai puțin decât cei 60 sau 84 de biți ai reprezentării."
-    tags: [exam]
-  - id: min-length-62
-    type: numeric
-    q: "O parolă folosește 62 de caractere (litere mici, litere mari, cifre). Care este lungimea minimă $\\ell$ pentru ca spațiul posibilităților să aibă cel puțin $2^{128}$ valori?"
-    answer: 22
-    explain: "$\\ell \\ge 128 / \\log_2 62 \\approx 21{,}5$, deci $\\ell = 22$. Aceeași metodă ca problema 7 din [Probleme](/cryptography/fundamentals/problems/)."
-    tags: [exam]
-  - id: min-length-10
-    type: numeric
-    q: "Un cod PIN folosește doar cifrele 0–9. Ce lungime minimă trebuie să aibă ca să existe cel puțin $2^{128}$ coduri posibile?"
-    answer: 39
-    explain: "$\\ell \\ge 128 / \\log_2 10 \\approx 38{,}53$, deci $\\ell = 39$. Rotunjești în sus: cu 38 de cifre nu ajungi la $2^{128}$."
-    tags: [exam]
 
   # --- Confuzie, difuzie, secret perfect (slides 55–56, 66–70, problema 12) ---
+
   - id: confusion-or-diffusion
     type: single
     q: Schimbi o singură literă în textul clar, iar în textul criptat se schimbă aproximativ jumătate din biți, în poziții imprevizibile. Ce proprietate se vede aici?
@@ -235,6 +153,7 @@ questions:
     answer: 2
     explain: "Influența unei părți din textul clar se răspândește în multe părți ale textului criptat: difuzie (efectul de avalanșă este consecința ei practică). Confuzia privește relația dintre cheie și textul criptat."
     tags: [exam]
+
   - id: confusion-sbox
     type: single
     q: Un cifru folosește o substituție neliniară, astfel încât relația dintre cheie și textul criptat să fie greu de descris prin ecuații simple. Ce principiu al lui Shannon realizează substituția?
@@ -242,11 +161,7 @@ questions:
     answer: 1
     explain: "Confuzia face relația cheie–text criptat complexă și neliniară, iar substituțiile neliniare sunt tehnica tipică. Difuzia se obține prin amestecare și permutare."
     tags: [exam]
-  - id: caesar-diffusion
-    type: numeric
-    q: Criptezi MAINE DIN NOU LA STUDII și MAINE DIN NOU LA STUDIU cu Caesar, cheia 3. În câte poziții diferă cele două texte criptate?
-    answer: 1
-    explain: "Caesar transformă fiecare literă separat, deci o literă schimbată în textul clar schimbă exact o literă în textul criptat: Caesar nu are difuzie."
+
   - id: otp-conditions
     type: multiple
     q: Care dintre aceste situații sunt compatibile cu secretul perfect al one-time pad?
@@ -259,6 +174,7 @@ questions:
     answer: [0, 3]
     explain: "One-time pad cere o cheie uniform aleatoare, cel puțin cât mesajul, secretă și folosită o singură dată. Repetarea sau reutilizarea cheii și trimiterea ei în clar distrug secretul perfect. Aceeași metodă ca problema 12 din [Probleme](/cryptography/fundamentals/problems/)."
     tags: [exam]
+
   - id: otp-weak-key
     type: single
     q: Pentru un one-time pad, Alice își generează cheile din data nașterii, repetată cât e nevoie. Ce condiție a one-time pad încalcă în primul rând?
@@ -272,6 +188,7 @@ questions:
     tags: [exam]
 
   # --- Harta primitivelor (slides 79–103, problemele 13–15) --------------
+
   - id: hash-collisions
     type: single
     q: SHA-256 produce valori de 256 de biți pentru mesaje de orice lungime. Există două mesaje diferite cu aceeași valoare SHA-256?
@@ -283,6 +200,7 @@ questions:
     answer: 0
     explain: "Când domeniul e mai mare decât mulțimea valorilor hash, coliziunile există matematic; cerința criptografică e ca găsirea lor să fie dificilă. O funcție hash nu are cheie."
     tags: [exam]
+
   - id: hash-or-mac-download
     type: single
     q: Pe pagina de descărcare a unui program e publicată amprenta fișierului, ca utilizatorii să verifice dacă descărcarea nu s-a corupt accidental. Ce mecanism se folosește?
@@ -290,6 +208,7 @@ questions:
     answer: 2
     explain: "Pentru corupere accidentală ajunge o funcție hash, care nu are cheie și poate fi verificată de oricine. Un MAC ar cere o cheie secretă comună cu fiecare utilizator."
     tags: [exam]
+
   - id: hash-or-mac-command
     type: single
     q: Un senzor și un server au o cheie secretă comună. Serverul trebuie să detecteze dacă cineva a modificat comanda „deschide ușa” pe drum. Ce mecanism se potrivește?
@@ -297,6 +216,7 @@ questions:
     answer: 1
     explain: "MAC-ul folosește cheia comună și dă integritate și autenticitate în grupul care deține cheia. Un hash simplu nu ajunge: Eva poate schimba comanda și recalcula hash-ul."
     tags: [exam]
+
   - id: signature-keys
     type: single
     q: Alice semnează digital un contract, iar Bob verifică semnătura. Ce chei folosesc?
@@ -308,6 +228,7 @@ questions:
     answer: 3
     explain: "$\\sigma = \\mathrm{Sign}_{sk_A}(m)$ și $\\mathrm{Verify}_{pk_A}(m, \\sigma)$: numai Alice poate semna, oricine poate verifica. Prima variantă descrie criptarea pentru Bob, nu semnarea."
     tags: [exam]
+
   - id: signature-services
     type: multiple
     q: Ce oferă o semnătură digitală, împreună cu infrastructura potrivită?
