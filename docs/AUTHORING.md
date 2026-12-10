@@ -259,7 +259,7 @@ questions:
 - Every distractor is the answer of a specific common mistake; no "toate/niciuna" options; no answer guessable by length or position; keep `explain` to one or two sentences ([PEDAGOGY §3](PEDAGOGY.md#3-quizzes-and-the-practice-exam)).
 - Every expected answer to a computation comes from the professor's solution or from `lib/` code with a test, never computed by hand.
 - `<Check q="quiz-id#question-id" />` in a lesson uses the same question and engine. Its answer counts toward the quiz's "answered" marks but not toward the quiz score.
-- List the quiz in `module.yaml` `items` under its file slug (`quiz`).
+- List the quiz in `module.yaml` `items` under its file slug (`quiz`). A quiz holds at most 25 questions; a module that needs more splits into `quiz.ro.yaml` and `exercises.ro.yaml` (two quiz items, `exercises` after `problems`; [PEDAGOGY §3.1](PEDAGOGY.md#31-what-a-quiz-is-for)). Quiz `id`s stay unique within the course (`m1-quiz`, `m1-exercises`).
 
 ### Practice exam (`exam.yaml`)
 
