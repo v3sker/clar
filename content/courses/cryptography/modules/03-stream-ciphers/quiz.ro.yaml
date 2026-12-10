@@ -19,5 +19,65 @@ questions:
   # --- A5/1 and RC4 (lessons a5-1, rc4) ---
 
   # --- Trivium and Salsa20 (lessons trivium, salsa20) ---
+  - id: trivium-z
+    type: numeric
+    q: "Într-o stare Trivium, $(s_{66}, s_{93}) = (0, 1)$, $(s_{162}, s_{177}) = (1, 1)$ și $(s_{243}, s_{288}) = (0, 0)$. Cât este bitul de ieșire $z$?"
+    answer: 1
+    explain: "$t_1 = 0 \\oplus 1 = 1$, $t_2 = 1 \\oplus 1 = 0$, $t_3 = 0 \\oplus 0 = 0$, deci $z = 1 \\oplus 0 \\oplus 0 = 1$. Răspunsul 0 vine din XOR-ul tuturor celor șase biți greșit grupați sau din uitarea lui $t_1$."
+    tags: [exam]
+
+  - id: trivium-feedback
+    type: text
+    format: bits
+    q: "Continuă starea de mai sus: $(s_{91}, s_{92}, s_{171}) = (0, 1, 1)$, $(s_{175}, s_{176}, s_{264}) = (1, 1, 0)$, $(s_{286}, s_{287}, s_{69}) = (1, 1, 1)$, iar $t_1 = 1$, $t_2 = 0$, $t_3 = 0$. Scrie noii biți $(s'_1, s'_{94}, s'_{178})$, 3 biți fără spații."
+    answer: "001"
+    explain: "$u_1 = 1 \\oplus 0 \\cdot 1 \\oplus 1 = 0$, $u_2 = 0 \\oplus 1 \\cdot 1 \\oplus 0 = 1$, $u_3 = 0 \\oplus 1 \\cdot 1 \\oplus 1 = 0$; $(s'_1, s'_{94}, s'_{178}) = (u_3, u_1, u_2) = (0, 0, 1)$. Cine scrie $(u_1, u_2, u_3) = 010$ pune fiecare bit în propriul registru, nu în următorul."
+    tags: [exam]
+
+  - id: trivium-iv-position
+    type: numeric
+    q: "La inițializarea Trivium, ce poziție globală $s_j$ primește bitul $IV_{10}$?"
+    answer: 103
+    explain: "IV-ul se încarcă începând cu $s_{94}$, deci $IV_i$ ajunge în $s_{93 + i}$: $93 + 10 = 103$. 94 + 10 = 104 este greșeala de numărare de la 1."
+    tags: [exam]
+
+  - id: trivium-output-order
+    type: single
+    q: "De ce, în Trivium, bitul $z$ se calculează înainte de a adăuga termenii AND și XOR de feedback?"
+    options:
+      - "Așa definește algoritmul ieșirea; după feedback, $u_1 \\oplus u_2 \\oplus u_3$ este alt bit, care coincide cu $z$ doar uneori."
+      - "Ordinea nu contează: $u_1 \\oplus u_2 \\oplus u_3$ este mereu egal cu $z$."
+      - "Pentru că termenii AND fac ieșirea neliniară, iar ieșirea trebuie să fie liniară."
+    answer: 0
+    explain: "$u_1 \\oplus u_2 \\oplus u_3 = z \\oplus s_{91}s_{92} \\oplus s_{171} \\oplus \\ldots$, deci diferă de $z$ ori de câte ori termenii adăugați au XOR 1 (problema 7c). O egalitate într-un exemplu nu dovedește că ordinea se poate schimba."
+
+  - id: salsa-littleendian
+    type: text
+    format: hex
+    q: "Cât este $\\text{littleendian}(16, 32, 48, 64)$? Scrie cuvântul pe 32 de biți cu 8 cifre hexazecimale."
+    answer: "40302010"
+    explain: "$b_0 = 16 = 10_{16}$ este octetul cel mai puțin semnificativ, deci ajunge la dreapta: $40\\,30\\,20\\,10_{16}$. 10203040 este citirea big-endian."
+    tags: [exam]
+
+  - id: salsa-arx-line
+    type: text
+    format: hex
+    q: "În quarterround, $y_0 = \\text{ffffffff}$, $y_3 = 00000002$, $y_1 = 000000\\text{ff}$ (hex). Cât este $z_1 = y_1 \\oplus \\text{rol}(y_0 \\boxplus y_3, 7)$? Scrie 8 cifre hexazecimale."
+    answer: "0000007f"
+    explain: "$y_0 \\boxplus y_3 = 1$ (adunarea modulo $2^{32}$ pierde transportul), rotit cu 7 biți dă $00000080$, iar $000000\\text{ff} \\oplus 00000080 = 0000007\\text{f}$. Cine adună fără modulo obține $1\\,00000001$ și nu mai are un cuvânt de 32 de biți."
+    tags: [exam]
+
+  - id: salsa-blocks
+    type: numeric
+    q: "Criptezi cu Salsa20 un mesaj de 200 de octeți. Câte blocuri Salsa20Expansion calculezi?"
+    answer: 4
+    explain: "Fiecare bloc dă 64 de octeți: $\\lceil 200 / 64 \\rceil = 4$, cu contoarele 0, 1, 2, 3; din ultimul bloc folosești doar 8 octeți. 3 este rezultatul împărțirii întregi fără rotunjire în sus."
+    tags: [exam]
+
+  - id: salsa12-doublerounds
+    type: numeric
+    q: "Câte aplicări ale lui doubleround face Salsa20/12?"
+    answer: 6
+    explain: "Un doubleround are două runde (columnround și rowround), deci 12 runde înseamnă 6 doubleround-uri; Salsa20/20 face 10. Răspunsul 12 confundă rundele cu rundele duble."
 
   # --- test-paper questions (quiz + problems worker) ---

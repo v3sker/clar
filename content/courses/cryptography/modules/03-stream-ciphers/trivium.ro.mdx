@@ -1,10 +1,99 @@
 ---
 title: "Trivium"
-description: "Finalistul eSTREAM pentru hardware: trei registre și puțină neliniaritate."
+description: "Finalistul eSTREAM pentru hardware: trei registre de deplasare, câteva XOR-uri și trei porți AND."
 overview:
-  - "Finalistul eSTREAM pentru hardware: trei registre și puțină neliniaritate."
-draft: true
-sources: ["Tema 3 - 2026", "Materialul teoretic - Tema N3 (ro, ru)", "Cifruri_fluide_Probleme_rezolvari_variante_evaluare", "Criptografie_Laborator_2_Cifruri_fluide_2026"]
+  - "Cum e împărțită starea de 288 de biți în trei registre de 93, 84 și 111 biți."
+  - "Cum calculezi o iterație: t1, t2, t3, bitul z, apoi feedback-ul cu AND."
+  - "De ce z se calculează înaintea feedback-ului, din starea veche."
+  - "Cum se încarcă cheia și IV-ul și de ce urmează 1152 de iterații de încălzire."
+  - "De ce Trivium e rapid în hardware: 64 de iterații în paralel."
+duration: 20
+draft: false
+sources:
+  - "Tema 3 - 2026, slides 55–73 (eSTREAM, Trivium)"
+  - "Materialul teoretic - Tema N3 (ro), pp. 50–51 și 79–86"
+  - "Cifruri_fluide_Probleme_rezolvari_variante_evaluare, problemele 7–8"
 ---
 
-În pregătire.
+## Introducere
+
+Un card de acces sau un senzor fără baterie are la dispoziție câteva mii de porți logice și o fracțiune de microwatt. RC4 nu încape acolo: are nevoie de un tabel de 256 de octeți și de adunări. Proiectul european eSTREAM (2004–2008) a căutat cifruri fluide pentru două lumi: **profilul software** (HC-128, Rabbit, Salsa20/12, SOSEMANUK) și **profilul hardware** cu resurse limitate (Grain, MICKEY, Trivium). Trivium, de Christophe De Cannière și Bart Preneel, e cel mai simplu dintre ele: 288 de biți de stare, XOR și AND. Poate un mecanism atât de mic să fie sigur? Trivium a trecut toate etapele de testare eSTREAM, a intrat în portofoliul hardware și a fost standardizat în ISO/IEC 29192-3.
+
+## Trei registre, 288 de biți
+
+Trivium primește o **cheie** $K = (K_1, \ldots, K_{80})$ de 80 de biți și un **vector de inițializare** (*initialization vector*, IV) de tot 80 de biți. Starea internă $s = (s_1, \ldots, s_{288})$ se citește ca trei registre de deplasare puse cap la cap. Din aceeași stare inițializată se pot genera până la $2^{64}$ biți de cheie fluidă.
+
+<Figure caption="Registrele A, B, C și pozițiile citite la fiecare iterație. Albastru: t1, t2, t3; violet: perechile AND; portocaliu: bitul XOR adăugat la feedback." description="Trei bare orizontale: A cu pozițiile s1 până la s93, B cu s94 până la s177, C cu s178 până la s288. Pe A sunt marcate pozițiile 66 și 93 (albastru), 91 și 92 (violet), 69 (portocaliu). Pe B: 162 și 177 (albastru), 175 și 176 (violet), 171 (portocaliu). Pe C: 243 și 288 (albastru), 286 și 287 (violet), 264 (portocaliu). Ieșirile t1, t2, t3 merg într-un XOR care dă bitul z. Săgețile de feedback: A alimentează începutul lui B (u1), B alimentează începutul lui C (u2), C alimentează începutul lui A (u3).">
+  <TriviumRegisters />
+</Figure>
+
+Fiecare registru dă un bit de feedback registrului următor: A hrănește B, B hrănește C, C hrănește A. Numele vine din latină și se referă la această simetrie în trei părți (materialul teoretic, p. 79).
+
+## O iterație, pe biți reali
+
+Problema 7 îți dă doar cei 15 biți care contează. Pentru pozițiile $(66, 93, 91, 92, 171)$, $(162, 177, 175, 176, 264)$ și $(243, 288, 286, 287, 69)$ valorile sunt $(1, 0, 1, 1, 0)$, $(1, 1, 1, 0, 1)$ și $(0, 1, 1, 1, 1)$. În grila de mai jos, fiecare linie are aceeași structură: doi biți pentru $t$, perechea AND, bitul XOR de feedback.
+
+<TriviumIterationSteps bits="10110 11101 01111" title="Problema 7: o iterație Trivium" />
+
+Rezultatul: $z = 0$, iar noii biți sunt $(s'_1, s'_{94}, s'_{178}) = (1, 0, 1)$.
+
+<Callout kind="def">
+La fiecare iterație $i$ (slide-urile 62–67):
+
+1. $t_1 = s_{66} \oplus s_{93}$, $t_2 = s_{162} \oplus s_{177}$, $t_3 = s_{243} \oplus s_{288}$;
+2. $z_i = t_1 \oplus t_2 \oplus t_3$;
+3. $t_1 \leftarrow t_1 \oplus s_{91} s_{92} \oplus s_{171}$, $t_2 \leftarrow t_2 \oplus s_{175} s_{176} \oplus s_{264}$, $t_3 \leftarrow t_3 \oplus s_{286} s_{287} \oplus s_{69}$;
+4. $(s_1, \ldots, s_{93}) \leftarrow (t_3, s_1, \ldots, s_{92})$, $(s_{94}, \ldots, s_{177}) \leftarrow (t_1, s_{94}, \ldots, s_{176})$, $(s_{178}, \ldots, s_{288}) \leftarrow (t_2, s_{178}, \ldots, s_{287})$.
+
+Aici $\oplus$ e XOR, iar $s_a s_b$ e AND. Produsele AND aduc neliniaritatea: ele deosebesc Trivium de un generator format doar din LFSR-uri liniare (slide-ul 63).
+</Callout>
+
+<Callout kind="warn">
+Două greșeli frecvente. Prima: calculezi $z$ după feedback. În problema 7, $u_1 \oplus u_2 \oplus u_3 = 0 \oplus 1 \oplus 1 = 0$ iese egal cu $z$ doar din întâmplare: dacă schimbi numai $s_{171}$ din 0 în 1, $z$ rămâne 0, dar $u_1$ devine 1 și XOR-ul feedback-urilor devine 1. A doua: actualizezi un registru și citești apoi din el. Toți cei 15 biți se citesc din starea **veche**, iar cele trei registre se deplasează simultan.
+</Callout>
+
+## Inițializarea și încălzirea
+
+Problema 8 pornește de la cheia și IV-ul cu toți biții 0. Cheia ocupă primele 80 de poziții din A, iar IV-ul primele 80 din B. Restul se completează cu zerouri: $93 - 80 = 13$ în A și $84 - 80 = 4$ în B. Registrul C e plin de zerouri, cu excepția ultimilor trei biți. Starea are $93 + 84 + 111 = 288$ de biți, iar singurii biți 1 sunt $s_{286}, s_{287}, s_{288}$.
+
+Dacă ai calcula acum bitul de ieșire, ai obține $z = s_{66} \oplus s_{93} \oplus s_{162} \oplus s_{177} \oplus s_{243} \oplus s_{288} = 0 \oplus 0 \oplus 0 \oplus 0 \oplus 0 \oplus 1 = 1$. Acesta **nu** e primul bit al cheii fluide: vine dintr-o stare în care cheia încă nu s-a amestecat cu nimic.
+
+<Callout kind="def">
+Inițializarea (slide-urile 69–71):
+
+$$
+(s_1, \ldots, s_{93}) = (K_1, \ldots, K_{80}, 0, \ldots, 0),\quad
+(s_{94}, \ldots, s_{177}) = (IV_1, \ldots, IV_{80}, 0, \ldots, 0),\quad
+(s_{178}, \ldots, s_{288}) = (0, \ldots, 0, 1, 1, 1).
+$$
+
+Apoi rulezi $4 \cdot 288 = 1152$ de iterații ale actualizării de stare **fără să folosești** bitul de ieșire. Abia starea obținută generează cheia fluidă. Deci $IV_i$ ajunge în $s_{93 + i}$, iar starea are cel puțin $288 - 160 - 3 = 125$ de biți nuli.
+</Callout>
+
+<Callout kind="warn">
+Încălzirea nu e opțională. Fără ea, primii biți de ieșire depind simplu și direct de biții cheii și ai IV-ului, iar Eva, cunoscând IV-ul, ar putea scrie ecuații pentru cheie. Algoritmul cere 1152 de iterații: o implementare cu mai puține e alt algoritm, nu Trivium. Și pentru aceeași cheie folosești un IV nou la fiecare sesiune, altfel obții aceeași cheie fluidă (vezi [one-time pad](/cryptography/stream-ciphers/one-time-pad/)).
+</Callout>
+
+## De ce e rapid în hardware
+
+Bitul nou al registrului A intră în $s_1$ și e citit prima dată abia din $s_{66}$, adică după 65 de deplasări. La fel în B ($s_{94} \to s_{162}$, 68 de deplasări) și în C ($s_{178} \to s_{243}$, 65). Niciun bit produs într-o iterație nu e folosit în următoarele 64. De aceea 64 de iterații pot fi **calculate simultan** (slide-ul 72; materialul teoretic, p. 86). Restul circuitului înseamnă doar operații booleene simple și registre compacte.
+
+| | Trivium |
+| --- | --- |
+| Cheie, IV | 80 + 80 de biți |
+| Stare | 288 de biți: registre de 93, 84, 111 |
+| Ieșire | $z_i = t_1 \oplus t_2 \oplus t_3$, un bit pe iterație |
+| Operații | XOR, AND, deplasare |
+| Inițializare | 1152 de iterații de încălzire |
+
+## Verifică-te
+
+<Check q="m3-quiz#trivium-z" />
+
+<Check q="m3-quiz#trivium-feedback" />
+
+<Check q="m3-quiz#trivium-iv-position" />
+
+## Sarcină
+
+Rezolvă [problemele 7 și 8](/cryptography/stream-ciphers/problems/) (o iterație Trivium; inițializarea și încălzirea).
