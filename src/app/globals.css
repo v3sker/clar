@@ -163,7 +163,9 @@
   --shadow-md: var(--shadow-md);
   --shadow-lg: var(--shadow-lg);
   --ease-spring: var(--ease-spring);
-  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  /* Apple platforms: the system font (SF Pro). Everyone else: Inter (next/font, layout.tsx).
+     -apple-system / BlinkMacSystemFont only resolve on Apple, so Inter is never fetched there. */
+  --font-sans: -apple-system, BlinkMacSystemFont, var(--font-inter), system-ui, sans-serif;
   --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
 }
 
@@ -230,6 +232,17 @@
   transition: transform var(--dur-press) var(--ease-out), background-color 150ms var(--ease-out),
     color 150ms var(--ease-out), box-shadow 150ms var(--ease-out);
   &:active { transform: scale(0.97); }
+}
+
+/* Lesson sidebar module list: scrolls (wheel, touch, keyboard) without a visible
+   scrollbar. The bottom fade only covers the list's bottom padding once you reach
+   the end, so it hints "more below" without hiding the last item. */
+@utility sidebar-scroll {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  mask-image: linear-gradient(to bottom, black calc(100% - 2.5rem), transparent);
+  &::-webkit-scrollbar { display: none; }
+  @media (prefers-reduced-transparency: reduce) { mask-image: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
