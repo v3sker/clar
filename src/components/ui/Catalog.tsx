@@ -72,7 +72,7 @@ export function Catalog({ locale }: { locale: string }) {
                     </ul>
                   )}
                   <h2 className="text-headline">{localize(c.meta.title, locale)}</h2>
-                  <p className="mt-2 text-[0.9375rem] leading-relaxed text-fg-muted">{localize(c.meta.description, locale)}</p>
+                  <p className="mt-2 text-[0.9375rem] leading-relaxed text-fg">{localize(c.meta.description, locale)}</p>
                   <p className="text-caption mt-3 text-fg-muted">{attributionText(c.meta, locale)}</p>
                   <div className="mt-auto pt-5">
                     <p className="text-caption mb-2 text-fg-muted tabular-nums">
