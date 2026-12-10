@@ -2,11 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Attribution } from "@/components/ui/Attribution";
+import { type CourseExtra, CourseExtras } from "@/components/ui/CourseExtras";
 import { IconClock } from "@/components/ui/icons";
 import { CourseProgressCard, ItemStatus } from "@/components/ui/progress";
 import { SiteHeader } from "@/components/ui/SiteHeader";
 import { countedItems, flatItems, getCourse, itemHref, localize } from "@/content/loader";
 import { courseParams } from "@/content/params";
+import type { Locale } from "@/content/schema";
 import { strings } from "@/i18n";
 
 export const dynamicParams = false;
@@ -27,6 +29,17 @@ export default async function CoursePage({ params }: Params) {
   const s = strings(locale);
   const counted = countedItems(course);
   const lessons = flatItems(course);
+  const glossaryTerms = (course.glossary[locale as Locale] ?? course.glossary.ro)?.terms.length ?? 0;
+  const extras: CourseExtra[] = [];
+  if (course.exam) {
+    extras.push({
+      kind: "exam",
+      href: `/${locale}/${course.slug}/exam/`,
+      caption: s.examQuestions(course.exam.pools.reduce((t, p) => t + p.count, 0)),
+      minutes: course.exam.timeLimit,
+    });
+  }
+  if (glossaryTerms > 0) extras.push({ kind: "glossary", href: `/${locale}/${course.slug}/glossary/`, caption: s.glossaryTerms(glossaryTerms) });
 
   return (
     <div lang={locale}>
@@ -40,26 +53,13 @@ export default async function CoursePage({ params }: Params) {
             <h1 className="text-display">{localize(course.meta.title, locale)}</h1>
             <p className="mt-4 max-w-[38rem] text-[1.125rem] leading-relaxed text-fg-muted">{localize(course.meta.description, locale)}</p>
             <Attribution meta={course.meta} locale={locale} className="mt-5" />
-            <p className="text-caption mt-5 text-fg-subtle">
-              {s.modules(course.modules.length)} · {s.items(counted.length)} ·{" "}
-              <Link href={`/${locale}/${course.slug}/glossary/`} className="hover:text-fg">
-                {s.glossary}
-              </Link>
-              {course.exam && (
-                <>
-                  {" · "}
-                  <Link href={`/${locale}/${course.slug}/exam/`} className="hover:text-fg">
-                    {s.exam}
-                  </Link>
-                </>
-              )}
-            </p>
           </header>
           <div className="lg:pt-2">
             <CourseProgressCard
               course={course.slug}
               locale={locale}
               items={counted.map((i) => ({ id: i.id, href: itemHref(locale, i), title: i.title }))}
+              length={{ modules: course.modules.length, lessons: counted.length, minutes: counted.reduce((t, i) => t + (i.duration ?? 0), 0) }}
             />
           </div>
         </div>
@@ -101,6 +101,9 @@ export default async function CoursePage({ params }: Params) {
             </li>
           ))}
         </ol>
+        <div className="mt-6 lg:max-w-[calc(100%-22rem)]">
+          <CourseExtras locale={locale} rows={extras} />
+        </div>
         {lessons.length === 0 && <p className="mt-10 text-fg-muted">—</p>}
       </main>
     </div>
