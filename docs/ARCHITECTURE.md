@@ -192,7 +192,7 @@ type ProgressDoc = {
   - a question without `explain`;
   - duplicate options in a question (after trim and case-fold), or a catch-all option (`toate variantele (de mai sus)`, `niciuna (dintre variante)` and similar);
   - a quiz whose correct `single` answer sits at one index in more than 60% of its `single` questions (only with at least 4 of them);
-  - a quiz with fewer than 8 or more than 15 questions;
+  - a quiz file with fewer than 8 or more than 25 questions (above that, split it into a quiz and exercises, PEDAGOGY §3.1);
   - a module with fewer than 2× its `exam.yaml` pool `count` in `exam`-tagged questions;
   - cedilla ş ţ Ş Ţ (U+015F, U+0163, U+015E, U+0162) in any MDX or YAML under `content/`, with file and line (use ș ț Ș Ț).
 
