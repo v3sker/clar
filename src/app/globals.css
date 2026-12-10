@@ -258,6 +258,13 @@
 .prose th, .prose td { border-bottom: 1px solid var(--separator); padding: 0.5em 0.75em; text-align: left; }
 .prose th { font-weight: 600; color: var(--fg-muted); }
 .prose .katex-display { overflow-x: auto; overflow-y: hidden; padding: 0.25em 0; }
+/* Inline math already wraps: KaTeX ends a breakable box after each top-level
+   relation and binary operator. What ran past the column at 390 px was the
+   hidden MathML copy kept for screen readers: it lays out at full width from
+   wherever the formula starts. Pin it to the left edge and shrink its type so
+   its boxes stay inside the column; it remains in the accessibility tree. */
+.prose .katex .katex-mathml { left: 0; }
+.prose .katex .katex-mathml math { font-size: 1px; }
 }
 
 /* Shiki dual themes: light by default, dark via the token switch. */

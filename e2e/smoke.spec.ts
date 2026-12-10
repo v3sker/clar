@@ -13,7 +13,7 @@ test("catalog → course → lesson, mark complete, next, progress survives relo
   // Progress renders after hydration: 0 done.
   await expect(page.locator("[data-progress]").first()).toHaveAttribute("data-progress", "0/7");
 
-  await page.getByRole("link", { name: /Începe cursul/ }).click();
+  await page.getByRole("link", { name: /^Începe/ }).click();
   await expect(page).toHaveURL(LESSON);
   await expect(page.getByRole("heading", { level: 2, name: "Introducere" })).toBeVisible();
   await expect(page.locator(".katex").first()).toBeVisible();

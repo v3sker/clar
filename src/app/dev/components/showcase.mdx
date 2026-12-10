@@ -142,6 +142,171 @@ Blocul <Ct group={4} highlight="4-7">0110101110010001</Ct> are patru grupe, a do
 
 <Num base={2} group={4}>1011010</Num> = <Num base={16}>5A</Num>
 
+## BitGrid
+
+`BitGrid` așază rânduri de biți sau octeți celulă cu celulă, aliniate pe coloane: XOR cu cheia, padding, efectul de avalanșă. Doar afișează: nu calculează nimic, valorile vin din lecție sau dintr-o funcție testată din `lib/`. Fără `wrap`, un rând lung se derulează în interiorul cardului, iar etichetele rămân fixe în stânga.
+
+```mdx
+<BitGrid
+  title="XOR cu cheia"
+  rows={[
+    { label: "M", value: "0110 1001" },
+    { label: "K", value: "1100 0011", op: "xor" },
+    { label: "C", value: "1010 1010", result: true },
+  ]}
+/>
+```
+
+<BitGrid
+  title="XOR cu cheia"
+  rows={[
+    { label: "M", value: "0110 1001" },
+    { label: "K", value: "1100 0011", op: "xor" },
+    { label: "C", value: "1010 1010", result: true },
+  ]}
+/>
+
+Hex, câte un octet pe celulă, rupt în linii de câte 8 cu `wrap`. Textul „Criptografie si securitate” în ASCII, cu spațiile (`20`) evidențiate:
+
+<BitGrid
+  title="Octeții unui text ASCII"
+  format="hex"
+  wrap={8}
+  rows={[{ label: "P", value: "43 72 69 70 74 6F 67 72 61 66 69 65 20 73 69 20 73 65 63 75 72 69 74 61 74 65", highlight: "12, 15" }]}
+/>
+
+Padding cu `spans`: un mesaj de 12 biți completat la 16 cu un bit 1 și zerouri.
+
+<BitGrid
+  title="Padding la 16 biți"
+  rows={[{ label: "B", value: "1011 0110 1001 1000", highlight: "12-15", tone: "note" }]}
+  spans={[
+    { range: "0-11", label: "mesaj" },
+    { range: "12", label: "1" },
+    { range: "13-15", label: "zerouri" },
+  ]}
+/>
+
+Efectul de avalanșă cu `diff`: primii 32 de biți din SHA-256 pentru „abc” și „abd”. O singură literă schimbată în intrare schimbă 12 din 32 de biți.
+
+<BitGrid
+  title="SHA-256, primii 32 de biți"
+  wrap={16}
+  rows={[
+    { label: "H(abc)", value: "1011 1010 0111 1000 0001 0110 1011 1111" },
+    { label: "H(abd)", value: "1010 0101 0010 1101 0001 0101 1001 1111" },
+  ]}
+  diff={["H(abc)", "H(abd)"]}
+/>
+
+Ca `visual` într-un pas din `Stepper`:
+
+<Stepper
+  title="XOR, pas cu pas"
+  steps={[
+    { title: "Mesajul", detail: "Pornești de la blocul M.", visual: <BitGrid rows={[{ label: "M", value: "0110 1001" }]} /> },
+    { title: "Cheia", detail: "Scrii cheia K sub mesaj.", visual: <BitGrid rows={[{ label: "M", value: "0110 1001" }, { label: "K", value: "1100 0011", op: "xor" }]} /> },
+    { title: "Rezultatul", detail: "Bitul e 1 unde M și K diferă.", visual: <BitGrid rows={[{ label: "M", value: "0110 1001" }, { label: "K", value: "1100 0011", op: "xor" }, { label: "C", value: "1010 1010", result: true, highlight: "0, 2, 4, 6" }]} /> },
+  ]}
+/>
+
+## LetterGrid
+
+Grilă de litere sau octeți: pătrate Playfair, tabele de transpoziție, tabula recta, starea AES. Doar afișare: conținutul și celulele marcate vin din lecție sau dintr-o funcție testată din `lib/`. Marcaje (`[rând, coloană]`, de la 0): `cells` (umplere), `rect` (contur), `row`/`col` (bandă), cu `tone` = `accent | success | warn | danger | note`. Fiecare marcaj e descris și pentru cititoarele de ecran.
+
+```mdx
+<LetterGrid
+  title="Pătratul Playfair, cheia PLAYFAIR EXAMPLE"
+  cells="PLAYFIREXMBCDGHKNOQSTUVWZ"
+  cols={5}
+  marks={[
+    { rect: [[0, 1], [3, 4]], tone: "note" },
+    { cells: [[0, 1], [3, 4]] },
+  ]}
+/>
+```
+
+<LetterGrid
+  title="Pătratul Playfair, cheia PLAYFAIR EXAMPLE"
+  cells="PLAYFIREXMBCDGHKNOQSTUVWZ"
+  cols={5}
+  marks={[
+    { rect: [[0, 1], [3, 4]], tone: "note" },
+    { cells: [[0, 1], [3, 4]] },
+  ]}
+/>
+
+Transpoziție pe coloane: cheia ZEBRA deasupra, ordinea de citire în colțul primului rând, celulele goale cu `empty`. Coloana A se citește prima.
+
+```mdx
+<LetterGrid
+  cells="ATACAMINZORI"
+  cols={5}
+  colHeaders={["Z", "E", "B", "R", "A"]}
+  notes={[{ at: [0, 0], text: "5" }, { at: [0, 1], text: "3" }, …]}
+  marks={[{ col: 4, tone: "success" }]}
+  empty="·"
+/>
+```
+
+<LetterGrid
+  title="Transpoziție pe coloane, cheia ZEBRA"
+  cells="ATACAMINZORI"
+  cols={5}
+  colHeaders={["Z", "E", "B", "R", "A"]}
+  notes={[{ at: [0, 0], text: "5" }, { at: [0, 1], text: "3" }, { at: [0, 2], text: "2" }, { at: [0, 3], text: "4" }, { at: [0, 4], text: "1" }]}
+  marks={[{ col: 4, tone: "success" }]}
+  empty="·"
+/>
+
+Tabula recta, 26 × 26: celula din rândul L și coloana H este S (L + H = S). Pe telefon celulele se micșorează până la 1,5rem, apoi grila derulează, cu antetele rândurilor fixe.
+
+```mdx
+<LetterGrid
+  title="Tabula recta"
+  cells={Array.from({ length: 26 }, (_, r) =>
+    Array.from({ length: 26 }, (_, c) => String.fromCharCode(65 + ((r + c) % 26))).join(""))}
+  colHeaders={[..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"]}
+  rowHeaders={[..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"]}
+  marks={[{ row: 11 }, { col: 7 }, { cells: [[11, 7]] }]}
+/>
+```
+
+<LetterGrid
+  title="Tabula recta"
+  cells={Array.from({ length: 26 }, (_, r) => Array.from({ length: 26 }, (_, c) => String.fromCharCode(65 + ((r + c) % 26))).join(""))}
+  colHeaders={[..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"]}
+  rowHeaders={[..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"]}
+  marks={[{ row: 11 }, { col: 7 }, { cells: [[11, 7]] }]}
+/>
+
+Starea AES, 4 × 4 octeți în hex (celule de mai multe caractere, `string[][]`): octeții de intrare `32 43 f6 a8 88 5a 30 8d 31 31 98 a2 e0 37 07 34` așezați pe coloane. Rândul 1 este cel pe care ShiftRows îl rotește cu o poziție.
+
+```mdx
+<LetterGrid
+  cells={[["32", "88", "31", "e0"], ["43", "5a", "31", "37"], …]}
+  rowHeaders={["r0", "r1", "r2", "r3"]}
+  colHeaders={["c0", "c1", "c2", "c3"]}
+  marks={[{ row: 1, tone: "warn" }]}
+/>
+```
+
+<LetterGrid
+  title="Starea AES"
+  cells={[["32", "88", "31", "e0"], ["43", "5a", "31", "37"], ["f6", "30", "98", "07"], ["a8", "8d", "a2", "34"]]}
+  rowHeaders={["r0", "r1", "r2", "r3"]}
+  colHeaders={["c0", "c1", "c2", "c3"]}
+  marks={[{ row: 1, tone: "warn" }]}
+/>
+
+Ca `visual` într-un pas de `Stepper`, cu alte celule marcate la fiecare pas (regula dreptunghiului Playfair pentru perechea LS):
+
+<Stepper title="Playfair: perechea LS">
+  <Step title="Găsești literele" values={{ pereche: "LS" }} visual={<LetterGrid cells="PLAYFIREXMBCDGHKNOQSTUVWZ" cols={5} marks={[{ cells: [[0, 1], [3, 4]] }]} />}>L este pe rândul 1, S pe rândul 4, în coloane diferite.</Step>
+  <Step title="Formezi dreptunghiul" values={{ pereche: "LS" }} visual={<LetterGrid cells="PLAYFIREXMBCDGHKNOQSTUVWZ" cols={5} marks={[{ rect: [[0, 1], [3, 4]], tone: "note" }, { cells: [[0, 1], [3, 4]] }]} />}>Cele două litere sunt colțuri opuse ale unui dreptunghi.</Step>
+  <Step title="Iei celelalte colțuri" values={{ pereche: "LS", rezultat: "FN" }} visual={<LetterGrid cells="PLAYFIREXMBCDGHKNOQSTUVWZ" cols={5} marks={[{ rect: [[0, 1], [3, 4]], tone: "note" }, { cells: [[0, 4], [3, 1]], tone: "success" }]} />}>Fiecare literă trece în colțul de pe rândul ei: L → F, S → N.</Step>
+</Stepper>
+
 ## Eq
 
 Ecuație afișată cu număr, care repornește în fiecare lecție:
