@@ -1,10 +1,143 @@
 ---
 title: "Preimagine, a doua preimagine, coliziuni"
-description: "Cele trei proprietăți de securitate și paradoxul zilelor de naștere."
+description: "Cele trei proprietăți de securitate ale unui hash, relațiile dintre ele și paradoxul zilelor de naștere."
 overview:
-  - "Cele trei proprietăți de securitate și paradoxul zilelor de naștere."
-draft: true
-sources: ["Criptografie_Tema6_Functii_hash_criptografice", "Material teoretic Tema N6 (ro, ru)", "Material teoretic Tema N6 - Material suplimentar despre MAC-uri ro", "Funcții hash criptografice - Probleme practice pentru evaluare", "Criptografie_Laborator_5_Functii_hash_criptografice_2026", "Tema 6. Sarcini pentru lucru individual", "Tema 6. Întrebări pentru autoevaluare"]
+  - "Cum arată un atac asupra preimaginii, a celei de-a doua preimagini și o coliziune."
+  - "Care proprietate o implică pe care și care nu."
+  - "Cât costă generic fiecare atac pentru un digest de n biți."
+  - "De ce coliziunile cer doar 2^(n/2) încercări: paradoxul zilelor de naștere."
+  - "Cum cauți o coliziune pe un hash scurtat."
+duration: 25
+draft: false
+sources:
+  - "Criptografie Tema6 Funcții hash criptografice, slide-uri 12–17 și 151–153"
+  - "Material teoretic Tema N6 ro, pag. 11–14 și 116–120"
+  - "Material teoretic Tema N6 ru, pag. 11–17"
+  - "Funcții hash criptografice - Probleme practice pentru evaluare, problema 5 c)"
 ---
 
-În pregătire.
+## Introducere
+
+Într-o sală sunt 23 de studenți. Câte zile de naștere diferite ai pune pariu că vei găsi? Ai zice că toate 23, fiindcă anul are 365 de zile. În realitate, șansa ca doi dintre ei să fie născuți în aceeași zi este de 50,7 %, adică mai mare decât cea de a nu se potrivi niciunul.
+
+Același efect lucrează împotriva funcțiilor hash. Pentru a găsi **un** mesaj cu un digest dat, atacatorul are nevoie de foarte multe încercări. Pentru a găsi **două** mesaje oarecare cu același digest, îi trebuie surprinzător de puține. Lecția arată de ce.
+
+## Trei ținte ale adversarului
+
+Luăm o funcție atât de slabă încât să vedem totul cu ochiul liber: $h(x) = x \bmod 16$, pe numerele $x \in \{1, \dots, 100\}$. Digestul are doar 16 valori posibile.
+
+<Example title="Cele trei atacuri asupra lui h(x) = x mod 16">
+**Preimagine.** Adversarul vede digestul $y = 1$ și caută un $x$ cu $h(x) = 1$. Găsește $1, 17, 33, 49, 65, 81, 97$.
+
+**A doua preimagine.** Adversarul știe deja $x = 17$, cu $h(17) = 1$, și caută un $x' \ne 17$ cu același digest. Răspunsurile sunt $1, 33, 49, 65, 81, 97$.
+
+**Coliziune.** Adversarul alege liber două mesaje. $x = 17$ și $x' = 33$ dau $h(17) = h(33) = 1$. Perechea $(17, 1)$ merge la fel.
+
+Din 100 de intrări rezultă doar 16 clase de resturi. Coliziunea nu cere nicio căutare, deci funcția nu este sigură (`lib/hash/properties.test.ts`).
+</Example>
+
+<Callout kind="def" title="Cele trei proprietăți">
+Fie $h : \{0,1\}^* \to \{0,1\}^n$.
+
+- **Rezistența la preimagine** (preimage resistance, unidirecționalitate): dat fiind un digest $y$, este dificil de găsit $x$ cu $h(x) = y$.
+- **Rezistența la a doua preimagine** (second preimage resistance, coliziuni slabe): dat fiind un mesaj $x$, este dificil de găsit $x' \ne x$ cu $h(x') = h(x)$.
+- **Rezistența la coliziuni** (collision resistance, coliziuni tari): este dificil de găsit orice pereche $x \ne x'$ cu $h(x) = h(x')$.
+</Callout>
+
+Diferența dintre ultimele două este cine alege primul mesaj. La a doua preimagine, $x$ vine de la altcineva. La coliziune, atacatorul îl alege și pe $x$, deci are mai multă libertate. Atacul cel mai periculos pentru semnături este tocmai coliziunea: cine poate alege ambele mesaje poate semna unul și apoi susține că a semnat celălalt.
+
+<Callout kind="warn" title="Coliziunile există întotdeauna">
+Domeniul $\{0,1\}^*$ este infinit, iar codomeniul $\{0,1\}^n$ este finit, deci există inevitabil mesaje cu același digest. „Rezistent” nu înseamnă „fără coliziuni”, ci „nimeni nu are cum să le găsească în timp rezonabil”.
+</Callout>
+
+## Cum se leagă proprietățile
+
+Ai putea crede că o proprietate le dă pe celelalte. Nu e așa. Un exemplu din materialul teoretic: funcția identitate $h(x) = x$ pe șiruri de lungime fixă.
+
+<Example title="Funcția identitate">
+Două șiruri diferite au mereu digesturi diferite, deci nu există nicio coliziune și funcția rezistă la coliziuni, tari și slabe. Dar din digest citești direct mesajul: preimaginea se găsește fără nicio încercare. Funcția **nu este unidirecțională**.
+</Example>
+
+<Callout kind="def" title="Relațiile">
+- Rezistența la coliziuni **implică** rezistența la a doua preimagine (în sensul uzual al securității): dacă ai putea găsi $x'$ pentru un $x$ dat, ai găsi și o coliziune.
+- Rezistența la coliziuni **nu implică** rezistența la preimagine, cum arată identitatea.
+- Rezistența la preimagine **nu garantează** rezistența la coliziuni.
+</Callout>
+
+<Callout kind="warn" title="Evaluezi fiecare proprietate separat">
+O funcție se judecă după obiectivul adversarului: să inverseze, să găsească a doua preimagine sau să găsească orice coliziune. Dacă un document spune „hash sigur”, întreabă: sigur împotriva cărui atac?
+</Callout>
+
+## Cât costă un atac
+
+Cel mai bun atac general (generic) ignoră structura funcției și încearcă mesaje. Pentru o funcție ideală cu digest de $n$ biți:
+
+| Obiectivul atacatorului | Efort generic |
+|---|---|
+| preimagine | $2^n$ |
+| a doua preimagine | $2^n$ |
+| coliziune | $2^{n/2}$ |
+
+Putem vedea asta pe un hash mic. Păstrăm doar primii $b$ biți din SHA-256 și încercăm mesajele $m\text{-}0, m\text{-}1, m\text{-}2, \dots$ Rezultatele din `lib/hash/truncated.ts`, cu $b = 16$:
+
+- **coliziune:** $m\text{-}76$ și $m\text{-}316$ au aceiași 16 biți, după 317 hash-uri. Estimarea $2^{b/2}$ dă 256;
+- **a doua preimagine** pentru $m\text{-}0$: găsită după 11 170 de încercări. Estimarea $2^b$ dă 65 536.
+
+Sunt numere norocoase sau ghinioniste de la caz la caz, dar ordinul de mărime se păstrează. Încearcă și tu, cu alt $b$:
+
+<CollisionSearch />
+
+Cerința de securitate decide mărimea digestului. Materialul de curs (slide-ul 17) o arată pentru un nivel de 128 de biți de securitate:
+
+| Obiectiv | Efort generic | $n$ necesar |
+|---|---|---|
+| preimagine | $2^n$ | $n \ge 128$ |
+| a doua preimagine | $2^n$ | $n \ge 128$ |
+| coliziune | $2^{n/2}$ | $n \ge 256$ |
+
+Materialul teoretic (tabelul 2.2.1) dă praguri mai mici, 80 pentru preimagine și a doua preimagine și 160 pentru coliziuni. Slide-ul le numește „istorice”. Nu este o contradicție: cele două tabele cer niveluri de securitate diferite, $2^{80}$ față de $2^{128}$ operații.
+
+<Callout kind="warn" title="Doar coliziunile costă 2^(n/2)">
+Pentru preimagine și a doua preimagine rămâne $2^n$. De aceea digestul trebuie să fie de două ori mai lung ca să protejeze de coliziuni la același nivel.
+</Callout>
+
+## Paradoxul zilelor de naștere
+
+De ce ajung $2^{n/2}$ încercări? Începem cu sala de 23 de studenți. Cu $N = 365$ zile, probabilitatea ca $q$ persoane să aibă zile diferite este $\left(1 - \tfrac{1}{N}\right)\left(1 - \tfrac{2}{N}\right)\cdots\left(1 - \tfrac{q-1}{N}\right)$. Pentru $q = 23$, probabilitatea unei potriviri este 50,73 %. Aceeași formulă merge pentru un digest de $n$ biți, cu $N = 2^n$ valori.
+
+<Solution title="Demonstrație: de unde vine 1,18 · 2^(n/2)">
+Pentru $x$ mic, $1 - x \approx e^{-x}$. Probabilitatea ca $q$ digesturi aleatoare să fie toate diferite este atunci aproximativ
+
+$$\prod_{i=1}^{q-1} e^{-i/N} = e^{-q(q-1)/(2N)}.$$
+
+Probabilitatea unei coliziuni este $P \approx 1 - e^{-q(q-1)/(2N)}$. Pentru $P = 1/2$ obținem $q(q-1)/(2N) \approx \ln 2$, deci
+
+$$q \approx \sqrt{2 N \ln 2} \approx 1{,}18 \sqrt{N} = 1{,}18 \cdot 2^{n/2}.$$
+
+Pentru $n = 32$ ies 77 163 de încercări; pentru $q = 2^{16} = 65\,536$ probabilitatea este $1 - e^{-1/2} = 39{,}35\,\%$ (`lib/hash/birthday.ts`).
+</Solution>
+
+Trage de cursor și vezi cum crește probabilitatea:
+
+<BirthdayCalculator />
+
+Regula se citește direct din formulă: pentru orice $n$, $q = 2^{n/2}$ încercări dau o șansă de 39 % ($q^2/(2N) = 1/2$). La $n = 128$ asta înseamnă $2^{64}$ încercări, motiv pentru care slide-ul cere $n \ge 256$ pentru coliziuni.
+
+<Callout kind="warn" title="Paradoxul nu înseamnă că hash-urile se sparg singure">
+$2^{n/2}$ este costul **generic**, valabil pentru orice funcție ideală. O funcție reală poate avea atacuri mai bune, iar o coliziune găsită pe un hash scurtat arată doar scalarea efortului, nu un defect al SHA-256 întreg.
+</Callout>
+
+## Verifică-te
+
+<Check q="m6-quiz#identity-function" />
+
+<Check q="m6-quiz#birthday-65536" />
+
+## Sarcină
+
+În [Laboratorul 5](/cryptography/hash-functions/lab-5/), experimentul cu hash-ul scurtat repetă ce face aici instrumentul „Caută o coliziune în mic”. Pentru fiecare $b$, compară numărul de încercări cu $2^{b/2}$ și explică de ce o a doua preimagine pe aceeași funcție ar costa mult mai mult.
+
+## Resurse suplimentare
+
+- [FIPS 180-4](https://csrc.nist.gov/pubs/fips/180-4/upd1/final): funcțiile SHA și dimensiunile digestului.
+- [NIST SP 800-107 Rev. 1](https://csrc.nist.gov/pubs/sp/800/107/r1/final): nivelurile de securitate ale funcțiilor hash în aplicații.
