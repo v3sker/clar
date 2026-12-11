@@ -1,11 +1,132 @@
 ---
 title: "Construcția sponge și SHA-3"
-description: "Absorbție și stoarcere: altă cale de a construi un hash."
+description: "Absorbție și stoarcere: un hash care nu-și arată niciodată starea întreagă."
 overview:
-  - "Absorbție și stoarcere: altă cale de a construi un hash."
+  - "Cum absorbe un burete (sponge) mesajul bloc cu bloc și cum stoarce rezumatul."
+  - "Ce sunt rata r, capacitatea c și starea de 1600 de biți, și cum alegi r pentru SHA3-224…512."
+  - "Cum se completează mesajul cu pad10*1 și de ce apare uneori un bloc în plus."
+  - "Cei cinci pași ai unei runde Keccak (θ, ρ, π, χ, ι) și ce face fiecare."
+  - "De ce SHA-3 nu poate fi atacat prin extinderea lungimii, spre deosebire de Merkle–Damgård."
+duration: 25
 gap: true
-draft: true
-sources: []
+draft: false
+sources:
+  - "NIST FIPS 202 (2015), SHA-3 Standard: Permutation-Based Hash and Extendable-Output Functions, §3, §4, §5.1 și §6.1"
+  - "Bertoni, Daemen, Peeters, Van Assche, Cryptographic sponge functions (2011)"
+  - "Tema 6. Întrebări pentru autoevaluare, 15–16"
+  - "Tema 6. Sarcini pentru lucru individual, sarcina 10"
 ---
 
-În pregătire.
+## Introducere
+
+Ai văzut cum construiește SHA-256 un rezumat: mesajul trece prin blocuri, iar la sfârșit **toată starea internă** este rezumatul. Exact asta e slăbiciunea. Cine are rezumatul are starea și poate continua calculul de unde a rămas, fără să știe nimic despre mesaj (atacul îl faci pas cu pas în [lecția despre MAC](/cryptography/hash-functions/mac/)).
+
+Echipa Keccak a ales o altă cale: un hash care ține o stare mare, de 1600 de biți, o amestecă după fiecare bloc și **arată doar o parte din ea**. Restul rămâne ascuns pentru totdeauna. Așa funcționează SHA-3, câștigătorul concursului NIST din 2012, standardizat în FIPS 202 (2015).
+
+Lecția aceasta nu are material în slide-uri sau în suportul de curs al profesorului. Urmează FIPS 202 și lucrarea originală despre sponge (Bertoni, Daemen, Peeters, Van Assche, 2011). Toate valorile de mai jos sunt calculate în `lib/hash/keccak.ts` și testate cu `node:crypto` și cu vectorii din FIPS 202.
+
+## Absorbție și stoarcere
+
+<Example title="SHA3-256 pe un mesaj de patru litere">
+Hash-uiești cuvântul „Clar” (4 octeți). Apasă „înainte” și urmărește starea de 1600 de biți, desenată ca 25 de lanuri (cuvinte) de câte 64 de biți.
+
+<SpongeSteps message="Clar" bits={256} />
+
+Mesajul a umplut doar începutul primului bloc. Nu are nicio importanță: după Keccak-f, aproape toate lanurile s-au schimbat. Rezumatul sunt primii 32 de octeți ai stării.
+</Example>
+
+<Figure caption="Construcția sponge cu două blocuri absorbite și o stoarcere (după Bertoni et al., 2011, și FIPS 202, §4)." description="Stânga: starea inițială, o casetă împărțită în partea r, sus, și partea c, jos, ambele zero. Blocul P0 intră de sus într-un cerc XOR pe partea r, apoi starea trece printr-o casetă f. Același lucru se repetă pentru blocul P1 și a doua casetă f. După a doua casetă f, din partea r iese rezumatul Z0, iar partea c nu iese nicăieri. Sub desen, o paranteză marchează absorbția și textul stoarcere marchează ieșirea.">
+  <SpongeDiagram />
+</Figure>
+
+<Callout kind="def" title="Sponge cu SHA-3 (FIPS 202, §4 și §6.1)">
+Starea are $b = 1600$ de biți, împărțiți în **rata** $r$ și **capacitatea** $c$, cu $r + c = 1600$. Mesajul completat se taie în blocuri de $r$ biți $P_0, P_1, \dots$
+
+- **Absorbție:** pentru fiecare bloc, $P_i$ se combină prin XOR cu primii $r$ biți ai stării, apoi se aplică permutarea Keccak-f[1600].
+- **Stoarcere:** rezumatul de $d$ biți sunt primii $d$ biți ai stării. Pentru SHA-3, $d \le r$, deci e nevoie de o singură citire.
+
+La SHA-3, capacitatea este dublul rezumatului: $c = 2d$.
+
+| Funcția | $d$ | $r$ | $c$ | octeți pe bloc |
+|---|---|---|---|---|
+| SHA3-224 | 224 | 1152 | 448 | 144 |
+| SHA3-256 | 256 | 1088 | 512 | 136 |
+| SHA3-384 | 384 | 832 | 768 | 104 |
+| SHA3-512 | 512 | 576 | 1024 | 72 |
+</Callout>
+
+<Callout kind="warn">
+Capacitatea nu primește mesaj și nu iese în rezumat. Cu cât $c$ e mai mare, cu atât $r$ e mai mic și hash-ul e mai lent: SHA3-512 absorbe 72 de octeți pe apel, SHA3-224 absorbe 144. Nu confunda $c$ cu lungimea rezumatului: $c = 2d$, de două ori mai mare.
+</Callout>
+
+## Completarea pad10*1
+
+Ultimul bloc trebuie să aibă exact $r$ biți. SHA-3 adaugă întâi doi biți de domeniu, `01`, care deosebesc SHA-3 de funcțiile din aceeași familie, apoi completarea `pad10*1`: un 1, câte zerouri trebuie, și un 1 final.
+
+<Example title="Cum arată completarea în octeți">
+Pentru „Clar” blocul din pasul 1 al exemplului de mai sus are, după cele 4 litere, octetul `06`, apoi zerouri, iar ultimul octet al blocului, al 136-lea, este `80`. FIPS 202 numără biții unui octet de la cel mai puțin semnificativ. Octetul `06` = `00000110` conține deci, în ordine, biții de domeniu `01` și primul 1 din `10*1`; octetul `80` este ultimul 1.
+
+Cazuri de margine, verificate în `lib/hash/keccak.ts`:
+
+- dacă mesajul are 135 de octeți (un octet liber în bloc), cei doi octeți se contopesc într-unul singur, `86`;
+- dacă mesajul are exact 136 de octeți, tot blocul e plin, iar completarea deschide **un bloc nou** cu `06` la început și `80` la sfârșit.
+</Example>
+
+<Callout kind="def" title="Completarea SHA-3 (FIPS 202, §5.1)">
+Mesajului $M$ i se adaugă `01`, apoi `pad10*1` până la un multiplu de $r$. Pentru mesaje de un număr întreg de octeți, în octeți: `06`, zerouri, `80`. Numărul de apeluri Keccak-f este $\lfloor n/(r/8) \rfloor + 1$ pentru $n$ octeți.
+</Callout>
+
+<Callout kind="warn">
+Un mesaj care umple exact blocurile primește totuși un bloc de completare. 272 de octeți la SHA3-256 înseamnă $2 \cdot 136$ de octeți de mesaj, dar **3** apeluri, nu 2. Completarea nu poate lipsi niciodată: așa nu apar două mesaje diferite cu același mesaj completat.
+</Callout>
+
+## Keccak-f: o rundă, cinci pași
+
+Permutarea Keccak-f[1600] repetă de 24 de ori aceeași rundă, formată din cinci pași, în ordinea θ, ρ, π, χ, ι. Starea este un tabel de $5 \times 5$ lanuri; lanul $(x, y)$ are 64 de biți.
+
+<Example title="O rundă, pas cu pas">
+Pornești de la starea absorbită pentru „Clar”: aproape toată e zero. Vezi cum se răspândește informația.
+
+<KeccakRoundSteps message="Clar" round={0} />
+
+Chiar după θ, aproape toate lanurile s-au schimbat. ρ și π mută și rotesc biții, iar χ îi amestecă între lanurile aceluiași rând. În câteva runde nu mai rămâne niciun lan zero.
+</Example>
+
+| Pas | Ce face | La ce folosește |
+|---|---|---|
+| θ | XOR cu paritatea a două coloane vecine (una rotită cu 1) | difuzie pe coloane |
+| ρ | rotește fiecare lan cu un număr propriu de poziții | difuzie în interiorul lanului |
+| π | permută cele 25 de lanuri: $(x, y) \to (y, 2x + 3y)$ | difuzie între rânduri și coloane |
+| χ | $a_x \oplus (\lnot a_{x+1} \wedge a_{x+2})$ pe fiecare rând | neliniaritate, singurul pas neliniar |
+| ι | XOR cu constanta rundei în lanul $(0,0)$ | rupe simetria dintre runde |
+
+Constantele rundelor și numerele de rotire din ρ nu sunt tipărite în standard ca simple liste: se calculează dintr-o formulă. Codul din `lib/hash/keccak.ts` le calculează, nu le copiază, iar testele confirmă primele constante (`0000000000000001`, `0000000000008082`, `800000000000808a`).
+
+<Callout kind="warn">
+Doar χ este neliniar. θ, ρ, π și ι sunt operații liniare (XOR, rotiri, permutări de biți). Fără χ, toată permutarea ar fi o transformare liniară și ecuațiile ei s-ar rezolva direct. Nu pune la același nivel „cei cinci pași”: unul dă securitatea, ceilalți patru o răspândesc.
+</Callout>
+
+## De ce SHA-3 nu are extindere a lungimii
+
+La SHA-256 rezumatul este starea întreagă. La SHA3-256 rezumatul are 256 de biți, iar starea are 1600: Eva vede 256 de biți din rata de 1088 și **nu vede deloc** cei 512 de biți ai capacității. Ca să continue absorbția de unde a rămas hash-ul, ar trebui să ghicească ceea ce nu a văzut niciodată. Nu poate calcula nici blocul următor, fiindcă fiecare bloc al ei s-ar combina cu o stare pe care o cunoaște doar pe jumătate.
+
+<Callout kind="key">
+La Merkle–Damgård rezumatul este starea, deci se poate continua din el. La sponge, rezumatul este doar o parte din rată, iar capacitatea rămâne ascunsă: atacul prin extinderea lungimii nu are de unde porni.
+</Callout>
+
+Observație dincolo de sursele cursului: din acest motiv, la SHA-3 un prefix cu cheie, $h(K \| M)$, nu se rupe prin extindere, iar NIST a standardizat ulterior KMAC (SP 800-185) pe baza lui. Pentru SHA-256, SHA-1 și MD5 rămâne valabil HMAC.
+
+## Verifică-te
+
+<Check q="m6-quiz#sha3-calls-272" />
+
+<Check q="m6-quiz#sha3-512-rate" />
+
+## Sarcină
+
+La autoevaluare, întrebările 15 și 16 cer parametrii și construcția sponge, apoi rolul pașilor θ, ρ, π, χ, ι. Sarcina 10 de lucru individual cere o implementare SHA3-224/256/384/512 cu un tabel de vectori: vectorii tăi se calculează pe mesaje alese de tine; poți compara rezultatele cu implementarea standard din biblioteca limbajului ales.
+
+## Resurse suplimentare
+
+- NIST, [FIPS 202: SHA-3 Standard](https://doi.org/10.6028/NIST.FIPS.202) (2015), cu pseudocodul tuturor pașilor.
+- Echipa Keccak, [Cryptographic sponge functions](https://keccak.team/files/CSF-0.1.pdf) (2011), lucrarea despre sponge, cu demonstrația securității.

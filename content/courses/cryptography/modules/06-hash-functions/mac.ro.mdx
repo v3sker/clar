@@ -1,10 +1,159 @@
 ---
 title: "Coduri de autentificare a mesajelor (MAC)"
-description: "Hash cu cheie, CBC-MAC și HMAC."
+description: "De ce un hash simplu nu autentifică și cum o fac HMAC, CBC-MAC și CMAC."
 overview:
-  - "Hash cu cheie, CBC-MAC și HMAC."
-draft: true
-sources: ["Criptografie_Tema6_Functii_hash_criptografice", "Material teoretic Tema N6 (ro, ru)", "Material teoretic Tema N6 - Material suplimentar despre MAC-uri ro", "Funcții hash criptografice - Probleme practice pentru evaluare", "Criptografie_Laborator_5_Functii_hash_criptografice_2026", "Tema 6. Sarcini pentru lucru individual", "Tema 6. Întrebări pentru autoevaluare"]
+  - "Diferența dintre un cod de detectare a modificărilor (MDC) și un cod de autentificare (MAC)."
+  - "De ce h(K ‖ M) se poate falsifica prin extinderea lungimii și de ce se folosește HMAC."
+  - "Cum se calculează HMAC: K₀, ipad, opad, hash interior și exterior."
+  - "Cum funcționează CBC-MAC, de ce nu e sigur pentru mesaje de lungime variabilă și cum îl repară CMAC."
+  - "De ce un MAC nu oferă nerepudiere."
+duration: 25
+draft: false
+sources:
+  - "Criptografie Tema6 Functii hash criptografice, slide-urile 20 și 38"
+  - "Material teoretic Tema N6, Material suplimentar despre MAC-uri (ro), pp. 3–55"
+  - "Criptografie Laborator 5 Functii hash criptografice 2026, pp. 24–25"
+  - "RFC 4231 (vectori HMAC-SHA-256), RFC 4493 și NIST SP 800-38B (AES-CMAC)"
 ---
 
-În pregătire.
+## Introducere
+
+Alice îi trimite băncii: „transferă 100 de lei lui Bob”, împreună cu SHA-256 al mesajului. Eva stă pe linie. Schimbă mesajul în „transferă 9 999 de lei Evei”, calculează singură SHA-256 al noului mesaj și îl trimite în locul celui vechi. Banca verifică: rezumatul se potrivește. Un hash fără cheie detectează o greșeală de transmisie, dar nu oprește un atacator, pentru că oricine îl poate recalcula.
+
+Ai nevoie de ceva ce doar Alice și banca pot calcula: un rezumat care depinde de o **cheie secretă** comună. Acesta este un **cod de autentificare a mesajului** (MAC, message authentication code). Lecția arată trei construcții: HMAC (pe baza unui hash), CBC-MAC și CMAC (pe baza unui cifru bloc).
+
+## MDC și MAC
+
+Un hash fără cheie este un cod de detectare a modificărilor (MDC, modification detection code). Securitatea lui stă în funcție, nu într-un secret: o schimbare se vede doar dacă rezumatul ajunge la destinatar pe un canal pe care Eva nu-l poate schimba. Un MAC adaugă cheia, deci și canalul poate fi nesigur (slide-urile 20 și 38; MAC pp. 4–9).
+
+<Callout kind="def" title="MAC (MAC, definiția 2.1.1, pp. 16–20)">
+Un MAC este o familie de funcții $h_K$ indexate de o cheie secretă $K$. Fiecare $h_K$ ia un mesaj $M$ de lungime arbitrară și dă o etichetă (tag) $T = h_K(M)$ de lungime fixă. Destinatarul, care are $K$, recalculează $h_K(M)$ și compară cu $T$. Un atacator care nu are $K$ nu trebuie să poată calcula o etichetă validă pentru niciun mesaj nou, nici după ce a văzut multe perechi $(M, T)$.
+</Callout>
+
+Un MAC dă două garanții: mesajul nu s-a schimbat (integritate) și îl trimite cineva care știe $K$ (autenticitate a sursei). Atât.
+
+<Callout kind="warn" title="MAC nu este semnătură (MAC p. 21)">
+Cheia $K$ o știu amândoi. Banca poate arăta o etichetă corectă și poate pretinde că Alice a trimis mesajul; Alice poate susține că banca a fabricat-o. Un MAC nu oferă **nerepudiere**; pentru ea ai nevoie de semnătură digitală, cu chei diferite.
+</Callout>
+
+## Primul gând: h(K ‖ M)
+
+Cea mai simplă idee: pui cheia în fața mesajului și faci hash, $T = h(K \| M)$. Cu SHA-256 nu e sigur. Eva primește $M$ și $T$, iar din $T$ află starea internă a funcției și poate adăuga la mesaj orice text.
+
+<Example title="Atacul prin extinderea lungimii, calculat">
+Banca autentifică comenzi cu $T = \mathrm{SHA\text{-}256}(K \| M)$. Eva vede $M$, $T$ și știe doar că $K$ are 16 octeți. Urmărește cum construiește mesajul $M'$ și o etichetă corectă pentru el:
+
+<ExtensionSteps />
+
+Eva n-a cunoscut niciodată $K$. Banca calculează $h(K \| M')$ pe mesajul nou și obține chiar eticheta Evei.
+</Example>
+
+Atacul merge pentru că SHA-256 este un hash Merkle–Damgård: rezumatul este starea internă (vezi [lecția despre Merkle–Damgård](/cryptography/hash-functions/merkle-damgard/)). Completarea dintre $M$ și continuare este cea pe care hash-ul a adăugat-o deja, iar Eva o poate calcula din lungime.
+
+<Callout kind="key">
+Nu pune cheia în fața mesajului și nu ghici o combinație. Folosește **HMAC**, care are o demonstrație de securitate și aplică hash-ul de două ori.
+</Callout>
+
+## HMAC
+
+<Example title="HMAC-SHA-256 pe vectorul de test din RFC 4231 (cazul 2)">
+Cheia este textul „Jefe” (4 octeți), iar mesajul este „what do ya want for nothing?”. Cheia e mai scurtă decât $B = 64$, deci $K_0$ se obține completând cu zerouri.
+
+<HmacSteps keyHex="4a656665" message="what do ya want for nothing?" />
+
+Eticheta are 32 de octeți, adică 64 de cifre hex: `5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843`.
+</Example>
+
+<Callout kind="slide-erratum">
+Laboratorul 5, p. 25, tipărește eticheta HMAC-SHA-256 a vectorului RFC 4231 cazul 1 (cheia 20 × `0b`, mesajul „Hi There”) cu 63 de cifre hex: lipsește ultima cifră, `7`. Valoarea corectă este `b0344c61 d8db3853 5ca8afce af0bf12b 881dc200 c9833da7 26e9376c 2e32cff7` (grupat câte 8 cifre) (lib/hash/mac.ts, testul „slide-erratum (L5 p. 25)” și vectorul RFC 4231).
+</Callout>
+
+<Figure caption="Fluxul de date al HMAC (MAC pp. 31–34): cheia mascată de două ori, două apeluri ale funcției hash." description="Sus, caseta cheia K coboară în K0, adus la B octeți. Din K0 pornesc două ramuri. Pe cea stângă, un XOR cu ipad urmat de concatenarea cu mesajul m intră într-o casetă H, care dă valoarea interioară. Pe cea dreaptă, un XOR cu opad urmat de concatenarea cu valoarea interioară intră în a doua casetă H, care dă eticheta MAC. O săgeată duce valoarea interioară de la prima casetă H spre concatenarea ramurii drepte.">
+  <HmacDiagram />
+</Figure>
+
+<Callout kind="def" title="HMAC (MAC pp. 26–36)">
+Fie $H$ un hash cu blocul de compresie de $B$ octeți și ieșirea de $L$ octeți. Pentru SHA-256, $B = 64$ și $L = 32$ (p. 29). Cheia $K$ devine $K_0$ de $B$ octeți: dacă are mai mult de $B$ octeți, se aplică întâi $H$ (pp. 30 și 33); apoi se completează la dreapta cu zerouri. Cu $\mathrm{ipad} = $ `36` și $\mathrm{opad} = $ `5c`, repetate de $B$ ori:
+
+$$
+\mathrm{HMAC}(K, M) = H\bigl((K_0 \oplus \mathrm{opad}) \,\|\, H((K_0 \oplus \mathrm{ipad}) \,\|\, M)\bigr).
+$$
+
+Eticheta se poate trunchia la $t$ octeți; se recomandă $t \ge 80$ de biți și $t \ge L/2$ (p. 35). Cele două blocuri $K_0 \oplus \mathrm{ipad}$ și $K_0 \oplus \mathrm{opad}$ nu depind de mesaj, deci starea hash-ului după ele se poate precalcula (p. 36).
+</Callout>
+
+<Callout kind="warn">
+O cheie mai lungă decât $B$ nu face HMAC mai sigur: se reduce la un hash de $L$ octeți completat cu zerouri. O cheie foarte scurtă, în schimb, îl face ușor de ghicit. Alege o cheie aleatoare de cel puțin $L$ octeți.
+</Callout>
+
+## CBC-MAC
+
+Dacă ai deja un cifru bloc, AES de exemplu, poți construi un MAC din el: cifrezi mesajul în modul CBC cu $IV = 0$ și păstrezi **doar ultimul criptobloc** (MAC pp. 37–44). Pentru un bloc, eticheta este $E_K(m)$.
+
+<Example title="Falsificarea CBC-MAC când lungimea variază (MAC p. 44)">
+Eva vede mesajul $m$ de un bloc și eticheta $T = E_K(m)$. Construiește mesajul de două blocuri $m \| (m \oplus T)$:
+
+<CbcMacForgerySteps />
+
+Eticheta este aceeași $T$, deși Eva n-a cunoscut cheia și nici n-a cerut-o de la verificator pentru mesajul nou.
+</Example>
+
+<Callout kind="def" title="CBC-MAC (MAC pp. 37–45)">
+Pentru blocurile $m_1, \dots, m_\ell$: $c_0 = 0$, $c_i = E_K(m_i \oplus c_{i-1})$, iar eticheta este $c_\ell$. Securitatea se demonstrează **numai pentru mesaje de aceeași lungime**, fixată dinainte. ECBC-MAC (p. 45) mai criptează $c_\ell$ cu o a doua cheie, ceea ce oprește falsificarea de mai sus pentru lungimi variabile.
+</Callout>
+
+<Callout kind="warn">
+Nu confunda CBC-MAC cu CBC-criptare. La criptare, $IV$ este aleator și ieșesc toate blocurile. La MAC, $IV = 0$, iese doar ultimul bloc; cu un $IV$ ales de atacator, eticheta se poate falsifica la fel de ușor.
+</Callout>
+
+## CMAC
+
+CMAC (NIST SP 800-38B, RFC 4493; MAC pp. 46–54) rezolvă problema lungimii fără o a doua cheie: **ultimul bloc se mascheză cu o subcheie**. Subcheile se derivă din cheia cifrului, prin deplasări în corpul $GF(2^n)$.
+
+<Example title="Subcheile CMAC pentru AES-128">
+Cheia AES este `2b7e151628aed2a6abf7158809cf4f3c`, cea din RFC 4493. Subcheile se obțin în trei pași; ultimul pas arată și greșeala din slide-ul 49.
+
+<CmacSubkeySteps />
+</Example>
+
+<Callout kind="slide-erratum">
+MAC, p. 49, derivă subcheile cu $\mathrm{rol}(L, 1)$, adică o **rotire**. NIST SP 800-38B cere o **deplasare** la stânga, $L \ll 1$: bitul de sus se pierde, nu reapare în dreapta. Cele două coincid doar când bitul de sus este 0. Pentru cheia din RFC 4493, $K_2 = $ `f7ddac306ae266ccf90bc11ee46d513b`; rotirea dă `…513a` (lib/hash/mac.ts, testul „slide-erratum (MAC p. 49)”).
+</Callout>
+
+<Callout kind="def" title="CMAC (SP 800-38B, §6)">
+$L = E_K(0^n)$, $K_1 = L \ll 1$ (cu XOR cu $R_n$ dacă bitul de sus era 1), $K_2 = K_1 \ll 1$ (cu aceeași regulă). Constantele sunt $R_{128} = 0^{120}10000111$ și $R_{64} = 0^{59}11011$. Mesajul se taie în blocuri de $n$ biți:
+
+- ultimul bloc **întreg**: se combină prin XOR cu $K_1$;
+- ultimul bloc **scurt** (sau mesajul gol): se completează cu `1` și zerouri, apoi se combină prin XOR cu $K_2$.
+
+Apoi se calculează CBC-MAC pe blocuri; ultima ieșire este eticheta. Verificarea recalculează eticheta și compară.
+</Callout>
+
+<Figure caption="Cele două cazuri ale ultimului bloc în CMAC (MAC pp. 50–54)." description="Două diagrame alăturate. Stânga: ultimul bloc M_n, întreg, trece printr-un XOR cu K1, apoi printr-un XOR cu blocul anterior C_{n-1}, apoi prin caseta E_K, și rezultă eticheta T. Dreapta: M_n, mai scurt, primește întâi completarea 1 urmat de zerouri, apoi un XOR cu K2, apoi aceleași două operații și eticheta T.">
+  <CmacCases />
+</Figure>
+
+<Example title="Un mesaj de 40 de octeți: cazul cu K₂">
+Primele 40 de octeți din mesajul de test al RFC 4493: două blocuri întregi și un bloc de 8 octeți.
+
+<CmacSteps bytes={40} />
+</Example>
+
+<Callout kind="warn">
+Dacă ultimul bloc este întreg, nu îl completa: se folosește $K_1$, fără `1 0…0`. Completarea cu $K_2$ se face doar pentru un bloc scurt. Fără cele două subchei diferite, mesajul $M$ și mesajul $M \| 1 0…0$ ar avea aceeași etichetă.
+</Callout>
+
+## Verifică-te
+
+<Check q="m6-quiz#hmac-k0-hashed-key" />
+
+<Check q="m6-quiz#cmac-pad-zeros" />
+
+## Sarcină
+
+Laboratorul 5 (pp. 24–25) cere HMAC-SHA-256 compus „de mână”. Verifică-ți calculul cu vectorii RFC 4231 și compară cu `node:crypto` sau cu biblioteca limbajului tău. Pentru CMAC folosește cei patru vectori din RFC 4493 (mesaje de 0, 16, 40 și 64 de octeți).
+
+## Resurse suplimentare
+
+- [RFC 2104](https://www.rfc-editor.org/rfc/rfc2104) și [FIPS 198-1](https://csrc.nist.gov/pubs/fips/198-1/final): definiția HMAC.
+- [RFC 4493](https://www.rfc-editor.org/rfc/rfc4493): AES-CMAC, cu vectorii de test.
