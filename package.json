@@ -22,7 +22,7 @@
     "@shikijs/rehype": "^4.6.1",
     "github-slugger": "^2.0.0",
     "gray-matter": "^4.0.3",
-    "katex": "^0.19.1",
+    "katex": "^0.16.47",
     "next": "^16.5.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

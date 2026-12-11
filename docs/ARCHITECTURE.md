@@ -23,7 +23,7 @@ Ownership: §1 belongs to the CEO, §2 onward to the CTO (`docs/ORG.md`). Items 
 | Framework | Next.js 16 (App Router), React 19, TypeScript, `output: 'export'`, `trailingSlash: true`; Node ≥ 20.9 (`.nvmrc`: 22) | Requested; static export keeps hosting free and simple |
 | Content | MDX for lessons, YAML for metadata/quizzes, validated with zod | Lessons need embedded React instruments; metadata must be machine-checked |
 | MDX compile | `@mdx-js/mdx` (`compile` to analyze in `content:check`, `evaluate` to render at build time) inside the in-house loader in `src/content/` (`mdx.ts`); frontmatter via `gray-matter`, YAML via `yaml`, `remark-gfm`, `rehype-slug` | No dependency on a young content framework; full control over validation |
-| Math | `remark-math` + `rehype-katex` | Crypto and most USM courses are math-heavy |
+| Math | `remark-math` + `rehype-katex`; `katex` stays on the major.minor line `rehype-katex` depends on, so its stylesheet matches the rendered HTML | Crypto and most USM courses are math-heavy |
 | Code | Shiki at build time (`@shikijs/rehype`) | Zero runtime cost |
 | Diagrams | Hand-made SVG React components; Mermaid allowed for simple flowcharts (*planned*: not installed; adding it needs a CTO dependency decision) | Original visuals, themeable via CSS variables |
 | Styling | Tailwind CSS + CSS variables for design tokens (light/dark) | Fast for app UI; tokens keep course visuals consistent |
