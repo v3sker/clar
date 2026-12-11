@@ -1,11 +1,166 @@
 ---
 title: "Testul de primalitate Miller–Rabin"
-description: "Cum găsim numere prime mari pentru RSA."
+description: "Cum găsești un număr prim de 1024 de biți fără să încerci divizorii."
 overview:
-  - "Cum găsim numere prime mari pentru RSA."
-gap: true
-draft: true
-sources: []
+  - "Câte numere aleatoare trebuie să încerci până dai de un prim de 1024 de biți."
+  - "Testul Miller–Rabin: lanțul de ridicări la pătrat, calculat pe numere mici."
+  - "De ce un singur eșec dovedește că numărul e compus, iar o reușită nu dovedește nimic sigur."
+  - "Ce este un număr pseudoprim tare și câte baze trebuie să încerci."
+  - "Algoritmul complet de generare a unui prim pentru RSA."
+duration: 25
+draft: false
+sources:
+  - "Materialul teoretic - Tema N5 (ro), slides 59–60 (analiza performanței RSA, densitatea numerelor prime)"
+  - "Materialul teoretic - Tema N5 (ro), slides 91–95 (Anexe: testul Miller–Rabin, generarea numerelor prime aleatoare)"
+  - "Menezes, van Oorschot, Vanstone, Handbook of Applied Cryptography, §4.2.3, Algorithm 4.24 (pașii testului) și §4.4.1 (numărul de repetări)"
 ---
 
-În pregătire.
+## Introducere
+
+Pentru o cheie RSA de 2048 de biți ai nevoie de două numere prime de câte 1024 de biți, adică de vreo 309 cifre fiecare. Alegi la întâmplare un număr impar de 309 cifre. Este prim?
+
+Pentru 91 încerci divizorii: 3, 5, 7, gata, $91 = 7 \cdot 13$. Pentru 309 cifre ar trebui să mergi până la radical, un număr de 155 de cifre, iar asta nu se termină niciodată. Și totuși un laptop răspunde într-o clipă, fără să găsească vreun divizor. Nu caută cum se descompune numărul: verifică dacă **se poartă** ca un prim.
+
+## Câte numere încerci
+
+<Example title="Primele de 1024 de biți (materialul teoretic, slide-ul 60)">
+Numerele prime se răresc pe măsură ce cresc, dar încet. Aproape de $2^{1024}$, un număr ales la întâmplare este prim cu probabilitatea
+
+$$
+\frac{1}{\ln(2^{1024})} = \frac{1}{1024 \cdot \ln 2} \approx \frac{1}{710}.
+$$
+
+Numerele pare le elimini din start, așa că rămân, în medie, **355** de numere impare de testat.
+</Example>
+
+<Callout kind="def" title="Rarefierea numerelor prime (slide-urile 60 și 91)">
+Există circa $n / \ln n$ numere prime mai mici ca $n$. Un întreg ales la întâmplare în jurul lui $p$ este prim cu probabilitatea aproximativă $1 / \ln p$.
+</Callout>
+
+355 este o medie, nu o garanție: uneori nimerești din a zecea încercare, alteori din a două mia. Important e că ai nevoie de sute de teste, deci testul trebuie să fie rapid.
+
+## Lanțul de ridicări la pătrat
+
+<Callout kind="note" title="Ce completăm aici">
+Materialul teoretic explică ideea testului, baza $a$ și noțiunea de pseudoprim tare (slide-urile 91–93), dar nu scrie pașii de calcul. Îi luăm din *Handbook of Applied Cryptography*, Algorithm 4.24.
+</Callout>
+
+<Example title="Un număr prim: n = 41, baza a = 3">
+Scoți toți factorii 2 din $n - 1$: $40 = 2^3 \cdot 5$. Calculezi $3^5 \bmod 41$, apoi ridici la pătrat și te uiți după 40, adică după $-1$ modulo 41.
+
+<MillerRabinSteps n={41} a={3} />
+</Example>
+
+<Example title="Un număr compus: n = 561, baza a = 2">
+561 este un impostor bun. Mica teoremă a lui Fermat spune că, pentru $p$ prim, $a^{p-1} \equiv 1 \pmod p$. Dar și $2^{560} \equiv 1 \pmod{561}$, deși $561 = 3 \cdot 11 \cdot 17$. Mai mult, congruența ține pentru **orice** bază fără divizori comuni cu 561. Lanțul se uită la drumul până la 1, nu doar la capăt:
+
+<MillerRabinSteps n={561} a={2} />
+</Example>
+
+<Callout kind="def" title="Testul Miller–Rabin pentru n impar și baza a">
+1. Scrii $n - 1 = 2^s \cdot d$, cu $d$ impar.
+2. Calculezi $x_0 = a^d \bmod n$. Dacă $x_0 = 1$ sau $x_0 = n - 1$, $n$ **trece** testul pentru baza $a$.
+3. Altfel calculezi $x_r = x_{r-1}^2 \bmod n$ pentru $r = 1, \dots, s - 1$. Dacă apare $n - 1$, $n$ **trece** testul. Dacă apare 1, $n$ este **compus**.
+4. Dacă ai ajuns la $x_{s-1}$ fără să apară $n - 1$, $n$ este **compus**.
+
+Puterea $a^d \bmod n$ se calculează cu [square-and-multiply](/cryptography/public-key/modular-exponentiation/), deci testul e rapid: ${O((\log n)^3)}$ (slide-ul 92).
+</Callout>
+
+<Solution title="Demonstrație: un număr prim trece testul pentru orice bază">
+Fie $p$ un număr prim impar, $p - 1 = 2^s d$ și $1 \le a \le p - 1$.
+
+**Pasul 1.** Modulo $p$, singurele numere cu pătratul 1 sunt 1 și $-1$. Dacă $x^2 \equiv 1$, atunci $p$ divide $(x - 1)(x + 1)$. Fiind prim, $p$ divide unul dintre factori, deci $x \equiv 1$ sau $x \equiv -1$.
+
+**Pasul 2.** Continui lanțul cu încă o ridicare la pătrat: $x_s = a^{2^s d} = a^{p-1} \equiv 1$, din mica teoremă a lui Fermat. Lanțul complet se termină deci în 1.
+
+**Pasul 3.** Dacă $x_0 = 1$, testul e trecut. Altfel, fie $x_r$ primul termen egal cu 1, $r \ge 1$. Atunci $x_{r-1}^2 \equiv 1$ și $x_{r-1} \ne 1$, deci $x_{r-1} \equiv -1$, adică $p - 1$. Cum $r - 1 \le s - 1$, termenul $p - 1$ apare în lanțul calculat de test.
+
+Prin urmare, un număr care **nu** trece testul pentru o bază nu poate fi prim. La 561, $67^2 \equiv 1$ cu $67 \ne \pm 1$: pasul 1 e încălcat.
+</Solution>
+
+<Callout kind="warn">
+Te oprești la $x_{s-1}$, nu la $x_s$. Și cele două valori „bune” nu au același rol: $n - 1$ e bun oriunde în lanț, dar 1 e bun **numai la început**. Un 1 apărut mai târziu, fără $n - 1$ înaintea lui, dovedește că $n$ este compus.
+</Callout>
+
+## Un compus care trece: pseudoprimul tare
+
+<Example title="25 trece testul pentru baza 7">
+$24 = 2^3 \cdot 3$. Poți verifica fiecare pas cu creionul:
+
+<MillerRabinSteps n={25} a={7} />
+
+Lanțul arată exact ca la un prim, dar $25 = 5 \cdot 5$. Schimbi baza:
+
+<MillerRabinSteps n={25} a={2} />
+
+Baza 2 îl demască. Dintre toate cele 24 de baze de la 1 la 24, doar patru se lasă păcălite: 1, 7, 18 și 24.
+</Example>
+
+<Callout kind="def" title="Pseudoprim tare; algoritm Monte Carlo (slide-urile 92–93)">
+Un număr compus care trece testul pentru baza $a$ se numește **pseudoprim tare** cu baza $a$. Miller–Rabin este un algoritm Monte Carlo cu răspuns pozitiv: răspunsul „compus” este sigur, iar răspunsul „prim” poate fi greșit, cu o probabilitate mică. De aceea un număr care trece se numește **probabil prim**.
+</Callout>
+
+<Callout kind="warn">
+Slide-ul 93 alege baza din $1 \le a \le n - 1$. Bazele 1 și $n - 1$ trec însă pentru orice $n$ impar, deci nu testează nimic. În implementare alegi $2 \le a \le n - 2$, ca în Algorithm 4.24.
+</Callout>
+
+## De câte baze ai nevoie
+
+La 25, patru baze din 24 mint, adică o șesime. Există o margine generală: pentru orice $n$ compus impar, cel mult **un sfert** dintre baze îl lasă să treacă. Alegi $k$ baze la întâmplare, iar șansa ca toate să mintă este
+
+$$
+P(\text{un compus trece de } k \text{ ori}) \le \left(\frac{1}{4}\right)^k.
+$$
+
+<Example title="44 de baze (slide-ul 93)">
+Cu $k = 44$, marginea este $4^{-44} = 2^{-88}$, deci sub $2^{-80}$, cum spune slide-ul. Ajung și 40 de baze: $4^{-40} = 2^{-80}$.
+</Example>
+
+Alte slide-uri dau numere mult mai mici: 3 rulări pentru numere de 1000 de biți (slide-ul 59) sau 5 teste (slide-ul 94). Nu e o contradicție. Marginea de un sfert acoperă **cel mai rău** $n$, de exemplu unul ales de un adversar. Când alegi tu candidatul la întâmplare, aproape toate numerele compuse mari pică din prima bază, iar 3 rulări ajung pentru o eroare sub $2^{-80}$ la 1000 de biți (*Handbook of Applied Cryptography*, Tabelul 4.4).
+
+<Callout kind="warn">
+Marginea $4^{-k}$ presupune baze alese **la întâmplare**. Dacă folosești mereu aceleași baze, un adversar poate construi un număr compus care trece exact pentru ele.
+</Callout>
+
+## Generarea unui prim pentru RSA
+
+<Example title="Primul prim de la 1000 în sus (metoda de pe slide-ul 95)">
+1000 e par, deci pornești de la 1001 și mergi din 2 în 2. Înainte de Miller–Rabin încerci divizorii mici, pentru că o împărțire e mult mai ieftină decât o exponențiere.
+
+| Candidat | Divizor prim mic | Miller–Rabin, baza 2 |
+| --- | --- | --- |
+| 1001 | 7 | nu mai e nevoie |
+| 1003 | 17 | nu mai e nevoie |
+| 1005 | 3 | nu mai e nevoie |
+| 1007 | 19 | nu mai e nevoie |
+| 1009 | niciunul | 192, 540, **1008**: trece |
+
+Din cinci candidați, testul scump a rulat o singură dată. (La numere atât de mici, împărțirile ar fi ajuns singure; la 309 cifre, nu.)
+</Example>
+
+<Callout kind="def" title="Generarea unui număr prim aleator (slide-ul 94)">
+1. Generezi un număr aleator $p$ de lungimea dorită.
+2. Primul și ultimul bit trebuie să fie 1: primul fixează lungimea, ultimul îl face impar.
+3. Verifici că $p$ nu se divide cu numerele prime mici, până la 256 (mai eficient, până la 2000).
+4. Aplici Miller–Rabin cu valori aleatoare ale lui $a$; cinci teste sunt suficiente. Dacă $p$ pică unul, reiei de la pasul 1.
+</Callout>
+
+<Callout kind="slide-erratum">
+Slide-ul 94 dă lista de prime mici 3, 5, 7, 11, …, 256; 256 nu este prim, ci limita până la care cauți. Valoarea corectă a ultimului element este 251 (lib/pk/miller-rabin.ts).
+</Callout>
+
+Pasul 3 merită efortul: împărțirea la primele până la 256 elimină aproape 80% dintre candidații impari (slide-ul 95). Din cei 355, în medie, la Miller–Rabin ajung în jur de 70.
+
+<Callout kind="warn">
+Generatorul de numere aleatoare contează la fel de mult ca testul. Dacă doi utilizatori obțin același prim $p$, cel mai mare divizor comun al modulelor lor este chiar $p$ și ambele chei cad. Observația completează materialele cursului.
+</Callout>
+
+## Verifică-te
+
+<Check q="m5-quiz#mr-chain-73" />
+
+<Check q="m5-quiz#mr-pass-meaning" />
+
+## Resurse suplimentare
+
+- [Handbook of Applied Cryptography, capitolul 4](https://cacr.uwaterloo.ca/hac/about/chap4.pdf): testul (§4.2.3), numărul de repetări (§4.4.1) și generarea primelor.

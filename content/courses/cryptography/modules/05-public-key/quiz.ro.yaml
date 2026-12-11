@@ -21,6 +21,44 @@ questions:
     tags: [exam]
 
   # --- M5d: OAEP and primality (lessons rsa-oaep, miller-rabin) ---
+  - id: oaep-max-3072
+    type: numeric
+    q: "Criptezi cu RSAES-OAEP, cu o cheie RSA de 3072 de biți și SHA-256 ($hLen = 32$ de octeți). Câți octeți are cel mai lung mesaj acceptat?"
+    answer: 318
+    explain: "$k = 3072 / 8 = 384$, iar $mLen \\le k - 2hLen - 2 = 384 - 64 - 2 = 318$. Dacă uiți octeții 00 și 01 obții 320, iar dacă scazi un singur $hLen$ obții 350: în bloc intră și $lHash$, și seed-ul."
+    tags: [exam]
+
+  - id: oaep-decode-order
+    type: order
+    q: "Ai recuperat $EM = \\mathtt{00} \\,\\|\\, maskedSeed \\,\\|\\, maskedDB$. Ordonează pașii decodificării OAEP."
+    options:
+      - "Calculezi seedMask = MGF1(maskedDB, hLen)"
+      - "Calculezi seed = maskedSeed ⊕ seedMask"
+      - "Calculezi dbMask = MGF1(seed, k − hLen − 1)"
+      - "Calculezi DB = maskedDB ⊕ dbMask"
+      - "Verifici lHash, zerourile din PS și octetul 01, apoi extragi M"
+    answer: [0, 1, 2, 3, 4]
+    explain: "Pornești de la maskedDB, singura intrare MGF1 pe care o ai în clar. Dacă începi cu dbMask, ca la codificare, te blochezi: seed-ul este încă mascat."
+    tags: [exam]
+
+  - id: mr-chain-73
+    type: numeric
+    q: "Aplici testul Miller–Rabin pentru $n = 73$ și baza $a = 5$. Scrie $n - 1 = 2^s \\cdot d$ și calculează $x_0 = a^d \\bmod n$."
+    answer: 10
+    explain: "$72 = 2^3 \\cdot 9$, deci $x_0 = 5^9 \\bmod 73 = 10$; lanțul continuă cu 27 și 72, adică $-1$, iar 73 trece. Dacă te oprești la $72 = 2 \\cdot 36$ obții $5^{36} \\bmod 73 = 72$: $d$ trebuie să fie impar."
+    tags: [exam]
+
+  - id: mr-pass-meaning
+    type: single
+    q: "Un număr impar mare $n$ trece testul Miller–Rabin pentru o bază $a$ aleasă la întâmplare. Ce poți spune sigur?"
+    options:
+      - "$n$ este prim."
+      - "$n$ este compus cu probabilitatea $1/4$."
+      - "$n$ este prim sau pseudoprim tare cu baza $a$."
+      - "$n$ trece testul pentru orice altă bază."
+    answer: 2
+    explain: "25 trece pentru baza 7 și pică pentru baza 2, deci o reușită nu dovedește că $n$ e prim. Marginea de $1/4$ este șansa ca un număr compus să treacă, nu șansa ca un număr care a trecut să fie compus."
+
 
   # --- M5e: Elgamal and elliptic curves (lessons elgamal, elliptic-curves, elliptic-curve-cryptosystems) ---
   - id: elgamal-decrypt
