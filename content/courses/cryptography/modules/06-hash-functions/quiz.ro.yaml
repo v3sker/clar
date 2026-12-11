@@ -55,6 +55,34 @@ questions:
     explain: "$\\ell = 160$ și $160 + 1 + k \\equiv 448 \\pmod{512}$, deci $k = 287$; mesajul completat are exact 512 biți. Răspunsul 351 uită bitul 1 și cei 64 de biți ai lungimii: $512 - 160 - 1 = 351$."
     tags: [exam]
 
+  - id: md-length-extension
+    type: single
+    q: "Un server trimite $M$ și eticheta $t = h(K \\| M)$, cu $h$ de tip Merkle–Damgård și $K$ secretă. Eva vede $M$ și $t$ și știe că $K$ are 16 octeți. Ce poate face fără $K$?"
+    options:
+      - "Nimic: fără $K$ nu poate produce nicio etichetă validă."
+      - "Să recupereze $K$ inversând funcția de compresie din ultimul bloc."
+      - "Să calculeze o etichetă validă pentru $M \\| pad \\| X$, cu $X$ ales de ea, continuând lanțul de la $t$."
+      - "Să găsească o coliziune a lui $h$ schimbând doar blocul de lungime."
+    answer: 2
+    explain: "Eticheta este chiar starea finală a lanțului, deci Eva o folosește ca stare de pornire pentru blocurile lui $X$ (slide-ul 38). Prima variantă presupune că starea internă e ascunsă, dar eticheta o dezvăluie; nici $K$, nici inversarea lui $f$ nu sunt necesare."
+
+  - id: mdc2-des-calls
+    type: numeric
+    q: "Un mesaj are 10 blocuri de câte 64 de biți. Câte criptări DES face MDC-2 ca să-l proceseze?"
+    answer: 20
+    explain: "MDC-2 rulează doi pași Matyas–Meyer–Oseas pe fiecare bloc (rata 1/2): $2 \\cdot 10 = 20$. Răspunsul 10 este costul unei scheme cu hash simplu, iar 40 ar fi MDC-4, cu patru criptări pe bloc."
+
+  - id: dm-needs-xor
+    type: single
+    q: "Noua stare ar fi $H_i = E_{x_i}(H_{i-1})$, fără XOR cu $H_{i-1}$. De ce nu este aceasta o funcție de compresie bună?"
+    options:
+      - "Pentru că AES nu este o bijecție, deci ieșirile se repetă."
+      - "Pentru că blocul $x_i$ este public, iar cine îl cunoaște poate calcula $H_{i-1} = D_{x_i}(H_i)$."
+      - "Pentru că $E$ este prea lent ca să fie rulat pe fiecare bloc."
+      - "Pentru că blocul $x_i$ este prea scurt ca să fie cheie."
+    answer: 1
+    explain: "Mesajul nu e secret, deci $D_{x_i}$ se poate calcula și starea se desface; XOR-ul din Davies–Meyer împiedică asta (slide-ul 41). Prima variantă e falsă: AES este o permutare pe fiecare cheie."
+
   # --- M6c: MD4 and MD5 (lesson md4-and-md5) ---
   - id: md5-word-index-50
     type: numeric
