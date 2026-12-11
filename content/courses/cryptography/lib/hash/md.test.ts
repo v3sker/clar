@@ -109,11 +109,11 @@ describe("length extension of h(K ‖ M)", () => {
 });
 
 describe("padding on short bit strings", () => {
-  it("zeros only is ambiguous: 101 and 1010 and 10100 give the same string", () => {
-    expect(["101", "1010", "10100"].map((m) => zeroPad(m))).toEqual(["10100000", "10100000", "10100000"]);
+  it("zeros only is ambiguous: 110 and 1100 and 11000 give the same string", () => {
+    expect(["110", "1100", "11000"].map((m) => zeroPad(m))).toEqual(["11000000", "11000000", "11000000"]);
   });
   it("a 1 bit first keeps them apart", () => {
-    expect(["101", "1010", "10100"].map((m) => onePad(m))).toEqual(["10110000", "10101000", "10100100"]);
+    expect(["110", "1100", "11000"].map((m) => onePad(m))).toEqual(["11010000", "11001000", "11000100"]);
     expect(new Set(["", "0", "00", "000"].map((m) => onePad(m))).size).toBe(4);
   });
   it("a full block still gets a whole extra block", () => {

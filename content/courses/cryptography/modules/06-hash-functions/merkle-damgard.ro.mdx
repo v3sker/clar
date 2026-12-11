@@ -40,7 +40,7 @@ $$
 și la sfârșit lungimea ℓ pe 64 de biți. Mesajul completat are un număr întreg de blocuri de 512 de biți. Pentru SHA-384 și SHA-512 blocul are 1024 de biți, regula devine $\equiv 896 \pmod{1024}$, iar lungimea se scrie pe 128 de biți.
 </Callout>
 
-De ce bitul 1? Varianta cu zerouri simple (slide-ul 32) este ambiguă. Cu blocuri de 8 biți, mesajele `101`, `1010` și `10100` ajung toate la `10100000`: din mesajul completat nu mai poți spune de unde începe completarea, iar două mesaje diferite primesc exact aceleași blocuri, deci aceeași amprentă. Cu bitul 1 în față, aceleași trei mesaje devin `10110000`, `10101000` și `10100100`, toate diferite.
+De ce bitul 1? Varianta cu zerouri simple (slide-ul 32) este ambiguă. Cu blocuri de 8 biți, mesajele `110`, `1100` și `11000` ajung toate la `11000000`: din mesajul completat nu mai poți spune de unde începe completarea, iar două mesaje diferite primesc exact aceleași blocuri, deci aceeași amprentă. Cu bitul 1 în față, aceleași trei mesaje devin `11010000`, `11001000` și `11000100`, toate diferite.
 
 <Callout kind="warn">
 Trei capcane la calcul. (1) $k$ se numără în **biți**: 423, nu 52. (2) Lungimea din final este lungimea mesajului **original**, nu a celui completat. (3) Ordinea octeților lungimii diferă: MD4 și MD5 scriu octetul cel mai puțin semnificativ primul, SHA-1 și SHA-2 pe cel mai semnificativ. Un mesaj de 63 de octeți pentru MD4 are ℓ = 504 = `0x1F8`, deci câmpul de lungime este `F8 01 00 00 00 00 00 00`, iar mesajul ocupă două blocuri, pentru că $k = 455$ (slide-ul 52). Încearcă în calculator cu MD5 și lungimile 55 și 56: la 56 de octeți lungimea nu mai încape în primul bloc.
