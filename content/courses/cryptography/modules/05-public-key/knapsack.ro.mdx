@@ -1,10 +1,156 @@
 ---
 title: "Problema rucsacului"
-description: "Vectori super-crescători și algoritmul greedy."
+description: "O sumă ușor de calculat, greu de desfăcut, și vectorii speciali la care desfacerea e simplă."
 overview:
-  - "Vectori super-crescători și algoritmul greedy."
-draft: true
-sources: ["Criptografie_Tema5_2026_Prezentare_Revizuita", "Materialul teoretic - Tema N5 (ro, ru)", "Sisteme_cheie_publica_Probleme_rezolvari_variante_evaluare_v2", "Criptografie_Laborator_4_Cheie_publica_Merkle_Hellman_RSA_2026", "Tema 5. Sarcini pentru lucrul individual", "Tema 5. Întrebări pentru autoevaluare"]
+  - "Problema rucsacului: ce submulțime dă exact suma cerută."
+  - "Cum transformi un text în blocuri de biți și fiecare bloc într-o sumă."
+  - "Vectorii super-crescători și algoritmul greedy, pas cu pas."
+  - "De ce greedy dă greș pe ceilalți vectori."
+duration: 20
+draft: false
+sources:
+  - "Criptografie_Tema5_2026_Prezentare_Revizuita, slides 17–24"
+  - "Materialul teoretic - Tema N5 (ru), slides 20–28"
+  - "Sisteme cheie publica: Probleme, rezolvari, variante de evaluare (v2), problemele 3–4"
 ---
 
-În pregătire.
+## Introducere
+
+Ai un rucsac în care încap 15 kg și cinci obiecte: 1, 2, 3, 4 și 12 kg. Vrei să-l umpli exact. Încerci puțin și găsești $12 + 2 + 1$. Colegul tău găsește altceva: $12 + 3$.
+
+<Figure caption="Rucsacul de pe slide-ul 18: aceeași limită, două umpleri exacte." description="Cinci greutăți de 1, 2, 3, 4 și 12 kilograme, apoi două alegeri care ating exact limita de 15 kilograme: 12 plus 2 plus 1 și 12 plus 3.">
+  <BackpackBars weights={[1, 2, 3, 4, 12]} capacity={15} picks={[[12, 2, 1], [12, 3]]} />
+</Figure>
+
+Cu cinci obiecte te descurci din ochi. Cu 100 de obiecte, să aduni ce e în rucsac durează o clipă, dar să ghicești conținutul doar din greutatea totală pare fără speranță. Ușor într-un sens, greu înapoi: exact ce cauți la o [funcție unidirecțională](/cryptography/public-key/trapdoor-functions/). Rămân două întrebări: cum ascunzi un mesaj într-o sumă și cum îl scoate destinatarul.
+
+## De la text la sumă
+
+<Example title="MAINE LA USM (slide-ul 21)">
+Vectorul are zece elemente: $A$ = (43, 129, 215, 473, 903, 302, 561, 1165, 696, 1523).
+
+Scrii fiecare caracter pe 5 biți: spațiul este 0, A este 1, B este 2, …, Z este 26. Două caractere fac un bloc de 10 biți, câte un bit pentru fiecare element din $A$. Primul bloc, MA, este `01101 00001`. Are 1 pe pozițiile 2, 3, 5 și 10, deci aduni elementele de acolo:
+
+$$
+129 + 215 + 903 + 1523 = 2770.
+$$
+
+La fel pentru celelalte (`_` ține locul spațiului):
+
+| Bloc | Biți | Suma |
+| --- | --- | --- |
+| MA | 01101 00001 | 2770 |
+| IN | 01001 01110 | 3454 |
+| E_ | 00101 00000 | 1118 |
+| LA | 01100 00001 | 1867 |
+| _U | 00000 10101 | 2990 |
+| SM | 10011 01101 | 4668 |
+</Example>
+
+<Callout kind="slide-erratum">
+Slide-ul 21 (și Exemplul 1.3.1 din materialul teoretic) dă 4368 pentru ultimul bloc; valoarea corectă este 43 + 473 + 903 + 561 + 1165 + 1523 = **4668** (lib/pk/knapsack.ts).
+</Callout>
+
+<Solution title="Codul pe 5 biți, complet (slide-ul 20)">
+`_` este spațiul.
+
+<FiveBitCode />
+</Solution>
+
+<Callout kind="def" title="Problema rucsacului (knapsack problem)">
+Ai un vector de întregi pozitivi $A = (a_1, \dots, a_n)$ și o sumă $k$. Cauți biții $x_i \in \{0, 1\}$ pentru care
+
+$$
+a_1 x_1 + a_2 x_2 + \dots + a_n x_n = k.
+$$
+
+$x_i = 1$ înseamnă că iei elementul $a_i$, iar $x_i = 0$ că îl lași.
+</Callout>
+
+Drumul direct, de la $x$ la $k$, cere cel mult $n$ adunări. Pentru drumul invers, căutarea exhaustivă încearcă până la $2^n$ submulțimi: 1024 pentru $n = 10$, dar peste $10^{30}$ pentru $n = 100$. Nu se cunoaște niciun algoritm rapid care să rezolve **orice** rucsac.
+
+<Callout kind="warn">
+Suma nu spune mereu un singur mesaj. La $A = (2, 3, 5, 11)$, blocurile 0010 și 1100 dau amândouă 5, pentru că $5 = 2 + 3$ (problema 4). Cine primește 5 nu are cum să aleagă între ele. Și rucsacul din introducere avea două soluții.
+</Callout>
+
+## Rucsacul ușor
+
+Acum pune-te în locul destinatarului. Nici el nu poate încerca $2^n$ variante, deci are nevoie de un vector la care desfacerea e simplă.
+
+<Example title="A = (17, 25, 46, 94, 201, 400), k = 272 (slide-ul 24)">
+Pornești de la cel mai mare element. 400 nu încape în 272, deci nu e în sumă. 201 încape. Trebuie să-l iei? Da: toate cele mai mici la un loc fac $17 + 25 + 46 + 94 = 182$, prea puțin pentru 272. Fără 201 nu ai cum să ajungi la sumă. La fiecare element decizia e forțată, așa că nu te întorci niciodată.
+
+<GreedySteps a={[17, 25, 46, 94, 201, 400]} k={272} />
+</Example>
+
+<Callout kind="def" title="Vector super-crescător (superincreasing)">
+$A = (a_1, \dots, a_n)$ este **super-crescător** dacă fiecare element este strict mai mare decât suma tuturor celor dinainte:
+
+$$
+a_j > a_1 + a_2 + \dots + a_{j-1}
+$$
+
+pentru fiecare $j = 2, \dots, n$.
+</Callout>
+
+<Callout kind="def" title="Algoritmul greedy (slide-ul 23)">
+1. Pornești cu restul egal cu $k$.
+2. Parcurgi elementele de la $a_n$ la $a_1$.
+3. Dacă $a_i$ este cel mult cât restul, pui $x_i = 1$ și scazi $a_i$ din rest. Altfel pui $x_i = 0$.
+4. La final, restul 0 înseamnă că ai soluția. Un rest nenul înseamnă că suma $k$ **nu are** soluție.
+
+Sunt $n$ pași, deci complexitatea este $O(n)$.
+</Callout>
+
+<Example title="Când restul nu ajunge la 0 (problema 3)">
+$A = (2, 5, 9, 20)$ este super-crescător: $5 > 2$, $9 > 7$, $20 > 16$. Pentru $k = 31$ iei 20, 9 și 2, deci $x = (1, 0, 1, 1)$. Pentru $k = 30$:
+
+<GreedySteps a={[2, 5, 9, 20]} k={30} />
+
+Fiecare decizie a fost forțată, deci restul 1 dovedește că nicio submulțime nu dă 30.
+</Example>
+
+<Solution title="Demonstrație: greedy e corect și soluția e unică">
+**Decizia e forțată.** Fie $r$ restul când ajungi la $a_i$. Ai la dispoziție numai $a_1, \dots, a_i$.
+
+- Dacă $a_i > r$, nu îl poți lua: ai depăși restul.
+- Dacă $a_i \le r$, trebuie să îl iei. Fără el, cel mai mult poți strânge $a_1 + \dots + a_{i-1} < a_i \le r$, adică prea puțin.
+
+Orice soluție face deci exact alegerile lui greedy. Dacă există una, greedy o găsește, iar dacă rămâne un rest nenul, nu există.
+
+**Unicitatea, direct.** Să presupunem că două blocuri diferite dau aceeași sumă. Fie $j$ cea mai mare poziție pe care diferă. Unul conține $a_j$, celălalt nu, iar celălalt trebuie să compenseze cu elemente de pe poziții mai mici. Dar toate la un loc fac mai puțin decât $a_j$. Contradicție.
+</Solution>
+
+<Callout kind="warn">
+Greedy merge de la dreapta la stânga, dar blocul se citește de la stânga la dreapta. La $k = 272$, deciziile vin în ordinea 0, 1, 0, 1, 1, 0, iar răspunsul este $x = (0, 1, 1, 0, 1, 0)$.
+</Callout>
+
+## Când greedy dă greș
+
+<Example title="A = (3, 4, 6), k = 7 (problema 4)">
+Vectorul este crescător, dar nu super-crescător: $6 \le 3 + 4$.
+
+<GreedySteps a={[3, 4, 6]} k={7} />
+
+Totuși soluția există: $3 + 4 = 7$, adică $x = (1, 1, 0)$. Greedy l-a luat pe 6 pentru că încăpea, dar aici nu era obligatoriu.
+</Example>
+
+Același lucru se întâmplă cu vectorul lui MAINE LA USM. Pentru blocul MA, cu suma 2770, greedy ia 1523, 696, 302 și 215 și se blochează cu restul 34, deși soluția există și este unică. Nici destinatarul nu poate citi mesajul cu greedy.
+
+<Callout kind="key">
+Pentru un vector super-crescător, restul nenul înseamnă „nu există soluție”. Pentru orice alt vector înseamnă doar „greedy nu a găsit-o”.
+</Callout>
+
+Condiția este suficientă, nu și necesară. Un vector care nu e super-crescător poate să dea sume diferite pentru blocuri diferite; doar că nimic nu îți garantează asta.
+
+Rămâne o problemă. Dacă publici un vector super-crescător, îl desface oricine. Dacă publici unul oarecare, nu îl desfaci nici tu. Ieșirea este să ai **doi** vectori pentru același mesaj: unul ușor, ținut secret, și unul care pare greu, făcut public. Așa funcționează [sistemul Merkle–Hellman](/cryptography/public-key/merkle-hellman/).
+
+## Verifică-te
+
+<Check q="m5-quiz#knapsack-greedy-96" />
+
+<Check q="m5-quiz#knapsack-greedy-rest" />
+
+## Sarcină
+
+Rezolvă problemele 3 și 4 din [Probleme rezolvate](/cryptography/public-key/problems/): rucsacul super-crescător fără soluție și eșecul lui greedy.

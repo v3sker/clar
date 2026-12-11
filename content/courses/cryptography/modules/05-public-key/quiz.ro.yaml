@@ -47,6 +47,41 @@ questions:
     tags: [exam]
 
   # --- M5b: knapsack (lessons knapsack, merkle-hellman) ---
+  - id: knapsack-greedy-96
+    type: text
+    q: "Vectorul $A = (3, 4, 9, 18, 37, 75)$ este super-crescător. Ce bloc $x = x_1x_2 \\dots x_6$ are suma $k = 96$? Scrie 6 biți."
+    format: bits
+    answer: "100101"
+    explain: "Iei 75 (rest 21), sari 37, iei 18 (rest 3), sari 9 și 4, iei 3 (rest 0). Dacă ai scris 101001, ai notat deciziile în ordinea lui greedy, de la $a_6$ la $a_1$, nu în ordinea vectorului."
+    tags: [exam]
+
+  - id: knapsack-greedy-rest
+    type: single
+    q: "Aplici greedy pe $A = (4, 6, 9)$ cu $k = 10$ și rămâi cu restul 1. Ce concluzie este corectă?"
+    options:
+      - "Suma 10 nu are nicio soluție, pentru că restul final nu este 0."
+      - "Soluția este $x = (0, 0, 1)$, cu eroarea 1."
+      - "$A$ este super-crescător, dar 10 depășește cel mai mare element."
+      - "Greedy a greșit: $A$ nu este super-crescător, iar suma 10 are o soluție."
+    answer: 3
+    explain: "$9 \\le 4 + 6$, deci luarea lui 9 nu era obligatorie, iar $4 + 6 = 10$ dă $x = (1, 1, 0)$. Restul nenul dovedește lipsa soluției numai la vectori super-crescători."
+    tags: [exam]
+
+  - id: mh-decrypt-permutation
+    type: text
+    q: "Cheia privată Merkle–Hellman este $A = (3, 5, 11, 23)$, $m = 47$, $t = 10$, $\\pi = (4, 1, 3, 2)$, cu $b_i = t \\cdot a_{\\pi(i)} \\bmod m$. Decriptează $c = 19$. Scrie blocul $x$, 4 biți."
+    format: bits
+    answer: "0011"
+    explain: "$s = 10^{-1} \\bmod 47 = 33$ și $k = 33 \\cdot 19 \\bmod 47 = 16 = 11 + 5$, deci $z = 0110$ și $x = (z_4, z_1, z_3, z_2) = 0011$. Dacă ai scris 0110, ai uitat să refaci ordinea cu $\\pi$."
+    tags: [exam]
+
+  - id: mh-valid-pair
+    type: single
+    q: "Vectorul privat este $A = (2, 3, 6, 13)$. Care pereche $(m, t)$ dă o cheie Merkle–Hellman validă?"
+    options: ["$(24, 5)$", "$(29, 6)$", "$(27, 6)$", "$(17, 4)$"]
+    answer: 1
+    explain: "Suma este 24, deci $m$ trebuie să fie cel puțin 25, iar $\\gcd(6, 29) = 1$. 24 este egal cu suma, 17 depășește doar cel mai mare element, iar $\\gcd(6, 27) = 3$."
+    tags: [exam]
 
   # --- M5c: RSA (lessons rsa, modular-exponentiation) ---
   - id: rsa-d-modulus
