@@ -21,3 +21,5 @@ export { AesState, AesRoundSteps, AesCipherRounds, AesKeyExpansionSteps, AesRoun
 export { TripleSteps, DesxGrid, ModeSteps, ModeDiagram, ErrorTable, EcbCbcPicture } from "./ModeSteppers";
 // Module 5d (public-key: RSA-OAEP, Miller–Rabin): logic in ../lib/pk/oaep and ../lib/pk/miller-rabin.
 export { OaepDiagram, OaepEncodeSteps, OaepDecodeSteps, Mgf1Grid, MillerRabinSteps } from "./OaepPrimality";
+// Module 5e (public-key: Elgamal, elliptic curves): logic in ../lib/pk/elgamal and ../lib/pk/curve.
+export { PowerScatter, ElgamalScene, ElgamalSteps, RealCurve, CurveGrid, ScalarSteps, EcElgamalSteps, EncodeSteps, MvSteps } from "./CurveInstruments";

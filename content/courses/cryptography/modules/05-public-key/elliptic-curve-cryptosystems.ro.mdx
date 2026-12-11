@@ -1,11 +1,159 @@
 ---
 title: "Elgamal pe curbe eliptice și Menezes–Vanstone"
-description: "Codificarea mesajului în puncte și criptarea pe curbă."
+description: "Cum criptezi cu puncte, cum transformi o literă într-un punct și cum eviți complet această transformare."
 overview:
-  - "Codificarea mesajului în puncte și criptarea pe curbă."
+  - "Elgamal mutat pe curbă: înmulțirea devine adunare de puncte, puterea devine multiplu."
+  - "De ce nu orice mesaj este un punct și cum îl codifici."
+  - "Menezes–Vanstone: perechi oarecare de numere, mascate cu coordonatele unui punct."
+  - "Ce informație scapă din Menezes–Vanstone."
+  - "Comparația cu Elgamal clasic: operații, chei, lungimea criptotextului."
+duration: 20
+draft: false
 gap: true
-draft: true
-sources: []
+sources:
+  - "Menezes, Vanstone, Elliptic curve cryptosystems and their implementation, Journal of Cryptology 6 (1993), pp. 209–224"
+  - "Koblitz, Elliptic curve cryptosystems, Mathematics of Computation 48 (1987), pp. 203–209, §3 (codificarea mesajelor)"
+  - "Menezes, van Oorschot, Vanstone, Handbook of Applied Cryptography (1996), §8.4.2 (Elgamal generalizat)"
+  - "SEC 1: Elliptic Curve Cryptography, v2.0 (2009), §3.2.1, §5.1 și tabelul 3"
+  - "Criptografie, Tema 5: întrebările pentru autoevaluare și sarcinile pentru lucrul individual (tematica și notațiile)"
 ---
 
-În pregătire.
+## Introducere
+
+Alice vrea să-i trimită lui Bob litera N, a 14-a din alfabet. Au stabilit o curbă, $y^2 \equiv x^3 + 4x + 7 \pmod{31}$, și Alice caută punctul cu $x = 14$. Nu există: membrul drept este 17, iar 17 nu e pătrat modulo 31. Curba știe să adune puncte, nu litere.
+
+Lecția răspunde la două întrebări: cum criptezi un mesaj care este deja punct și ce faci cu unul care nu este. Prezentarea profesorului nu acoperă subiectul, dar curriculumul și sarcinile Temei 5 îl cer. Teoria vine din lucrările citate la final, iar numerele sunt calculate de noi.
+
+Curba din toată lecția este $E_{31}(4, 7)$, de ordin $n = 23$, cu generatorul $G = (4, 5)$.
+
+## Elgamal, cu puncte în loc de numere
+
+<Example title="Bob are d = 8, Alice trimite punctul M = (24, 15)">
+<EcElgamalSteps p={31} a={4} b={7} G={[4, 5]} d={8} r={5} M={[24, 15]} />
+</Example>
+
+Pune cele două variante alături și vezi că e același sistem, scris în alt grup:
+
+| | Elgamal clasic | Elgamal pe curbă |
+|---|---|---|
+| Cheia publică | $\beta = \alpha^d \bmod p$ | $Q = dG$ |
+| Indiciul | $c_1 = \alpha^r$ | $C_1 = rG$ |
+| Mesajul mascat | $c_2 = M \cdot \beta^r$ | $C_2 = M + rQ$ |
+| Decriptarea | $M = c_2 \cdot (c_1^d)^{-1}$ | $M = C_2 - dC_1$ |
+
+<Callout kind="def" title="Elgamal pe curbe eliptice">
+Public: curba $E_p(a, b)$, punctul $G$ de ordin prim $n$ și $Q = dG$. Privat: $d$, $1 \le d \le n - 1$.
+
+Pentru mesajul-punct $M$, Alice alege un $r$ nou, $1 \le r \le n - 1$, și trimite
+
+$$
+C_1 = rG, \qquad C_2 = M + rQ.
+$$
+
+Bob calculează $M = C_2 - dC_1$. Merge pentru că $dC_1 = d(rG) = r(dG) = rQ$.
+</Callout>
+
+<Callout kind="warn">
+Scăderea unui punct înseamnă adunarea opusului: $-(27, 19) = (27, 12)$, pentru că $-19 \equiv 12 \pmod{31}$. Schimbi doar semnul lui $y$, nu și al lui $x$. Și aici $r$ trebuie să fie nou la fiecare mesaj: cu același $r$, $C_2' - C_2 = M_2 - M_1$.
+</Callout>
+
+## Cum faci dintr-o literă un punct
+
+<Example title="Litera N pe o curbă mai mare">
+Aproximativ jumătate dintre valorile lui $x$ nu au punct. Ideea lui Koblitz este să lași fiecărui mesaj mai multe încercări. Rezervi $K = 20$ de valori $x$ pentru fiecare literă $m$: de la $20m$ la $20m + 19$. Ai nevoie de un $p$ mai mare, așa că folosim $E_{547}(4, 2)$.
+
+<EncodeSteps p={547} a={4} b={2} m={14} K={20} />
+
+A treia încercare reușește. Bob citește litera înapoi cu o împărțire: $\lfloor 282 / 20 \rfloor = 14$, adică N.
+</Example>
+
+<Callout kind="def" title="Codificarea probabilistă (Koblitz, 1987)">
+Fixezi $K$ astfel încât $(m + 1)K \le p$ pentru orice mesaj $m$. Pentru $j = 0, 1, \dots, K - 1$ încerci $x = mK + j$, până când $x^3 + ax + b$ este pătrat modulo $p$. Punctul mesajului este $(x, y)$, unde $y$ este o rădăcină pătrată. Decodarea: $m = \lfloor x / K \rfloor$.
+</Callout>
+
+Fiecare încercare reușește cu probabilitatea de aproximativ $\frac12$, deci toate cele $K$ eșuează cu probabilitatea de aproximativ $2^{-K}$. Pentru $K = 20$, asta înseamnă cam una la un milion.
+
+<Callout kind="warn">
+Codificarea **nu este criptare**. Regula e publică și oricine poate decoda punctul $(282, 136)$. Secretul apare abia când aduni masca $rQ$.
+</Callout>
+
+## Menezes–Vanstone: fără codificare
+
+<Example title="Cuvântul NU, două litere deodată">
+Te întorci la $E_{31}(4, 7)$, cu $d = 8$ și $Q = (12, 4)$. Mesajul este perechea $(14, 21)$, adică N și U. Nu e un punct al curbei și nici nu trebuie să fie.
+
+<MvSteps p={31} a={4} b={7} G={[4, 5]} d={8} r={6} m={[14, 21]} />
+
+Punctul $rQ$ nu se adună cu mesajul. Îi folosești coordonatele ca două măști separate, prin înmulțire obișnuită modulo 31.
+</Example>
+
+<Callout kind="def" title="Criptosistemul Menezes–Vanstone (1993)">
+Cheile sunt aceleași: $Q = dG$ public, $d$ privat. Mesajul este o pereche $(m_1, m_2)$ de numere nenule modulo $p$.
+
+**Criptarea.** Alegi $r$ și calculezi $(k_1, k_2) = rQ$. Dacă $k_1 = 0$ sau $k_2 = 0$, alegi alt $r$. Trimiți
+
+$$
+\begin{aligned} C_1 &= rG, \\ c_1 &= k_1 m_1 \bmod p, \\ c_2 &= k_2 m_2 \bmod p. \end{aligned}
+$$
+
+**Decriptarea.** Calculezi $(k_1, k_2) = dC_1$, apoi
+
+$$
+\begin{aligned} m_1 &= c_1 k_1^{-1} \bmod p, \\ m_2 &= c_2 k_2^{-1} \bmod p. \end{aligned}
+$$
+</Callout>
+
+Condiția despre zero nu e teoretică. Cu $r = 4$, pe aceeași curbă, $rQ = (0, 10)$. Atunci $c_1 = 0$ pentru orice $m_1$, iar prima literă se pierde.
+
+<Callout kind="warn" title="Măștile nu sunt independente">
+$k_1$ și $k_2$ sunt coordonatele aceluiași punct, deci respectă ecuația curbei. Eva poate testa o bănuială $(m_1, m_2)$ fără nicio cheie: calculează $(c_1 m_1^{-1}, c_2 m_2^{-1})$ și verifică dacă punctul e pe curbă.
+
+Pentru criptotextul din exemplu, $(26, 5)$, numai 12 dintre cele $26^2 = 676$ de perechi de litere trec testul. NU trece, DA nu trece. Dacă Eva știe că răspunsul este DA sau NU, l-a aflat.
+</Callout>
+
+De aceea Menezes–Vanstone e important ca idee, dar nu se folosește ca atare. Sistemele actuale, de exemplu ECIES din SEC 1 (§5.1), aplică lui $rQ$ o funcție de derivare a cheii și criptează mesajul cu un cifru simetric. Mesajul poate avea orice lungime, iar un cod de autentificare detectează modificările.
+
+## Față de Elgamal clasic
+
+Toate trei variantele stau pe același schelet: un indiciu și o mască pe care Bob o reface cu $d$. Diferă grupul și felul în care aplici masca.
+
+| | Elgamal clasic | Elgamal pe curbă | Menezes–Vanstone |
+|---|---|---|---|
+| Problema grea | logaritmul discret modulo $p$ | ECDLP | ECDLP |
+| Mesajul | un număr | un punct | două numere |
+| Criptotextul | două numere | două puncte | un punct și două numere |
+| Numere trimise / numere din mesaj | 2 / 1 | 4 / 1 | 4 / 2 |
+
+La Elgamal pe curbă, mesajul contează ca un singur număr, fiindcă $y$ rezultă din $x$, până la semn. Din același motiv, un punct poate fi trimis și comprimat: doar $x$ și un bit pentru $y$.
+
+Câștigul mare este lungimea cheii. Modulo $p$ există algoritmi pentru logaritmul discret mult mai rapizi decât $\sqrt n$, deci $p$ trebuie să fie foarte mare. Pe curbele bine alese nu se cunosc asemenea algoritmi:
+
+| Securitate (biți) | $p$ la Elgamal clasic (biți) | Curba eliptică (biți) |
+|---|---|---|
+| 112 | 2048 | 224 |
+| 128 | 3072 | 256 |
+| 192 | 7680 | 384 |
+| 256 | 15 360 | 512 |
+
+Valorile sunt cele din SEC 1, tabelul 3, pentru sistemele bazate pe logaritmul discret clasic.
+
+<Callout kind="warn">
+O cheie de 256 de biți pe o curbă nu e „la fel de slabă” ca una de 256 de biți modulo $p$. Compari lungimi numai în interiorul aceleiași probleme grele. Iar avantajul curbelor privește calculatoarele clasice: un calculator cuantic suficient de mare ar rezolva ambele variante ale logaritmului discret.
+</Callout>
+
+## Verifică-te
+
+<Check q="m5-quiz#mv-decrypt" />
+
+<Check q="m5-quiz#mv-no-encoding" />
+
+## Sarcină
+
+În [lucrul individual 5](/cryptography/public-key/individual-5/) găsești sarcinile despre Elgamal pe curbă și Menezes–Vanstone. Fă-ți întâi tabelul multiplilor lui $G$, ca în [lecția despre curbe](/cryptography/public-key/elliptic-curves/). Cu el, orice adunare de puncte devine o adunare modulo $n$.
+
+## Resurse suplimentare
+
+- Alfred Menezes, Scott Vanstone, [Elliptic curve cryptosystems and their implementation](https://doi.org/10.1007/BF00203817), *Journal of Cryptology* 6, 1993, pp. 209–224.
+- Neal Koblitz, [Elliptic curve cryptosystems](https://doi.org/10.1090/S0025-5718-1987-0866109-5), *Mathematics of Computation* 48, 1987, pp. 203–209.
+- [Handbook of Applied Cryptography, capitolul 8](https://cacr.uwaterloo.ca/hac/about/chap8.pdf), §8.4.2, 1996.
+- [SEC 1: Elliptic Curve Cryptography, v2.0](https://www.secg.org/sec1-v2.pdf), 2009, §5.1 și tabelul 3.

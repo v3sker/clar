@@ -1,11 +1,163 @@
 ---
 title: "Logaritmul discret și Elgamal"
-description: "Un sistem cu cheie publică bazat pe altă problemă dificilă."
+description: "Un sistem cu cheie publică în care secretul este un exponent, iar fiecare mesaj primește o mască nouă."
 overview:
-  - "Un sistem cu cheie publică bazat pe altă problemă dificilă."
+  - "De ce ridicarea la putere modulo p e ușoară, iar drumul înapoi, logaritmul discret, e greu."
+  - "Cum verifici dacă un număr este rădăcină primitivă modulo p."
+  - "Generarea cheilor, criptarea cu r aleator și decriptarea fără să cunoști r."
+  - "Care sunt funcția unidirecțională și trapa din Elgamal."
+  - "Cum pierzi un mesaj dacă folosești același r de două ori."
+duration: 20
+draft: false
 gap: true
-draft: true
-sources: []
+sources:
+  - "Menezes, van Oorschot, Vanstone, Handbook of Applied Cryptography (1996), §8.4 (algoritmii 8.17 și 8.18, nota 8.23)"
+  - "Criptografie, Tema 5: întrebările pentru autoevaluare și sarcinile pentru lucrul individual (tematica și notațiile)"
 ---
 
-În pregătire.
+## Introducere
+
+Calculează pe rând puterile lui 2 modulo 59: 1, 2, 4, 8, 16, 32, apoi 64, care devine 5, apoi 10, 20, 40, 21, 42. La început pare ușor de prezis. Uită-te însă la toate cele 58 de puteri:
+
+<Figure caption="Valorile 2ˣ mod 59 pentru x de la 0 la 57. Punctul marcat este x = 17." description="Un nor de 58 de puncte. Pe orizontală este exponentul x, pe verticală valoarea 2 la puterea x modulo 59. Primele puncte urcă, apoi valorile sar în sus și în jos fără un tipar vizibil. Punctul marcat este la x = 17 și înălțimea 33.">
+  <PowerScatter p={59} alpha={2} mark={17} />
+</Figure>
+
+Dacă îți dau exponentul 17, găsești repede valoarea 33. Dacă îți dau doar valoarea 33 și te întreb ce exponent a produs-o, desenul nu te ajută: puncte vecine pe verticală stau la exponenți complet diferiți. Pe această asimetrie stă sistemul Elgamal.
+
+Prezentarea profesorului nu acoperă Elgamal, dar el apare în curriculum, în întrebările de autoevaluare și în sarcinile individuale ale Temei 5. Lecția urmează *Handbook of Applied Cryptography*, §8.4, iar exemplele numerice sunt ale noastre.
+
+## O bază care trece prin toate valorile
+
+<Example title="2 și 3 modulo 59">
+Vrei o bază $\alpha$ ale cărei puteri să dea toate valorile de la 1 la 58. Nu trebuie să le calculezi pe toate. Descompui $p - 1 = 58 = 2 \cdot 29$ și verifici câte un exponent pentru fiecare factor prim:
+
+| Baza | $\alpha^{58/2} = \alpha^{29}$ | $\alpha^{58/29} = \alpha^{2}$ | Concluzia |
+|---|---|---|---|
+| $\alpha = 2$ | 58 | 4 | niciun 1: rădăcină primitivă |
+| $\alpha = 3$ | **1** | 9 | revine la 1 după 29 de pași |
+
+Puterile lui 3 trec doar prin 29 de valori, jumătate din cele posibile.
+</Example>
+
+<Callout kind="def" title="Rădăcina primitivă și logaritmul discret">
+Fie $p$ prim. Numărul $\alpha$ este **rădăcină primitivă** (primitive root) modulo $p$ dacă puterile lui trec prin toate valorile $1, 2, \dots, p - 1$. Criteriul: $\alpha^{(p-1)/q} \not\equiv 1 \pmod p$ pentru fiecare factor prim $q$ al lui $p - 1$.
+
+**Logaritmul discret** (discrete logarithm) al lui $\beta$ în baza $\alpha$ este exponentul $d$, $0 \le d \le p - 2$, cu
+
+$$
+\alpha^d \equiv \beta \pmod p.
+$$
+</Callout>
+
+Puterea $\alpha^d$ se calculează repede cu [square-and-multiply](/cryptography/public-key/modular-exponentiation/), chiar și pentru un $d$ de sute de cifre. Pentru logaritmul discret, în schimb, nu se cunoaște niciun algoritm clasic eficient când $p$ e mare și bine ales.
+
+<Callout kind="warn">
+Modulo 59, Eva încearcă toți exponenții și află în câteva clipe că 33 vine de la $d = 17$. Siguranța vine din mărimea lui $p$, nu din formulă. Contează și forma lui $p$: dacă $p - 1$ are numai factori primi mici, problema se sparge în bucăți ușoare. De aceea se cere ca $p - 1$ să aibă cel puțin un factor prim mare.
+</Callout>
+
+## Un mesaj de la Alice la Bob
+
+Alice vrea să-i trimită lui Bob numărul $M = 20$. Urmărește cine ce știe:
+
+<ElgamalScene p={59} alpha={2} d={17} m={20} r={11} />
+
+Alice a ascuns mesajul înmulțindu-l cu o mască, 50. Masca nu a călătorit pe canal. Bob a reconstruit-o dintr-un indiciu, $c_1 = 42$. Iată toate calculele:
+
+<ElgamalSteps p={59} alpha={2} d={17} m={20} r={11} />
+
+<Callout kind="def" title="Sistemul Elgamal (HAC, algoritmii 8.17 și 8.18)">
+**Cheile.** Bob alege un prim mare $p$, o rădăcină primitivă $\alpha$ și un secret $d$, $1 \le d \le p - 2$. Calculează $\beta = \alpha^d \bmod p$.
+
+- Cheia publică: $(p, \alpha, \beta)$.
+- Cheia privată: $d$.
+
+**Criptarea** unui mesaj $M$, $1 \le M \le p - 1$. Alice alege la întâmplare $r$, $1 \le r \le p - 2$, și trimite $(c_1, c_2)$:
+
+$$
+\begin{aligned} c_1 &= \alpha^r \bmod p, \\ c_2 &= M \cdot \beta^r \bmod p. \end{aligned}
+$$
+
+**Decriptarea:**
+
+$$
+M = c_2 \cdot (c_1^d)^{-1} \bmod p.
+$$
+</Callout>
+
+De ce nu are nevoie Bob de $r$? Pentru că masca se obține pe două căi. Alice ridică cheia publică la $r$, Bob ridică indiciul la $d$, iar exponenții se înmulțesc în orice ordine:
+
+$$
+c_1^d = (\alpha^r)^d = (\alpha^d)^r = \beta^r \pmod p.
+$$
+
+<Solution title="Cum scapi de calculul inversului">
+Din mica teoremă a lui Fermat, $c_1^{p-1} \equiv 1 \pmod p$. Atunci $c_1^{p-1-d} \cdot c_1^d \equiv 1$, deci
+
+$$
+(c_1^d)^{-1} \equiv c_1^{p-1-d} \pmod p.
+$$
+
+În exemplu, $42^{59 - 1 - 17} = 42^{41} \equiv 13 \pmod{59}$, exact inversul lui 50. Bob face o singură ridicare la putere și nu mai are nevoie de algoritmul lui Euclid.
+</Solution>
+
+<Callout kind="warn">
+Criptotextul Elgamal are **două** numere, deci e de două ori mai lung decât mesajul. Dacă trimiți doar $c_2$, Bob nu mai poate reface masca. Iar $r$ nu face parte din cheia lui Bob: îl alege expeditorul, îl folosește o dată și îl uită.
+</Callout>
+
+## Funcția unidirecțională și trapa
+
+Pe numerele din exemplu, Eva are $p = 59$, $\alpha = 2$, $\beta = 33$, $c_1 = 42$ și $c_2 = 56$. Ca să scoată masca, are două drumuri directe: să afle $d$ din $33 = 2^d$ sau $r$ din $42 = 2^r$. Ambele sunt logaritmi discreți.
+
+<Callout kind="key" title="Rolurile din Elgamal">
+- **Funcția unidirecțională:** $x \mapsto \alpha^x \bmod p$. O calculezi ușor, nu știi s-o inversezi eficient.
+- **Trapa** (trapdoor): exponentul $d$. Cine îl are obține masca $\beta^r$ direct din $c_1$, fără niciun logaritm.
+</Callout>
+
+Compară cu [definiția generală a funcției cu trapă](/cryptography/public-key/trapdoor-functions/). Aici trapa nu calculează logaritmul lui $c_1$: Bob nu află $r$ nici după decriptare. Îl ocolește.
+
+<Callout kind="warn">
+„Elgamal e la fel de greu ca logaritmul discret” spune mai mult decât se știe. Cine rezolvă logaritmul discret sparge Elgamal. Invers, spargerea lui echivalează cu **problema Diffie–Hellman**: afli $\alpha^{rd}$ din $\alpha^r$ și $\alpha^d$. Nu s-a demonstrat că aceasta ar fi la fel de grea ca logaritmul discret (HAC, nota 8.23).
+</Callout>
+
+## De ce r trebuie să fie nou
+
+<Example title="Același r, două mesaje">
+Alice trimite $M_1 = 20$ cu $r = 11$ și obține $(42, 56)$. Apoi trimite $M_2 = 14$, tot cu $r = 11$, și obține $(42, 51)$. Eva observă imediat că $c_1$ se repetă, deci masca e aceeași.
+
+Dacă află primul mesaj, de exemplu pentru că era un salut standard, îl calculează pe al doilea fără nicio cheie. Inversul lui 56 modulo 59 este 39, iar
+
+$$
+\begin{aligned} M_2 &= M_1 \cdot c_2' \cdot c_2^{-1} \\ &= 20 \cdot 51 \cdot 39 \\ &\equiv 17 \cdot 39 \equiv 14 \pmod{59}. \end{aligned}
+$$
+
+Cu un $r$ nou, $r = 23$, același mesaj 20 devine $(47, 6)$. Nu seamănă deloc cu $(42, 56)$.
+</Example>
+
+<Callout kind="def" title="Regula lui r">
+Alegi $r$ la întâmplare, secret și **diferit pentru fiecare mesaj**. La același $r$, raportul criptotextelor este raportul mesajelor:
+
+$$
+\frac{c_2'}{c_2} \equiv \frac{M_2 \cdot \beta^r}{M_1 \cdot \beta^r} \equiv \frac{M_2}{M_1} \pmod p.
+$$
+</Callout>
+
+Este greșeala de la [one-time pad](/cryptography/stream-ciphers/one-time-pad/): o mască folosită de două ori se anulează. Câștigul unui $r$ nou este că același mesaj arată altfel de fiecare dată, deci Eva nu poate cripta ea însăși variantele probabile ca să le compare cu ce a interceptat.
+
+<Callout kind="warn">
+Un $r$ bun ascunde mesajul, dar nu îl protejează la **modificare**. Eva înlocuiește $(42, 56)$ cu $(42, 2 \cdot 56 \bmod 59) = (42, 53)$, iar Bob decriptează 40, dublul lui 20. Eva nu a aflat mesajul, dar l-a schimbat previzibil.
+</Callout>
+
+## Verifică-te
+
+<Check q="m5-quiz#elgamal-decrypt" />
+
+<Check q="m5-quiz#elgamal-reused-r" />
+
+## Sarcină
+
+În [lucrul individual 5](/cryptography/public-key/individual-5/), sarcinile despre Elgamal cer rădăcini primitive, generarea cheilor, criptarea și decriptarea. Verifică întâi $\alpha$ cu factorii primi ai lui $p - 1$, apoi scrie calculele în ordinea din stepper.
+
+## Resurse suplimentare
+
+- Alfred Menezes, Paul van Oorschot, Scott Vanstone, [Handbook of Applied Cryptography, capitolul 8](https://cacr.uwaterloo.ca/hac/about/chap8.pdf), §8.4, CRC Press, 1996.
