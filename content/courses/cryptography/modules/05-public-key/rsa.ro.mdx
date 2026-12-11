@@ -1,10 +1,188 @@
 ---
 title: "RSA"
-description: "Generarea cheilor, criptarea și decriptarea pe un exemplu mic."
+description: "Cum generezi o pereche de chei, cum criptezi „No” și de ce Eva nu poate face drumul înapoi."
 overview:
-  - "Generarea cheilor, criptarea și decriptarea pe un exemplu mic."
-draft: true
-sources: ["Criptografie_Tema5_2026_Prezentare_Revizuita", "Materialul teoretic - Tema N5 (ro, ru)", "Sisteme_cheie_publica_Probleme_rezolvari_variante_evaluare_v2", "Criptografie_Laborator_4_Cheie_publica_Merkle_Hellman_RSA_2026", "Tema 5. Sarcini pentru lucrul individual", "Tema 5. Întrebări pentru autoevaluare"]
+  - "Generarea cheilor RSA pe exemplul cursului: de la două numere prime la perechea (n, e) și d."
+  - "Criptarea și decriptarea, cu demonstrația că mesajul se întoarce mereu."
+  - "Cum transformi textul în blocuri numerice mai mici decât n, fără să pierzi zerourile din față."
+  - "Ce ar trebui să calculeze Eva și ce greșeli de alegere a numerelor prime îi ușurează munca."
+duration: 25
+draft: false
+sources:
+  - "Criptografie_Tema5_2026_Prezentare_Revizuita, slides 33–41, 43 (modelul RSA, generarea cheilor, criptarea, codificarea, limite)"
+  - "Materialul teoretic - Tema N5 (ro), slides 45–61 (sistemul RSA, Exemplul 1.4.1, alegerea parametrilor)"
+  - "Sisteme_cheie_publica (Probleme, rezolvări, variante de evaluare, v2), problemele 8 și 10 (alegerea lui e, limitele blocurilor)"
+  - "Criptografie_Laborator_4 (Cheie publică: Merkle–Hellman, RSA, 2026), pp. 12–13 (validarea cheilor, lungimea cheii)"
+  - "NIST SP 800-57 Part 1 Rev. 5, §5.6 (lungimi de chei)"
 ---
 
-În pregătire.
+## Introducere
+
+Bob publică pe pagina lui două numere: 159 197 și 343. Alice vrea să-i scrie „No”. Îl transformă într-un număr, face un calcul cu cele două numere ale lui Bob și trimite rezultatul: 33 677.
+
+Eva le vede pe toate trei. Știe și formula folosită de Alice. Are, deci, tot ce a avut Alice, și totuși Bob citește mesajul, iar ea nu. Bob păstrează un singur lucru pentru el: știe din ce două numere prime a ieșit 159 197.
+
+La numere atât de mici o să vezi cum le găsește și Eva. La un număr de 617 cifre nu știe nimeni o metodă practică.
+
+## Generarea cheilor
+
+<Example title="Cheile lui Bob (Exemplul 1.4.1 din materialul teoretic)">
+<RsaKeySteps p={397} q={401} e={343} />
+
+Ultimul pas folosește algoritmul lui Euclid extins. Îl parcurgi rând cu rând în [lecția următoare](/cryptography/public-key/modular-exponentiation/).
+</Example>
+
+<Callout kind="def" title="Generarea cheilor RSA (slide-urile 36–37)">
+1. Alegi două numere prime distincte $p$ și $q$.
+2. Calculezi $n = pq$ și $\varphi(n) = (p-1)(q-1)$.
+3. Alegi $e$ cu $1 < e < \varphi(n)$ și $\gcd(e, \varphi(n)) = 1$.
+4. Calculezi $d = e^{-1} \bmod \varphi(n)$, adică $ed \equiv 1 \pmod{\varphi(n)}$.
+
+**Cheia publică** este $(n, e)$. **Cheia privată** este $d$. Numerele $p$, $q$ și $\varphi(n)$ rămân și ele secrete.
+</Callout>
+
+Condiția $\gcd(e, \varphi(n)) = 1$ nu e o formalitate: fără ea, $e$ nu are invers și $d$ nu există. Pentru $p = 7$ și $q = 11$ ai $\varphi(77) = 60$. Dintre 5, 13 și 12 merge doar $e = 13$, pentru că 5 și 12 au divizori comuni cu 60 (problema 8).
+
+<Callout kind="warn" title="Inversul se ia modulo φ(n), nu modulo n">
+Pentru $n = 77$ și $e = 13$, inversul modulo $\varphi(n) = 60$ este $d = 37$. Modulo 77 ai obține 6. Încearcă-le pe $m = 2$: $c = 2^{13} \bmod 77 = 30$. Apoi $30^{37} \bmod 77 = 2$, corect, dar $30^{6} \bmod 77 = 36$. Cheia greșită nu dă nicio eroare, doar un alt mesaj.
+</Callout>
+
+## Criptarea și decriptarea
+
+<Example title="„No” ajunge la Bob">
+Alice scrie fiecare literă cu două cifre, de la A = 00 la Z = 25. N devine 13, O devine 14, deci $m = 1314$. Apoi:
+
+$$
+c = 1314^{343} \bmod 159\,197 = 33\,677.
+$$
+
+Bob aplică exponentul lui:
+
+$$
+m = 33\,677^{12\,007} \bmod 159\,197 = 1314,
+$$
+
+adică 13 și 14: „No”.
+
+<Figure caption="Exemplul 1.4.1 dintr-o privire. Albastru: public. Portocaliu: doar la Bob." description="În dreapta, Bob are p = 397, q = 401 și φ(n) = 158 400, din care obține d = 12 007. El publică n = 159 197 și e = 343, care ajung la Alice, în stânga. Alice transformă „No” în m = 1314 și calculează c = m la puterea e modulo n. Pe canal trece c = 33 677, iar Eva vede n, e și c. Bob calculează m = c la puterea d modulo n și obține 1314, adică „No”.">
+  <RsaFlow />
+</Figure>
+</Example>
+
+<Callout kind="slide-erratum">
+Slide-ul 58 din materialul teoretic (Figura 1.4.3) dă cheia publică (59197, 343); valoarea corectă este **(159197, 343)**, ca pe slide-ul 57, pentru că 397 · 401 = 159 197. Cu modulul tipărit, 1314 s-ar cripta în 15 064, nu în 33 677 (lib/pk/rsa.ts).
+</Callout>
+
+<Callout kind="def" title="Criptarea și decriptarea RSA (slide-urile 34 și 38)">
+Pentru fiecare bloc numeric $m$ cu $0 \le m < n$:
+
+$$
+c = m^e \bmod n, \qquad m = c^d \bmod n.
+$$
+</Callout>
+
+De ce se anulează cele două puteri? Pentru că $ed$ este un multiplu de $\varphi(n)$ plus 1, iar o putere al cărei exponent este multiplu de $\varphi(n)$ dă restul 1 dacă $m$ și $n$ sunt prime între ele. Rămâne $m \cdot 1 = m$. Demonstrația acoperă și celelalte valori ale lui $m$.
+
+<Solution title="Demonstrație: decriptarea dă înapoi mesajul">
+Vrem $m^{ed} \equiv m \pmod n$ pentru **orice** $0 \le m < n$. Din generarea cheilor, $ed = 1 + k(p-1)(q-1)$ pentru un întreg $k \ge 0$.
+
+**Modulo $p$.** Ai două cazuri.
+
+- Dacă $p$ divide $m$, ambele părți sunt 0 modulo $p$.
+- Altfel, mica teoremă a lui Fermat spune $m^{p-1} \equiv 1 \pmod p$, deci
+$$
+\begin{aligned}
+m^{ed} &= m \cdot \left(m^{p-1}\right)^{k(q-1)}\\
+&\equiv m \cdot 1 = m \pmod p.
+\end{aligned}
+$$
+
+**Modulo $q$.** La fel, cu rolurile schimbate: $m^{ed} \equiv m \pmod q$.
+
+**Modulo $n$.** Diferența $m^{ed} - m$ se divide și cu $p$, și cu $q$. Ele sunt prime **distincte**, deci diferența se divide cu $pq = n$. Cum $0 \le m < n$, restul împărțirii lui $m^{ed}$ la $n$ este chiar $m$.
+
+Observă unde s-a folosit $p \ne q$ și unde s-a folosit $m < n$. Nu a fost nevoie ca $m$ și $n$ să fie prime între ele.
+</Solution>
+
+## De la text la blocuri
+
+RSA lucrează cu numere mai mici decât $n$. Un text lung îl tai în blocuri, iar mărimea blocului o decide cel mai rău caz, nu mesajul pe care îl ai în față.
+
+<Example title="Două litere sunt prea mult pentru n = 187 (problema 10)">
+Aici codificarea este alta: spațiu = 00, A = 01, …, Z = 26.
+
+| Bloc | Cifre | $m$ | $m < 187$? |
+| --- | --- | --- | --- |
+| AB | 0102 | 102 | da |
+| BA | 0201 | 201 | nu |
+
+Dacă reduci BA „ca să încapă”, obții $201 \bmod 187 = 14$. Dar 14 este și blocul 0014, adică un spațiu urmat de N. Cele două blocuri au devenit identice **înainte** de criptare, deci nicio cheie nu le mai poate deosebi.
+
+Cel mai mare bloc de două caractere este ZZ = 2626. Cum $2626 > 187$ și $26 < 187$, blocul are un singur caracter.
+</Example>
+
+<Callout kind="def" title="Lungimea blocului">
+Alegi cel mai mare $L$ pentru care **orice** bloc de $L$ caractere dă un număr strict mai mic decât $n$. La decriptare scrii fiecare număr pe exact $2L$ cifre, cu zerouri în față.
+</Callout>
+
+Cu cheia lui Bob, cel mai mare bloc de două litere este 2525, iar cel de trei litere, 252 525, depășește 159 197. Deci $L = 2$.
+
+<Callout kind="warn" title="Spune ce codificare folosești">
+În materialele cursului apar două: A = 00 … Z = 25 în Exemplul 1.4.1 și spațiu = 00, A = 01 … Z = 26 în probleme. „No” este 1314 în prima și 1415 în a doua. Zerourile din față contează în ambele: în prima, „AN” este 0013, iar Bob primește numărul 13. Fără lungimea fixă de 4 cifre, citește doar „N”.
+</Callout>
+
+## Ce are de spart Eva
+
+Eva cunoaște $n$, $e$ și $c$ și caută $m$ cu $m^e \equiv c \pmod n$. Ea trebuie deci să extragă **rădăcina de ordinul $e$ modulo $n$**.
+
+<Callout kind="note" title="Rădăcină, nu logaritm">
+Slide-ul 47 din materialul teoretic pomenește și logaritmul discret. Acolo necunoscuta este exponentul: știi $a$ și $a^x$, cauți $x$. La RSA exponentul $e$ e public, iar necunoscuta este **baza**. Logaritmul discret stă la baza sistemului [Elgamal](/cryptography/public-key/elgamal/).
+</Callout>
+
+Drumul cunoscut spre rădăcină trece prin $d$, iar spre $d$ prin factorii lui $n$. De aceea securitatea RSA depinde de cât de greu e să factorizezi $n$.
+
+<Example title="Eva factorizează 159 197 din prima încercare">
+Caută $n$ ca diferență de pătrate. Primul pătrat mai mare decât $n$ este $399^2 = 159\,201$, iar
+
+$$
+\begin{aligned}
+399^2 - n &= 4 = 2^2\\
+n &= (399 - 2)(399 + 2)\\
+&= 397 \cdot 401.
+\end{aligned}
+$$
+
+A mers atât de repede pentru că 397 și 401 sunt aproape egale. Nici $\varphi(n)$ nu are voie să scape: $n - \varphi(n) + 1 = 798$ este chiar $p + q$, iar din sumă și produs afli ambele numere. (Metoda diferenței de pătrate, a lui Fermat, completează materialele cursului.)
+</Example>
+
+<Callout kind="def" title="Alegerea parametrilor (materialul teoretic, slide-urile 51 și 61)">
+- $p$ și $q$ au lungimi apropiate în biți, dar valorile sunt **depărtate** între ele.
+- $p - 1$ și $q - 1$ au fiecare câte un factor prim mare.
+- $e$ este de obicei 3, 17, 257 sau, recomandat, $65\,537 = 2^{16} + 1$.
+- După generare, $p$, $q$ și $\varphi(n)$ se șterg sau se păstrează la fel de secret ca $d$.
+</Callout>
+
+<Callout kind="warn" title="1024 de biți nu mai ajung">
+Slide-ul 61 recomandă un $n$ de 1024 de biți. Astăzi minimul este **2048 de biți**, adică 617 cifre: îl cere și Laboratorul 4, iar NIST SP 800-57 îi atribuie 112 biți de securitate, acceptați până în 2030. Pentru 128 de biți de securitate ai nevoie de un $n$ de 3072 de biți.
+</Callout>
+
+## RSA brut nu este suficient
+
+Aceeași cheie și același mesaj dau mereu același criptotext. Eva nu trebuie să factorizeze nimic: criptează cu cheia publică toate cele $26^2 = 676$ de blocuri de două litere și îl caută pe 33 677 în listă. O cheie mai lungă nu o oprește, pentru că lista rămâne la fel de scurtă.
+
+De aceea, în practică, mesajul se codifică întâi cu octeți aleatori ([RSA-OAEP](/cryptography/public-key/rsa-oaep/)), iar RSA criptează de obicei doar o cheie simetrică scurtă ([criptarea hibridă](/cryptography/public-key/key-distribution/)).
+
+## Verifică-te
+
+<Check q="m5-quiz#rsa-compute-d" />
+
+<Check q="m5-quiz#rsa-d-modulus" />
+
+## Sarcină
+
+În [Laboratorul 4](/cryptography/public-key/lab-4/), partea „RSA simplu” îți cere să implementezi exact pașii din această lecție. Aplicația trebuie să respingă $m \ge n$, $p = q$, numerele care nu sunt prime și $\gcd(e, \varphi(n)) \ne 1$. Pentru fiecare verificare, spune ce s-ar strica fără ea.
+
+## Resurse suplimentare
+
+- [NIST SP 800-57 Part 1 Rev. 5](https://csrc.nist.gov/pubs/sp/800/57/pt1/r5/final), §5.6: ce nivel de securitate oferă fiecare lungime de cheie.
+- [RFC 8017, PKCS #1 v2.2](https://www.rfc-editor.org/rfc/rfc8017), §3 și §5.1: cheile și operațiile RSA așa cum sunt standardizate.

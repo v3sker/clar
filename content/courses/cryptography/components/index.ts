@@ -19,9 +19,13 @@ export { FeistelSteps } from "./BlockSteppers";
 export { AesState, AesRoundSteps, AesCipherRounds, AesKeyExpansionSteps, AesRoundKeys, AesSbox } from "./AesSteppers";
 // Module 4c (block-ciphers: 3DES, DES-X, modes of operation): logic in ../lib/block/triple and ../lib/block/modes.
 export { TripleSteps, DesxGrid, ModeSteps, ModeDiagram, ErrorTable, EcbCbcPicture } from "./ModeSteppers";
+// Module 5a (public-key: key distribution, trapdoors): logic in ../lib/pk/keycount.
+export { KeyNetwork, HybridScene, FactorDemo, TrapdoorMap } from "./KeyDistribution";
 // Module 5b (public-key: knapsack, Merkle–Hellman): logic in ../lib/pk/knapsack.
 export { BackpackBars, FiveBitCode, GreedySteps, MhKeySteps, MhDecryptSteps, MhAttackScene } from "./Knapsack";
 // Module 5d (public-key: RSA-OAEP, Miller–Rabin): logic in ../lib/pk/oaep and ../lib/pk/miller-rabin.
 export { OaepDiagram, OaepEncodeSteps, OaepDecodeSteps, Mgf1Grid, MillerRabinSteps } from "./OaepPrimality";
 // Module 5e (public-key: Elgamal, elliptic curves): logic in ../lib/pk/elgamal and ../lib/pk/curve.
 export { PowerScatter, ElgamalScene, ElgamalSteps, RealCurve, CurveGrid, ScalarSteps, EcElgamalSteps, EncodeSteps, MvSteps } from "./CurveInstruments";
+// Module 5c (public-key: RSA, modular exponentiation): logic in ../lib/pk/rsa and ../lib/pk/square-multiply.
+export { RsaKeySteps, RsaFlow, SquareMultiplySteps } from "./RsaInstruments";

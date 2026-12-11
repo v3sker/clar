@@ -1,10 +1,173 @@
 ---
 title: "Exponențiere modulară și inverse"
-description: "Square-and-multiply și algoritmul lui Euclid extins."
+description: "Cum calculezi 5 la puterea 596 din 12 înmulțiri și cum obții exponentul privat d cu Euclid extins."
 overview:
-  - "Square-and-multiply și algoritmul lui Euclid extins."
-draft: true
-sources: ["Criptografie_Tema5_2026_Prezentare_Revizuita", "Materialul teoretic - Tema N5 (ro, ru)", "Sisteme_cheie_publica_Probleme_rezolvari_variante_evaluare_v2", "Criptografie_Laborator_4_Cheie_publica_Merkle_Hellman_RSA_2026", "Tema 5. Sarcini pentru lucrul individual", "Tema 5. Întrebări pentru autoevaluare"]
+  - "De ce poți reduce modulo n după fiecare înmulțire, fără să schimbi rezultatul."
+  - "Square-and-multiply, bit cu bit, pe tabelul din curs: 5⁵⁹⁶ mod 1234."
+  - "Câte înmulțiri costă o putere și de ce se preferă e = 65 537."
+  - "Inversul modular cu algoritmul lui Euclid extins, inclusiv exponentul d din lecția RSA."
+duration: 20
+draft: false
+sources:
+  - "Materialul teoretic - Tema N5 (ro), slides 83–87 (Anexe: Repeated square and multiply, Exemplul 1.4.2, Tabelul 1.4.1)"
+  - "Materialul teoretic - Tema N5 (ro), slides 88–90 (Anexe: inversul multiplicativ, Euclid extins, Exemplul 1.4.3) și 61 (alegerea lui e)"
+  - "Sisteme_cheie_publica (Probleme, rezolvări, variante de evaluare, v2), problema 9 (exponențiere modulară eficientă)"
+  - "Criptografie_Tema5_2026_Prezentare_Revizuita, slides 35–38 (costul operațiilor, calculul lui d)"
 ---
 
-În pregătire.
+## Introducere
+
+Cât este $5^{596} \bmod 1234$? Dacă scrii întâi puterea, obții un număr de 417 cifre, pe care abia apoi îl împarți la 1234. Iar 596 e un exponent mic. Exponentul privat al unei chei RSA de 2048 de biți are vreo 600 de **cifre**: înmulțind pe rând, n-ai termina niciodată.
+
+Și totuși telefonul tău face asta la fiecare conexiune securizată cu RSA. Trucul încape pe o foaie: pentru $5^{596} \bmod 1234$ ajung 12 înmulțiri, iar niciun număr reținut nu trece de 1233.
+
+## Reduci pe drum
+
+<Example title="13⁸ mod 55 din trei înmulțiri (problema 9)">
+Ridici la pătrat și reduci imediat:
+
+$$
+\begin{aligned}
+13^2 &= 169 \equiv 4 \pmod{55}\\
+13^4 &\equiv 4^2 = 16 \pmod{55}\\
+13^8 &\equiv 16^2 = 256 \equiv 36 \pmod{55}
+\end{aligned}
+$$
+
+Fiecare ridicare la pătrat **dublează** exponentul. Trei pași te duc la puterea 8, zece pași la puterea 1024.
+</Example>
+
+<Callout kind="def" title="Reducerea intermediară">
+$(a \cdot b) \bmod n = \big((a \bmod n)(b \bmod n)\big) \bmod n$. Poți reduce după fiecare înmulțire, iar rezultatul final nu se schimbă.
+</Callout>
+
+<Callout kind="warn">
+Reduci baza și rezultatele, **nu exponentul**, cel puțin nu modulo $n$. Dacă înlocuiești 56 cu $56 \bmod 55 = 1$, din $2^{56} \bmod 55$ rămâne 2, dar valoarea corectă este 31. Exponentul se reduce modulo $\varphi(n)$ (aici $\varphi(55) = 40$ și $2^{56} \equiv 2^{16}$), dacă baza și $n$ sunt prime între ele, iar Eva nu știe $\varphi(n)$.
+</Callout>
+
+## Square-and-multiply
+
+Pătratele îți dau numai exponenții 1, 2, 4, 8, … Dar orice exponent este o sumă de asemenea puteri, iar suma o citești din scrierea binară:
+
+$$
+\begin{aligned}
+596 &= 512 + 64 + 16 + 4\\
+5^{596} &= 5^{512} \cdot 5^{64} \cdot 5^{16} \cdot 5^{4}
+\end{aligned}
+$$
+
+<Example title="5⁵⁹⁶ mod 1234 (Exemplul 1.4.2, Tabelul 1.4.1)">
+$A$ parcurge pătratele $5, 5^2, 5^4, 5^8, \dots$, iar $b$ adună în produs doar pe cele marcate cu bitul 1. Biții sunt citiți de la cel mai puțin semnificativ (little-endian): $k_0$ e primul.
+
+<SquareMultiplySteps a={5} k={596} n={1234} />
+
+Rezultatul este $5^{596} \bmod 1234 = 1013$.
+</Example>
+
+<Callout kind="def" title="Repeated square and multiply (materialul teoretic, slide-urile 85–86)">
+Exponentul este $k = \sum_{i=0}^{t} k_i 2^i$.
+
+1. $b := 1$. Dacă $k = 0$, returnezi $b$.
+2. $A := a$. Dacă $k_0 = 1$, atunci $b := a$.
+3. Pentru $i = 1, \dots, t$: întâi $A := A^2 \bmod n$, apoi, dacă $k_i = 1$, $b := A \cdot b \bmod n$.
+4. Returnezi $b = a^k \bmod n$.
+</Callout>
+
+<Callout kind="warn" title="Atenție la sensul biților">
+De obicei scrii $596 = 1001010100_2$, cu bitul cel mai semnificativ primul. Tabelul îi vrea invers: 0010101001. Dacă încurci sensul, calculezi $5^{169}$ și obții 109. Cealaltă capcană: la $i = 0$ **nu** ridici la pătrat, pentru că $A = a^{2^0} = a$.
+</Callout>
+
+Aceeași metodă decriptează. Cu cheia $n = 55$, $e = 3$, $d = 27$, mesajul $m = 7$ devine $c = 7^3 \bmod 55 = 13$, iar $27 = 16 + 8 + 2 + 1$ (problema 9):
+
+<SquareMultiplySteps a={13} k={27} n={55} title="Decriptarea: 13²⁷ mod 55" />
+
+<Solution title="Criptarea lui „No” din lecția RSA, pas cu pas">
+<SquareMultiplySteps a={1314} k={343} n={159197} />
+
+Este chiar $c = 33\,677$ din [Exemplul 1.4.1](/cryptography/public-key/rsa/).
+</Solution>
+
+## Cât costă o putere
+
+<Example title="Numeri înmulțirile">
+Exponentul 596 are 10 biți, dintre care patru sunt 1. Faci 9 ridicări la pătrat și 3 înmulțiri: primul bit 1 doar copiază $A$ în $b$. În total 12, față de 595 dacă înmulțeai pe rând.
+
+| Exponent | Biți | Biți de 1 | Pătrate | Înmulțiri |
+| --- | --- | --- | --- | --- |
+| 596 | 10 | 4 | 9 | 3 |
+| $e = 343$ | 9 | 6 | 8 | 5 |
+| $d = 12\,007$ | 14 | 10 | 13 | 9 |
+| $e = 65\,537$ | 17 | 2 | 16 | 1 |
+</Example>
+
+<Callout kind="key" title="Regula">
+Un exponent de $t + 1$ biți cere $t$ ridicări la pătrat și cel mult $t$ înmulțiri. Pentru 2048 de biți sunt cel mult 4094 de operații, nu $2^{2048}$.
+</Callout>
+
+Ultimul rând explică alegerea din practică. $65\,537 = 2^{16} + 1$ are numai doi biți de 1, deci criptarea costă 17 operații (slide-ul 61). Decriptarea e mult mai lentă, pentru că $d$ iese mare și are cam jumătate dintre biți egali cu 1.
+
+<Callout kind="warn">
+Nu poți alege un $d$ mic ca să grăbești decriptarea. $d$ rezultă din $e$, iar un $d$ prea mic poate fi recuperat din cheia publică (atacul lui Wiener). Observația completează materialele cursului.
+</Callout>
+
+## Inversul modular
+
+În lecția RSA, pasul $d = e^{-1} \bmod \varphi(n)$ a rămas neexplicat. Cauți un număr care, înmulțit cu $e$, dă restul 1.
+
+<Example title="11⁻¹ mod 26 (Exemplul 1.4.3)">
+Coloanele $r$ sunt algoritmul lui Euclid obișnuit, pornit de la 26 și 11. Coloanele $t$ aplică aceeași regulă, cu același cât $q$, pornind de la 0 și 1. La fiecare rând nou, perechile se mută cu un loc la stânga.
+
+| $q$ | $r_1$ | $r_2$ | $r$ | $t_1$ | $t_2$ | $t$ |
+| --- | --- | --- | --- | --- | --- | --- |
+| 2 | 26 | 11 | 4 | 0 | 1 | −2 |
+| 2 | 11 | 4 | 3 | 1 | −2 | 5 |
+| 1 | 4 | 3 | 1 | −2 | 5 | −7 |
+| 3 | 3 | 1 | 0 | 5 | −7 | 26 |
+| | **1** | 0 | | **−7** | 26 | |
+
+Primul rând: $q = \lfloor 26/11 \rfloor = 2$, $r = 26 - 2 \cdot 11 = 4$, $t = 0 - 2 \cdot 1 = -2$.
+
+La final $r_1 = 1$ și $t_1 = -7$, deci inversul este $-7 + 26 = 19$. Verificare: $11 \cdot 19 = 209 = 8 \cdot 26 + 1$.
+</Example>
+
+<Callout kind="def" title="Inversul cu Euclid extins (slide-urile 88–89)">
+Pornești cu $r_1 = n$, $r_2 = a$, $t_1 = 0$, $t_2 = 1$. Cât timp $r_2 > 0$:
+
+$$
+\begin{aligned}
+q &= \lfloor r_1 / r_2 \rfloor\\
+r &= r_1 - q\,r_2\\
+t &= t_1 - q\,t_2
+\end{aligned}
+$$
+
+apoi $(r_1, r_2) := (r_2, r)$ și $(t_1, t_2) := (t_2, t)$. Dacă la sfârșit $r_1 = 1$, atunci $a^{-1} = t_1 \bmod n$. Altfel $\gcd(a, n) \ne 1$ și inversul nu există.
+</Callout>
+
+<Solution title="De ce t₁ este inversul">
+Pe fiecare rând rămâne adevărat că $r_1 \equiv a \cdot t_1$ și $r_2 \equiv a \cdot t_2 \pmod n$.
+
+**La început**, $n \equiv a \cdot 0$ și $a \equiv a \cdot 1 \pmod n$.
+
+**La fiecare pas**, $r = r_1 - q\,r_2 \equiv a\,t_1 - q\,a\,t_2 = a\,(t_1 - q\,t_2) = a\,t \pmod n$. Noua pereche păstrează proprietatea.
+
+**La sfârșit** $r_1 = \gcd(a, n)$. Dacă acesta este 1, atunci $1 \equiv a \cdot t_1 \pmod n$, adică $t_1$ este inversul lui $a$.
+</Solution>
+
+Acum exponentul privat din Exemplul 1.4.1. Stepper-ul de mai jos este cel din [lecția despre cifrul afin](/cryptography/classical-ciphers/affine-cipher/): pornește cu $a$ înaintea lui $n$, așa că primul pas, cu $q = 0$, doar le schimbă între ele. Coloana $x_0$ joacă rolul lui $t_1$.
+
+<EuclidSteps a={343} n={158400} />
+
+<Callout kind="warn">
+$t_1$ poate ieși negativ, ca la 11 și 26. Nu ștergi semnul: aduni $n$. Iar la RSA, „$n$” din tabel este $\varphi(n)$, nu modulul cheii.
+</Callout>
+
+## Verifică-te
+
+<Check q="m5-quiz#modexp-power" />
+
+<Check q="m5-quiz#modexp-inverse" />
+
+## Sarcină
+
+[Laboratorul 4](/cryptography/public-key/lab-4/) îți cere să afișezi pașii calculului lui $d$ și tabelul exponențierii în ambele direcții, pentru cheia $n = 3233$, $e = 17$. Ca să te verifici: $d = 2753$, iar mesajul 65 se criptează în 2790. Tabelele le construiești singur.

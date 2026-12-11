@@ -1,10 +1,127 @@
 ---
 title: "Problema distribuirii cheilor"
-description: "Câte chei îi trebuie unei rețele și cum ajută criptarea hibridă."
+description: "Câte chei îi trebuie unei rețele, ce rezolvă cheia publică și de ce se combină cu un cifru simetric."
 overview:
-  - "Câte chei îi trebuie unei rețele și cum ajută criptarea hibridă."
-draft: true
-sources: ["Criptografie_Tema5_2026_Prezentare_Revizuita", "Materialul teoretic - Tema N5 (ro, ru)", "Sisteme_cheie_publica_Probleme_rezolvari_variante_evaluare_v2", "Criptografie_Laborator_4_Cheie_publica_Merkle_Hellman_RSA_2026", "Tema 5. Sarcini pentru lucrul individual", "Tema 5. Întrebări pentru autoevaluare"]
+  - "Câte chei cere o rețea în modelul simetric și câte în modelul cu cheie publică."
+  - "Câte chei noi apar când se alătură utilizatori."
+  - "De ce o cheie publică trebuie verificată, deși nu e secretă."
+  - "Cum transmiți un fișier mare prin criptare hibridă."
+duration: 15
+draft: false
+sources:
+  - "Criptografie_Tema5_2026_Prezentare_Revizuita, slides 4–11"
+  - "Materialul teoretic - Tema N5 - ru, pag. 4–11"
+  - "Sisteme de criptare cu cheie publică: probleme, rezolvări și variante de evaluare (v2), problemele 1 și 2"
 ---
 
-În pregătire.
+## Introducere
+
+Cinci colegi vor să-și scrie în privat, fiecare cu fiecare, cu un cifru simetric. Au nevoie de 10 chei secrete. Vine al șaselea și mai trebuie 5, câte una pentru fiecare coleg vechi. Iar fiecare cheie trebuie dusă cumva la ambii oameni, fără s-o vadă nimeni pe drum.
+
+Mută cursorul și compară cu varianta în care fiecare publică o singură cheie:
+
+<KeyNetwork />
+
+## Numeri cheile
+
+<Example title="O rețea de 12 utilizatori (problema 1)">
+Oricare doi utilizatori trebuie să poată comunica confidențial.
+
+**Modelul simetric.** Fiecare dintre cei 12 are câte o cheie cu ceilalți 11. Înmulțirea $12 \cdot 11$ numără fiecare cheie de două ori, o dată de la fiecare capăt, deci împarți la 2: ${12 \cdot 11 / 2 = 66}$ de chei.
+
+**Modelul cu cheie publică.** Fiecare are o pereche: 12 chei private și 12 chei publice.
+
+**Vine al 13-lea.** În modelul simetric are nevoie de o cheie cu fiecare dintre cei 12, deci apar 12 chei noi și totalul devine 78. În modelul cu cheie publică apare o singură pereche nouă.
+</Example>
+
+<Callout kind="def" title="Numărul de chei">
+Pentru $n$ utilizatori care comunică în perechi:
+
+- modelul simetric cere $\dfrac{n(n-1)}{2}$ chei secrete;
+- modelul cu cheie publică cere $n$ perechi publică–privată.
+
+Dacă se alătură $u$ utilizatori, apar $nu + \dfrac{u(u-1)}{2}$ chei simetrice noi, dar numai $u$ perechi noi.
+</Callout>
+
+Termenul $u(u-1)/2$ numără cheile dintre noii veniți. Se uită ușor când $u > 1$.
+
+Diferența explodează la scară mare. Pentru un milion de utilizatori, modelul simetric cere 499 999 500 000 de chei, adică aproximativ $5 \cdot 10^{11}$. Modelul cu cheie publică cere un milion de perechi.
+
+<Callout kind="slide-erratum">
+Slide-ul 9 și figura 1.1.1 din materialul teoretic scriu „$n(n-1)/2$ perechi de chei” pentru modelul simetric. Corect este $n(n-1)/2$ **chei**, câte una pentru fiecare pereche de utilizatori. Pentru $n = 5$ sunt 10 chei, cum spune și textul slide-ului (`lib/pk/concepts.test.ts`).
+</Callout>
+
+<Callout kind="warn" title="O singură cheie comună nu rezolvă problema">
+Ai putea da tuturor celor 12 aceeași cheie. Ai avea o cheie în loc de 66, dar oricare membru ar putea citi mesajele celorlalți doi câte doi. Iar dacă se scurge cheia, cade toată rețeaua, nu o singură legătură.
+</Callout>
+
+## Cutia poștală
+
+Gândește-te la o cutie poștală de pe stradă. Oricine poate strecura o scrisoare prin fantă. Numai cine are cheia cutiei o poate scoate. Nu trebuie să vă întâlniți dinainte ca să-ți scriu.
+
+Fanta este **cheia publică** (public key), iar cheia cutiei este **cheia privată** (private key). Dacă $m$ este mesajul și $c$ textul criptat, Alice îi scrie lui Bob așa:
+
+$$
+\begin{aligned} c &= E_{K_{pub,B}}(m), \\ m &= D_{K_{priv,B}}(c). \end{aligned}
+$$
+
+Alice folosește cheia lui Bob, nu pe a ei. Bob nu-și trimite nimănui cheia privată. Pentru ca sistemul să fie sigur, aflarea lui $K_{priv,B}$ din $K_{pub,B}$ trebuie să fie dificilă din punct de vedere computațional. Schemele celor două modele sunt desenate în [modulul 1](/cryptography/fundamentals/symmetric-and-asymmetric/).
+
+<Callout kind="warn" title="Publică nu înseamnă verificată">
+Cheia publică nu cere secret, dar cere **autenticitate**. Eva poate lipi numele lui Bob pe cutia ei poștală. Dacă Alice nu verifică, mesajul pleacă bine criptat, dar pentru Eva. De aceea legătura dintre cheie și titular se confirmă, de exemplu printr-un certificat.
+</Callout>
+
+## De ce nu criptăm totul cu cheia publică
+
+| Criteriu | Simetrică | Cu cheie publică |
+|---|---|---|
+| Chei | una, comună celor doi | o pereche publică–privată |
+| Distribuire | cere un canal sigur | cheia publică poate circula liber, dar trebuie verificată |
+| Viteză | de regulă mai rapidă | de regulă mai lentă |
+| Potrivită pentru | volume mari de date | stabilirea cheilor, date scurte, semnături |
+
+Pe lângă viteză, contează și mărimea. O cheie RSA de 2048 de biți, cu schema [OAEP](/cryptography/public-key/rsa-oaep/) și SHA-256, criptează cel mult 190 de octeți odată. Un fișier de un milion de octeți ar cere 5264 de operații RSA.
+
+Fiecare model e bun exact unde celălalt e slab, așa că se folosesc împreună:
+
+<HybridScene />
+
+<Example title="Transmiterea unui fișier (problema 2)">
+Alice generează cheia de sesiune $k$ și calculează două componente:
+
+$$
+\begin{aligned} C_k &= E_{K_{pub,B}}(k), \\ C_M &= E_k(M). \end{aligned}
+$$
+
+Trimite $(C_k, C_M)$ și parametrii publici ai cifrului simetric, de exemplu un nonce. Bob lucrează în ordine:
+
+$$
+\begin{aligned} k &= D_{K_{priv,B}}(C_k), \\ M &= D_k(C_M). \end{aligned}
+$$
+
+**Dacă Alice ia din greșeală cheia publică a lui Carol?** Atunci $k$ se recuperează cu cheia privată a lui Carol. Carol poate afla $k$ dacă primește $C_k$, iar Bob nu poate. Greșeala nu se vede la criptare: calculul merge la fel de bine cu orice cheie publică.
+</Example>
+
+<Callout kind="def" title="Criptarea hibridă (hybrid encryption)">
+1. Expeditorul generează o **cheie de sesiune** (session key) aleatoare.
+2. Criptează cheia de sesiune cu cheia publică a destinatarului.
+3. Criptează datele cu un algoritm simetric, folosind cheia de sesiune.
+
+Partea asimetrică rezolvă distribuirea cheii, iar partea simetrică oferă viteza.
+</Callout>
+
+<Callout kind="warn">
+Criptarea ascunde fișierul, dar nu arată dacă a fost modificat pe drum. În practică, partea simetrică folosește criptare autentificată, cu o etichetă de verificare, iar partea asimetrică folosește o schemă sigură, nu RSA brut.
+</Callout>
+
+Rămâne o întrebare: cum poate exista o cheie cu care oricine încuie, dar nu poate descuia? Răspunsul este în [lecția următoare](/cryptography/public-key/trapdoor-functions/).
+
+## Verifică-te
+
+<Check q="m5-quiz#keycount-growth" />
+
+<Check q="m5-quiz#hybrid-order" />
+
+## Sarcină
+
+În documentul *Sisteme de criptare cu cheie publică: probleme, rezolvări și variante de evaluare*, variantele V1–V4 ale problemelor 1 și 2 nu au rezolvare. Încearcă-le după această lecție. La problema 1, desenează întâi graful pentru o rețea mică și verifică formula pe el.

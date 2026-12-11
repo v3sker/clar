@@ -8,6 +8,43 @@ description: Distribuirea cheilor, funcții cu trapă, Merkle–Hellman, RSA și
 draft: true
 questions:
   # --- M5a: keys and trapdoors (lessons key-distribution, trapdoor-functions) ---
+  - id: keycount-growth
+    type: numeric
+    q: "O rețea are 30 de utilizatori și câte o cheie simetrică pentru fiecare pereche. Se alătură încă 5 utilizatori. Câte chei simetrice noi trebuie generate?"
+    answer: 160
+    explain: "Fiecare dintre cei 5 are nevoie de o cheie cu cei 30 ($5 \\cdot 30 = 150$), iar între ei mai sunt $5 \\cdot 4 / 2 = 10$ chei. Dacă ai obținut 150, ai uitat cheile dintre noii veniți; 595 este totalul de după extindere."
+    tags: [exam]
+
+  - id: hybrid-order
+    type: order
+    q: "Alice îi trimite lui Bob un fișier mare prin criptare hibridă. Ordonează pașii."
+    options:
+      - "Bob generează o pereche de chei și publică cheia publică"
+      - "Alice verifică dacă cheia publică obținută este a lui Bob"
+      - "Alice criptează fișierul cu o cheie de sesiune nouă, iar cheia de sesiune cu cheia publică a lui Bob"
+      - "Bob recuperează cheia de sesiune cu cheia lui privată"
+      - "Bob decriptează fișierul cu cheia de sesiune"
+    answer: [0, 1, 2, 3, 4]
+    explain: "Bob nu poate începe cu fișierul: acesta este criptat simetric, cu o cheie pe care o află abia după ce folosește cheia privată. Verificarea vine înaintea criptării, altfel cheia de sesiune poate ajunge la altcineva."
+    tags: [exam]
+
+  - id: dlog-search
+    type: numeric
+    q: "Găsește cel mai mic $x \\ge 1$ pentru care $3^x \\equiv 7 \\pmod{17}$."
+    answer: 11
+    explain: "Puterile lui 3 modulo 17 sunt 3, 9, 10, 13, 5, 15, 11, 16, 14, 8, 7, deci $x = 11$. Dacă ai răspuns 10, ai numărat înmulțirile cu 3, nu exponentul: primul termen este $3^1$."
+
+  - id: trapdoor-meaning
+    type: single
+    q: "Care descriere se potrivește unei funcții unidirecționale cu trapă?"
+    options:
+      - "Se calculează greu, dar se inversează ușor de către oricine."
+      - "Se calculează ușor și nu poate fi inversată de nimeni, orice informație ar avea."
+      - "Se calculează ușor și se inversează ușor doar de cine știe o informație secretă."
+      - "Se calculează ușor doar de cine știe o informație secretă."
+    answer: 2
+    explain: "Oricine criptează, dar numai cine are trapa decriptează. Dacă inversarea ar fi grea și cu informația secretă, nici destinatarul nu ar putea citi mesajul."
+    tags: [exam]
 
   # --- M5b: knapsack (lessons knapsack, merkle-hellman) ---
   - id: knapsack-greedy-96
@@ -53,6 +90,27 @@ questions:
     options: ["$n$", "$e$", "$\\varphi(n)$", "$p$"]
     answer: 2
     explain: "Condiția este $ed \\equiv 1 \\pmod{\\varphi(n)}$. Inversul modulo $n$ e altul: pentru $n = 77$ și $e = 13$, inversul modulo 77 este 6, dar $13 \\cdot 6 \\equiv 18 \\pmod{60}$; exponentul corect este 37."
+    tags: [exam]
+
+  - id: rsa-compute-d
+    type: numeric
+    q: "Bob alege $p = 11$, $q = 23$ și $e = 7$. Cât este exponentul privat $d$, cu $1 < d < \\varphi(n)$?"
+    answer: 63
+    explain: "$\\varphi(n) = 10 \\cdot 22 = 220$ și $7 \\cdot 63 = 441 = 2 \\cdot 220 + 1$. Răspunsul 217 este inversul lui 7 modulo $n = 253$, nu modulo $\\varphi(n)$."
+    tags: [exam]
+
+  - id: modexp-power
+    type: numeric
+    q: "Calculează $3^{50} \\bmod 77$ cu square-and-multiply."
+    answer: 23
+    explain: "$50 = 32 + 16 + 2$, iar $3^2 \\equiv 9$, $3^{16} \\equiv 25$ și $3^{32} \\equiv 9$, deci $9 \\cdot 25 \\cdot 9 \\equiv 23 \\pmod{77}$. Dacă obții 59, ai citit biții lui 50 în ordine inversă și ai calculat $3^{19}$."
+    tags: [exam]
+
+  - id: modexp-inverse
+    type: numeric
+    q: "Calculează $37^{-1} \\bmod 108$ cu algoritmul lui Euclid extins. Scrie un număr între 0 și 107."
+    answer: 73
+    explain: "Tabelul se termină cu $r_1 = 1$ și $t_1 = -35$, deci inversul este $-35 + 108 = 73$; verificare: $37 \\cdot 73 = 2701 = 25 \\cdot 108 + 1$. Răspunsul 35 pierde semnul minus."
     tags: [exam]
 
   # --- M5d: OAEP and primality (lessons rsa-oaep, miller-rabin) ---
