@@ -141,6 +141,6 @@ The module 5 task statements (last five rows) are flagged in a note on `individu
 | 2 | classical-ciphers | done | #27 | #54 |
 | 3 | stream-ciphers | done (Trivium official vector: #74) | #28, #67–#70 | #66, #71, #72, #73, #76 |
 | 4 | block-ciphers | done | #29, #61–#65 | #60, #82, #83, #84, #85, #86 |
-| 5 | public-key | done | #30, #88–#93 | #94 (scaffold), #95, #96, #98, #99, #100 |
+| 5 | public-key | done | #30, #88–#93 | #94 (scaffold), #95, #96, #98, #99, #100, #101 |
 | 6 | hash-functions | skeleton | | |
 | 7 | user-authentication | skeleton | | |
