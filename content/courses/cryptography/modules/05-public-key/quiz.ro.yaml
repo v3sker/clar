@@ -8,6 +8,43 @@ description: Distribuirea cheilor, funcții cu trapă, Merkle–Hellman, RSA și
 draft: true
 questions:
   # --- M5a: keys and trapdoors (lessons key-distribution, trapdoor-functions) ---
+  - id: keycount-growth
+    type: numeric
+    q: "O rețea are 30 de utilizatori și câte o cheie simetrică pentru fiecare pereche. Se alătură încă 5 utilizatori. Câte chei simetrice noi trebuie generate?"
+    answer: 160
+    explain: "Fiecare dintre cei 5 are nevoie de o cheie cu cei 30 ($5 \\cdot 30 = 150$), iar între ei mai sunt $5 \\cdot 4 / 2 = 10$ chei. Dacă ai obținut 150, ai uitat cheile dintre noii veniți; 595 este totalul de după extindere."
+    tags: [exam]
+
+  - id: hybrid-order
+    type: order
+    q: "Alice îi trimite lui Bob un fișier mare prin criptare hibridă. Ordonează pașii."
+    options:
+      - "Bob generează o pereche de chei și publică cheia publică"
+      - "Alice verifică dacă cheia publică obținută este a lui Bob"
+      - "Alice criptează fișierul cu o cheie de sesiune nouă, iar cheia de sesiune cu cheia publică a lui Bob"
+      - "Bob recuperează cheia de sesiune cu cheia lui privată"
+      - "Bob decriptează fișierul cu cheia de sesiune"
+    answer: [0, 1, 2, 3, 4]
+    explain: "Bob nu poate începe cu fișierul: acesta este criptat simetric, cu o cheie pe care o află abia după ce folosește cheia privată. Verificarea vine înaintea criptării, altfel cheia de sesiune poate ajunge la altcineva."
+    tags: [exam]
+
+  - id: dlog-search
+    type: numeric
+    q: "Găsește cel mai mic $x \\ge 1$ pentru care $3^x \\equiv 7 \\pmod{17}$."
+    answer: 11
+    explain: "Puterile lui 3 modulo 17 sunt 3, 9, 10, 13, 5, 15, 11, 16, 14, 8, 7, deci $x = 11$. Dacă ai răspuns 10, ai numărat înmulțirile cu 3, nu exponentul: primul termen este $3^1$."
+
+  - id: trapdoor-meaning
+    type: single
+    q: "Care descriere se potrivește unei funcții unidirecționale cu trapă?"
+    options:
+      - "Se calculează greu, dar se inversează ușor de către oricine."
+      - "Se calculează ușor și nu poate fi inversată de nimeni, orice informație ar avea."
+      - "Se calculează ușor și se inversează ușor doar de cine știe o informație secretă."
+      - "Se calculează ușor doar de cine știe o informație secretă."
+    answer: 2
+    explain: "Oricine criptează, dar numai cine are trapa decriptează. Dacă inversarea ar fi grea și cu informația secretă, nici destinatarul nu ar putea citi mesajul."
+    tags: [exam]
 
   # --- M5b: knapsack (lessons knapsack, merkle-hellman) ---
 
