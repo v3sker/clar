@@ -23,3 +23,5 @@ export { TripleSteps, DesxGrid, ModeSteps, ModeDiagram, ErrorTable, EcbCbcPictur
 export { OaepDiagram, OaepEncodeSteps, OaepDecodeSteps, Mgf1Grid, MillerRabinSteps } from "./OaepPrimality";
 // Module 5e (public-key: Elgamal, elliptic curves): logic in ../lib/pk/elgamal and ../lib/pk/curve.
 export { PowerScatter, ElgamalScene, ElgamalSteps, RealCurve, CurveGrid, ScalarSteps, EcElgamalSteps, EncodeSteps, MvSteps } from "./CurveInstruments";
+// Module 5c (public-key: RSA, modular exponentiation): logic in ../lib/pk/rsa and ../lib/pk/square-multiply.
+export { RsaKeySteps, RsaFlow, SquareMultiplySteps } from "./RsaInstruments";
