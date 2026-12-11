@@ -1,9 +1,202 @@
 ---
 title: "Laboratorul 4: Merkle–Hellman, RSA și OAEP"
-description: "Trei fluxuri: Merkle–Hellman, RSA simplu și RSA-OAEP."
+description: "O aplicație cu trei fluxuri obligatorii, Merkle–Hellman, RSA simplu și RSA-OAEP, care arată fiecare calcul intermediar."
 kind: lab
-draft: true
-sources: ["Criptografie_Tema5_2026_Prezentare_Revizuita", "Materialul teoretic - Tema N5 (ro, ru)", "Sisteme_cheie_publica_Probleme_rezolvari_variante_evaluare_v2", "Criptografie_Laborator_4_Cheie_publica_Merkle_Hellman_RSA_2026", "Tema 5. Sarcini pentru lucrul individual", "Tema 5. Întrebări pentru autoevaluare"]
+duration: 30
+draft: false
+grading:
+  - "Criteriul minim de acceptare: aplicația rulează la susținere și produce rezultate corecte pentru intrări noi, indicate de profesor."
+  - "Accentul cade pe corectitudinea implementării, transparența calculelor și înțelegerea algoritmilor."
+  - "O implementare corectă, dar fără vizualizarea etapelor intermediare cerute, nu îndeplinește integral condițiile laboratorului."
+  - "Generarea cheilor, algoritmii și operațiile aritmetice esențiale sunt implementate de tine; nu se admite o bibliotecă ce face direct Merkle–Hellman, RSA encrypt/decrypt sau OAEP encode/decode."
+  - "Documentul laboratorului nu conține un barem pe puncte."
+checklist:
+  - { id: own-code, text: "Generarea cheilor, cei trei algoritmi, Euclid extins, square-and-multiply și MGF1 sunt scrise de mine; bibliotecile servesc doar pentru interfață, numere mari, octeți aleatori și hash." }
+  - { id: sections, text: "Interfața are secțiuni separate pentru Merkle–Hellman și RSA, iar la RSA aleg Simplu sau EME–OAEP." }
+  - { id: mh-keys, text: "Merkle–Hellman, cheile: verific toate condițiile și afișez tabelul cu i, aᵢ, suma precedentă, π(i), t·aπ(i), bᵢ și pașii pentru s." }
+  - { id: mh-cycle, text: "Merkle–Hellman, criptarea și decriptarea: arăt blocurile, suma parțială, sy mod m, tabelul greedy și trecerea de la u la x prin π." }
+  - { id: rsa-keys, text: "RSA, cheile: verific primalitatea, calculez n, φ(n), gcd, tabelul Euclid extins și ed mod φ(n) = 1." }
+  - { id: rsa-cycle, text: "RSA simplu: codific textul în blocuri mai mici decât n, arăt square-and-multiply pe biți și refac textul cu zerourile din față." }
+  - { id: oaep-encode, text: "OAEP, codificarea: afișez lHash, PS, DB, seed, ambele măști, ambele XOR-uri și EM, apoi OS2IP, RSA și I2OSP." }
+  - { id: oaep-decode, text: "OAEP, decriptarea: refac seed și DB, fac toate verificările și dau o singură eroare generică." }
+  - { id: vectors, text: "Aplicația reproduce cele două exemple obligatorii (Merkle–Hellman, pagina 8; RSA cu n = 3233, pagina 12) și un rezultat MGF1 independent." }
+  - { id: experiments, text: "Am rulat cele trei experimente comparative, cu date de intrare, calcule, rezultate și o concluzie argumentată." }
+  - { id: edge-cases, text: "Am teste pentru reversibilitate și pentru toate cazurile-limită; intrările greșite dau mesaje clare, fără blocare." }
+  - { id: docs, text: "Am documentația PDF, instrucțiunile de instalare și câte un exemplu reproductibil pentru fiecare flux." }
+  - { id: defense, text: "Am exersat susținerea de 12–15 minute." }
+sources:
+  - "Criptografie, Laborator 4: Cheie publică, Merkle–Hellman, RSA (2026), paginile 2–22"
 ---
 
-În pregătire.
+## Ce construiești
+
+O aplicație desktop sau web, în Python, Java, JavaScript, C, C++ sau C#, cu trei fluxuri, **toate obligatorii**:
+
+| Fluxul | Ce implementezi | Lecțiile |
+|---|---|---|
+| Merkle–Hellman | generarea cheilor, criptarea, decriptarea | [Problema rucsacului](/cryptography/public-key/knapsack/), [Merkle–Hellman](/cryptography/public-key/merkle-hellman/) |
+| RSA simplu | codificarea numerică, criptarea, decriptarea | [RSA](/cryptography/public-key/rsa/), [Exponențiere modulară și inverse](/cryptography/public-key/modular-exponentiation/) |
+| RSA cu EME–OAEP | codificarea și decodificarea OAEP, operațiile RSA | [RSA-OAEP](/cryptography/public-key/rsa-oaep/), [Testul de primalitate Miller–Rabin](/cryptography/public-key/miller-rabin/) |
+
+Aplicația trebuie să **explice vizual** algoritmii, nu doar să afișeze cheile și criptotextul. Pentru fiecare operație se vede tot drumul: date inițiale → calcule intermediare → rezultat.
+
+## Ce ai voie să folosești
+
+| Permis | Nepermis |
+|---|---|
+| biblioteci pentru interfață | o bibliotecă ce face direct Merkle–Hellman |
+| numere întregi mari | `RSA.encrypt` / `RSA.decrypt` gata făcute |
+| generarea sigură a octeților aleatori | `OAEP.encode` / `OAEP.decode` gata făcute |
+| funcția hash standard, de exemplu SHA-256 | |
+
+Separă clar modul demonstrativ, cu parametri mici, de modul OAEP, cu chei de dimensiune adecvată. Merkle–Hellman clasic și RSA fără padding sunt numai didactice.
+
+## Interfața
+
+Ai secțiuni distincte pentru Merkle–Hellman și RSA, iar la RSA alegi între Simplu și EME–OAEP. Fiecare secțiune cuprinde:
+
+- **Generare chei:** parametrii, cheia publică, cheia privată, validările și succesiunea calculelor.
+- **Criptare:** mesajul, codificarea, operațiile numerice și criptotextul.
+- **Decriptare:** criptotextul, operațiile inverse, decodificarea și mesajul recuperat.
+- **Vizualizare:** tabele cu valorile intermediare, în binar, zecimal sau hexazecimal.
+- **Comenzi:** generare, criptare, decriptare, resetare, exemple și, preferabil, Previous / Next step.
+
+Numerele lungi trebuie să poată fi citite, copiate și afișate în altă bază. Lasă utilizatorul să aleagă blocul sau pasul pe care îl urmărește, ca să nu încarci ecranul.
+
+## Fluxul 1: Merkle–Hellman
+
+**Cheile.**
+
+1. Generezi sau introduci $A$, $m$, $t$, $\pi$ și verifici toate condițiile: $A$ super-crescător, $m$ mai mare decât suma, $\gcd(t, m) = 1$, $\pi$ permutare.
+2. Calculezi $s = t^{-1} \bmod m$ cu Euclid extins și arăți pașii.
+3. Construiești $b_i = t \cdot a_{\pi(i)} \bmod m$.
+4. Afișezi cheia publică $B$ și cheia privată $(A, m, t, \pi)$, eventual și $s$.
+
+**Criptarea.** Transformi mesajul în biți și îl împarți în blocuri de câte $r$ biți, cât lungimea lui $A$. Ultimul bloc se completează cu zerouri, dar păstrezi lungimea originală. Pentru fiecare bloc, un tabel arată $i$, $x_i$, $b_i$, produsul $b_i x_i$ și suma parțială până la $y$.
+
+**Decriptarea.**
+
+1. Afișezi $s$, produsul $s \cdot y$, modulul și restul $z = s \cdot y \bmod m$.
+2. Parcurgi $a_r, \dots, a_1$ cu greedy și obții biții $u_j$. Tabelul arată restul înainte, comparația, $u_j$ și restul după.
+3. Refaci ordinea: $x_i = u_{\pi(i)}$, prezentată separat de greedy.
+4. Lipești blocurile, elimini **numai** completarea cunoscută și decodifici.
+
+<Callout kind="note" title="Notațiile laboratorului">
+Laboratorul notează criptotextul cu $y$, restul cu $z$ și biții greedy cu $u$. În [lecție](/cryptography/public-key/merkle-hellman/) și în probleme sunt $c$, $k$ și $z$. Alege una dintre variante și folosește-o peste tot.
+</Callout>
+
+Criptotextul este un șir de **numere întregi**. Nu îl afișa ca text.
+
+## Fluxul 2: RSA simplu
+
+**Cheile.** Generezi două prime distincte și arăți verificarea primalității, de exemplu cu Miller–Rabin. Calculezi $n$ și $\varphi(n)$, alegi $e$ cu $1 < e < \varphi(n)$ și $\gcd(e, \varphi(n)) = 1$, apoi $d$ cu Euclid extins. Afișezi tabelul și verificarea $ed \bmod \varphi(n) = 1$.
+
+**Codificarea.** Accepți un număr $m \in [0, n-1]$ și, separat, un text. Pentru text poți folosi codul din curs: spațiu → 00, A → 01, …, Z → 26. Arăți drumul text → coduri → blocuri și verifici explicit $0 \le m_i < n$ pentru fiecare bloc. În documentație scrii ce faci cu literele mici, diacriticele și caracterele neacceptate.
+
+**Criptarea și decriptarea.** Pentru fiecare bloc:
+
+$$
+c_i = m_i^{\,e} \bmod n, \qquad m'_i = c_i^{\,d} \bmod n.
+$$
+
+Implementezi square-and-multiply. Afișezi exponentul în binar și, la fiecare pas, bitul, pătratul modular, produsul modular și acumulatorul. Arăți separat drumul criptării și drumul decriptării, apoi compari mesajul recuperat cu cel inițial.
+
+## Fluxul 3: RSA cu EME–OAEP
+
+Folosești, de exemplu, SHA-256 și MGF1 cu SHA-256. $M$ și eticheta $L$ sunt șiruri de octeți; implicit, $L$ este vidă.
+
+$$
+\begin{aligned}
+k &= \lceil \mathrm{bitlen}(n) / 8 \rceil, \quad hLen = 32\\
+mLen &\le k - 2hLen - 2
+\end{aligned}
+$$
+
+Verifici $k \ge 2hLen + 2$ și lungimea mesajului **înainte** de codificare. În demonstrația principală cheia are cel puțin 2048 de biți: atunci $k = 256$, iar mesajul are cel mult 190 de octeți.
+
+**Codificarea**, cu toate câmpurile în hexazecimal:
+
+$$
+\begin{aligned}
+lHash &= \mathrm{Hash}(L)\\
+DB &= lHash \,\|\, PS \,\|\, \mathtt{01} \,\|\, M\\
+dbMask &= \mathrm{MGF1}(seed,\ k - hLen - 1)\\
+maskedDB &= DB \oplus dbMask\\
+seedMask &= \mathrm{MGF1}(maskedDB,\ hLen)\\
+maskedSeed &= seed \oplus seedMask\\
+EM &= \mathtt{00} \,\|\, maskedSeed \,\|\, maskedDB
+\end{aligned}
+$$
+
+$PS$ are $k - mLen - 2hLen - 2$ octeți `00`. Seed-ul este aleator, criptografic și **nou la fiecare criptare**.
+
+**Criptarea.** $m = \mathrm{OS2IP}(EM)$, verifici $m < n$, apoi $c = m^e \bmod n$ și $C = \mathrm{I2OSP}(c, k)$, adică exact $k$ octeți, afișați în hexazecimal sau Base64.
+
+**Decriptarea.** Refaci $EM$ cu exponentul $d$, verifici primul octet, apoi desfaci măștile în ordine inversă: întâi $seedMask$, apoi $dbMask$. Verifici $lHash$, zerourile din $PS$ și separatorul `01`, apoi extragi $M$. Dacă ceva nu se potrivește, afișezi **o singură eroare generică**, fără să spui care verificare a eșuat.
+
+**MGF1** este o funcție separată. Pentru ea afișezi $Z$, $maskLen$, contoarele de 4 octeți, intrările în hash și fragmentul rezultat. Explici în interfață rolul lui $lHash$, $PS$, $seed$, $dbMask$ și $seedMask$.
+
+<Callout kind="warn">
+Seed-ul și cheia privată se văd numai în modul local de învățare. Nu le scrie în jurnale și nu le afișa într-o aplicație reală.
+</Callout>
+
+## Vectori de test
+
+Primele două rânduri sunt exemplele obligatorii ale laboratorului. Toate valorile sunt verificate de testele cursului (`lib/pk/`).
+
+| Ce verifici | Date | Rezultat așteptat | Sursa |
+|---|---|---|---|
+| Merkle–Hellman | $A = (2, 3, 7, 14, 30)$, $m = 61$, $t = 17$, $\pi = (3, 1, 5, 2, 4)$, blocul 10110 | $s = 18$, $B = (58, 34, 22, 51, 55)$, $y = 131$, $z = 40$, $u = 01101$, $x = 10110$ | laborator, pagina 8 |
+| RSA simplu, număr | $p = 61$, $q = 53$, $e = 17$, $m = 65$ | $n = 3233$, $\varphi(n) = 3120$, $d = 2753$, $c = 2790$ | laborator, pagina 12 |
+| RSA simplu, text | aceeași cheie, textul „USM ” (cu un spațiu la sfârșit), două caractere în bloc | blocurile 2119 și 1300, criptate 476 și 2506 | calculat de testele cursului |
+| Merkle–Hellman cu altă permutare | datele [problemei 6](/cryptography/public-key/problems/) | $B = (1, 18, 11, 27)$, 1011 → 39 | setul de probleme |
+| $lHash$ pentru $L$ vid, SHA-256 | șirul vid | `e3b0c44298fc1c14 9afbf4c8996fb924 27ae41e4649b934c a495991b7852b855` | materialul teoretic, slide-ul 69 |
+| MGF1 cu SHA-256 | $Z$ = „bar” (3 octeți), $maskLen = 50$ | `382576a7841021cc 28fc4c0948753fb8 312090cea942ea4c 4e735d10dc724b15 5f9f6069f289d61d aca0cb814502ef04 eae1` | calculat de testele cursului, cu două implementări |
+
+Cu $n = 3233$ nu poți testa OAEP: modulul are doar 2 octeți. Pentru OAEP complet, folosește vectorii publici [Project Wycheproof](https://github.com/C2SP/wycheproof), care au și criptotexte greșite pe care trebuie să le refuzi.
+
+Testul obligatoriu, pentru fiecare flux:
+
+$$
+\mathrm{Dec}_{K_{priv}}(\mathrm{Enc}_{K_{pub}}(M)) = M.
+$$
+
+## Cele trei experimente
+
+1. **RSA simplu și RSA–OAEP.** Criptezi de două ori același mesaj, cu aceeași pereche de chei, de dimensiune potrivită pentru OAEP. Compari caracterul determinist al RSA simplu cu cel aleator al OAEP.
+2. **Merkle–Hellman, un bit schimbat.** Schimbi un bit al blocului clar, compari sumele și explici contribuția elementului corespunzător din cheia publică.
+3. **Codificarea și lungimile.** Testezi mesaje de un bloc și de mai multe blocuri la sistemele didactice, apoi limita de octeți la OAEP.
+
+La fiecare prezinți datele de intrare, calculele relevante, rezultatele și o concluzie argumentată.
+
+## Cazuri-limită
+
+Aplicația le tratează cu mesaje clare, fără să se blocheze și fără să piardă datele:
+
+| Componenta | Ce testezi |
+|---|---|
+| Toate | mesajul recuperat coincide exact cu cel inițial |
+| Merkle–Hellman | vector care nu e super-crescător, modul prea mic, $\gcd(t, m) \ne 1$, permutare greșită, completarea ultimului bloc |
+| RSA simplu | $p$ sau $q$ neprim, $p = q$, exponent incompatibil, $m \ge n$, codificare ambiguă, blocuri multiple |
+| RSA–OAEP | cheie prea mică, mesaj prea lung, etichetă diferită, criptotext modificat, lungime greșită, octeți alterați |
+| MGF1 | exact lungimea cerută și comparația obligatorie cu un rezultat independent |
+
+## Ce predai
+
+1. Codul-sursă complet, cu module distincte pentru Merkle–Hellman, RSA, EME–OAEP și interfață.
+2. Instrucțiunile de instalare și rulare, cu dependențele.
+3. Aplicația funcțională, cu vizualizarea calculelor intermediare.
+4. Documentația PDF: explicații teoretice, algoritmi sau pseudocod, alegerea codificărilor, exemple de rulare, teste și concluzii. Explici și diferența dintre cheia publică și cea privată, rolul transformărilor modulare și rolul OAEP.
+5. Cazurile de test și rezultatele celor trei experimente.
+6. Câte un exemplu reproductibil de generare a cheilor, criptare și decriptare pentru fiecare flux.
+
+## Susținerea
+
+Durata orientativă este de 12–15 minute.
+
+1. **1 minut:** arhitectura și cele trei fluxuri.
+2. **3 minute:** Merkle–Hellman, cu tabelul greedy.
+3. **3 minute:** RSA simplu: cheile, exponențierea modulară, decodificarea.
+4. **3 minute:** EME–OAEP: $DB$, măștile MGF1, $EM$, operația RSA și decodificarea inversă.
+5. **2 minute:** un experiment, câteva teste și interpretarea lor.
+6. Întrebări și fragmente de cod alese de profesor.

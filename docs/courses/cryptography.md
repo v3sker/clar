@@ -82,6 +82,8 @@ Gap lessons: the curriculum's T9 (Elgamal) and T10 (elliptic curves, Menezes–V
 
 Miller–Rabin is not a gap: Materialul teoretic - Tema N5 (ro), pp. 59–60 and 91–95 cover it, except for the test itself, which the lesson adds from a standard reference. The same scan is the only source for RSA-OAEP, square-and-multiply and extended Euclid (pp. 45–95); the Russian text stops after Merkle–Hellman. Split: #88 (M5a), #89 (M5b), #90 (M5c), #91 (M5d) and #92 (M5e) run in parallel on the shared `lib/pk/arith.ts`; #93 (M5f, problems, quiz, lab, individual work) comes last.
 
+Status: written (issue #30). Assessment split per PEDAGOGY §3.1: `quiz` (`m5-quiz`, 25 questions, 17 `exam`) and `exercises` (`m5-exercises`, after `problems`, 25 questions, 23 `exam`), with every key checked in `lib/pk/module5.test.ts`. The problems page solves the professor's 10 solved problems; V1–V4, slides 46 and 52–55 and the 30 individual tasks are named as unsolved practice. Questions on the gap lessons (Elgamal, curves) are not tagged `exam`. The lab 4 handout has no point-based grading table. Self-assessment questions 9–10 (Rabin) have no lesson, and `individual-5` says so.
+
 ### 6. `hash-functions`: Funcții hash și MAC
 
 Lessons: `integrity-and-hashing`, `hash-security-properties`, `merkle-damgard`, `block-cipher-hashing`, `md4-and-md5`, `sha-1`, `sha-2`, `sponge-and-sha-3` (gap), `mac`, `problems` (12 problem types), `lab-5`, `individual-6`.
@@ -117,6 +119,19 @@ Module 1: every value on the Tema 1 slides (Caesar example, slides 73–78; form
 | 2 | Materialul teoretic - Tema N2 (ro), slides 77–78 (Playfair MURPHY, Exemplul 2.1.20) | RE → GM (first RE), IN → QF; four E's → M, G, L, I | RE → MG, IN → FQ; ciphertext YQQBSZXGQTOMAVRLMGNPQIESAYRPFQIGMGLMEPIT; E's → G, G, L, I | `lib/classical/classical.test.ts`, "erratum MT s.77–78" |
 | 2 | Materialul teoretic - Tema N2 (ro), slide 64 (checkerboard PLAYWRIGHT, Exemplul 2.1.17) | 74 digits, Y in QUICKLY coded 34 (decodes as V) | Y = 4; 73 digits, 1136311118392321236362053526310192305121118364210501235142170191923712619 | `lib/classical/classical.test.ts`, "checkerboard, columns PLAYWRIGHT" |
 | 4 | Criptografie_Tema_4_prezentare_2026, slide 90 (Tabelul 2.3.9, chei semi-slabe DES) | $C_0$, $D_0$ columns give $\{01\}^{14}$ where the key yields $\{10\}^{14}$ and vice versa (e.g. 01FE01FE01FE01FE listed with $\{01\}^{14}$) | swap $\{01\}^{14}$ and $\{10\}^{14}$ in every row: 01FE01FE01FE01FE has $C_0 = D_0 = \{10\}^{14}$ (first bit of $C_0$ is key bit 57 = 1); the key pairs and the $\{0\}^{28}$, $\{1\}^{28}$ entries are correct | `lib/block/des.test.ts`, "slide-erratum, Table 2.3.9" |
+| 5 | Criptografie_Tema5_2026_Prezentare_Revizuita, slide 9; Materialul teoretic - Tema N5 (ru), figura 1.1.1 | $n(n-1)/2$ *perechi de chei* in the symmetric model | $n(n-1)/2$ *chei*, one per pair of users (10 for $n = 5$) | `lib/pk/concepts.test.ts`, "matches the professor: n = 5 (slide 9)…" |
+| 5 | Materialul teoretic - Tema N5 (ru), pp. 14–15 (Exemplele 1.2.1–1.2.2) | no polynomial algorithm *exists* for factoring and the discrete logarithm | none is *known* (pp. 13 and 18 of the same material say existence is not proven) | wording, no test |
+| 5 | Criptografie_Tema5_2026_Prezentare_Revizuita, slide 21 (Exemplul 1.3.1) | last block of MAINE LA USM is 4368 | 4668 | `lib/pk/knapsack.test.ts`, "slide 21: MAINE LA USM…" |
+| 5 | Materialul teoretic - Tema N5 (ro), p. 58 (Figura 1.4.3) | RSA modulus 59197 | 159197 = 397 · 401 | `lib/pk/rsa.test.ts`, "erratum, Figura 1.4.3 (T-ro p. 58)…" |
+| 5 | Materialul teoretic - Tema N5 (ro), p. 69 | the $lHash$ table is for a label L that is *not* empty | L *is* empty; every listed value is the hash of the empty string | `lib/pk/oaep.test.ts`, "every listed value is the hash of the empty string" |
+| 5 | Materialul teoretic - Tema N5 (ro), p. 94 | small primes 3, 5, 7, 11, …, 256 | the last prime is 251; 256 is only the bound | `lib/pk/miller-rabin.test.ts`, "slide-erratum, p. 94…" |
+| 5 | Tema 5. Sarcini pentru lucrul individual, task 20 | asks for (2,7) + (5,2) and (3,6) + (3,6) on $y^2 = x^3 + 2x + 2$ mod 17 | none of the three points is on that curve; all are on the mod 11 curve of task 23 | `lib/pk/module5.test.ts`, "task 20…" |
+| 5 | Tema 5. Sarcini pentru lucrul individual, task 8a | RSA modulus $n = 100$ | not a product of two distinct primes; slide 55 has the same text with $n = 143$ | `lib/pk/module5.test.ts`, "task 7g… task 8a…" |
+| 5 | Tema 5. Sarcini pentru lucrul individual, task 7g | $p = 19$, $q = 23$, $e = 3$, find $d$ | $e$ shares a factor with $\varphi(n)$, so it is not a valid public exponent | `lib/pk/module5.test.ts`, "task 7g… task 8a…" |
+| 5 | Tema 5. Sarcini pentru lucrul individual, tasks 8 and 14.2 | letters A–Z coded 01–25 | 26 letters need 01–26, as on slide 55 | count, no test |
+| 5 | Tema 5. Sarcini pentru lucrul individual, task 19 | refers to Exemplul 3.6.3 | the example is not in the Moodle files; ask the professor | missing source, no test |
+
+The module 5 task statements (last five rows) are flagged in a note on `individual-5`, without solving the tasks.
 
 ## Status
 
@@ -126,6 +141,6 @@ Module 1: every value on the Tema 1 slides (Caesar example, slides 73–78; form
 | 2 | classical-ciphers | done | #27 | #54 |
 | 3 | stream-ciphers | done (Trivium official vector: #74) | #28, #67–#70 | #66, #71, #72, #73, #76 |
 | 4 | block-ciphers | done | #29, #61–#65 | #60, #82, #83, #84, #85, #86 |
-| 5 | public-key | split, not started | #30, #88–#93 | #94 (scaffold) |
+| 5 | public-key | done | #30, #88–#93 | #94 (scaffold), #95, #96, #98, #99, #100 |
 | 6 | hash-functions | skeleton | | |
 | 7 | user-authentication | skeleton | | |

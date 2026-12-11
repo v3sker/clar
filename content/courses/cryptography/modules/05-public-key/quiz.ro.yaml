@@ -1,11 +1,9 @@
-# Module 5 quiz. Parallel workers append only under their own section marker,
-# at most 2 questions per lesson, so the file stays under the 25-question limit.
-# The problems + quiz worker (last) completes it, removes `draft`, and puts the
-# other questions in exercises.ro.yaml (PEDAGOGY §3.1).
+# Module 5 quiz: the questions used by the lessons' Check cards, plus the
+# problem types the lessons do not check (M5f). Full at 25 questions; the other
+# test-paper questions are in exercises.ro.yaml (PEDAGOGY §3.1).
 id: m5-quiz
 title: "Test: criptografie cu cheie publică"
 description: Distribuirea cheilor, funcții cu trapă, Merkle–Hellman, RSA și OAEP, Elgamal și curbe eliptice.
-draft: true
 questions:
   # --- M5a: keys and trapdoors (lessons key-distribution, trapdoor-functions) ---
   - id: keycount-growth
@@ -87,8 +85,8 @@ questions:
   - id: rsa-d-modulus
     type: single
     q: "La generarea cheilor RSA, modulo ce număr calculezi inversul $d$ al exponentului public $e$?"
-    options: ["$n$", "$e$", "$\\varphi(n)$", "$p$"]
-    answer: 2
+    options: ["$\\varphi(n)$", "$n$", "$e$", "$p$"]
+    answer: 0
     explain: "Condiția este $ed \\equiv 1 \\pmod{\\varphi(n)}$. Inversul modulo $n$ e altul: pentru $n = 77$ și $e = 13$, inversul modulo 77 este 6, dar $13 \\cdot 6 \\equiv 18 \\pmod{60}$; exponentul corect este 37."
     tags: [exam]
 
@@ -190,10 +188,30 @@ questions:
     options:
       - "Pentru că orice pereche $(m_1, m_2)$ de numere nenule se află pe curbă."
       - "Pentru că mesajul se adună cu punctul $G$, nu cu $rQ$."
-      - "Pentru că mesajul se înmulțește cu coordonatele lui $rQ$, nu se adună ca punct."
       - "Pentru că Bob decodează punctul cu $\\lfloor x / K \\rfloor$ după decriptare."
-    answer: 2
+      - "Pentru că mesajul se înmulțește cu coordonatele lui $rQ$, nu se adună ca punct."
+    answer: 3
     explain: "Coordonatele lui $rQ$ sunt două măști pentru înmulțiri modulo $p$, iar mesajul nu intră niciodată în adunarea de puncte. Cele mai multe perechi nu sunt pe curbă, iar $\\lfloor x / K \\rfloor$ ține de codificarea pentru Elgamal pe curbă."
 
+  # --- M5f: problem types without a Check card (problems 7, 9 and 10) ---
+  - id: mh-small-modulus
+    type: text
+    format: bits
+    q: "Un student alege $A = (3, 4, 8, 17)$, $m = 29$, $t = 6$, cu permutarea identică. Vectorul public este $B = (18, 24, 19, 15)$. Criptezi blocul 1111 și îl decriptezi cu $s = 5$, apoi cu greedy. Ce bloc obții? Scrie 4 biți."
+    answer: "1000"
+    explain: "$c = 76$ și $k = 5 \\cdot 76 \\bmod 29 = 3$, deci greedy ia numai primul element. Dacă ai răspuns 1111, ai presupus că decriptarea reușește mereu: aici suma 32 depășește $m = 29$ și se pierde la reducere."
+    tags: [exam]
 
-  # --- M5f: test-paper questions (quiz + problems worker) ---
+  - id: rsa-decrypt-small
+    type: numeric
+    q: "Cheia RSA a lui Bob este $n = 133$, $d = 65$. Primește $c = 122$. Cât este $m = c^d \\bmod n$?"
+    answer: 12
+    explain: "$65 = 64 + 1$, iar prin șase ridicări la pătrat $122^{64} \\equiv 11 \\pmod{133}$, deci $m = 11 \\cdot 122 \\bmod 133 = 12$. Dacă ai răspuns 11, ai uitat bitul 1 de la sfârșitul lui $65 = 1000001_2$."
+    tags: [exam]
+
+  - id: rsa-block-letters
+    type: numeric
+    q: "Modulul RSA este $n = 262\\,063$, iar caracterele se codifică pe câte două cifre: spațiu = 00, A = 01, …, Z = 26. Câte caractere poți pune într-un bloc, astfel încât orice text să respecte $m < n$?"
+    answer: 2
+    explain: "ZZ = 2626 încape, dar ZZZ = 262 626 depășește modulul. Dacă ai răspuns 3, ai comparat numai numărul de cifre: $n$ are șase, dar asta nu garantează că orice bloc de șase cifre e mai mic."
+    tags: [exam]

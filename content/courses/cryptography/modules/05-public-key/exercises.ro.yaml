@@ -1,0 +1,218 @@
+# Module 5 exercises: every problem type from the professor's evaluation set
+# (Sisteme de criptare cu cheie publică, problems 1–10) with new numbers, plus
+# the types of slides 52–55 (a letter, A from s and B, RSA on text). Every
+# computed answer is checked in lib/pk/module5.test.ts. The professor's
+# unsolved items (V1–V4, slides 46 and 52–55, the individual tasks) get no
+# answer keys here and their numbers are not reused.
+id: m5-exercises
+title: "Exerciții: criptografie cu cheie publică"
+description: "Problemele din setul de evaluare, cu date noi: chei, criptare hibridă, rucsac, Merkle–Hellman și RSA; plus Elgamal și curbe eliptice."
+questions:
+  # --- problem 1: key counts. Also m5-quiz#keycount-growth ---
+  - id: keycount-users
+    type: numeric
+    q: "O rețea folosește câte o cheie simetrică distinctă pentru fiecare pereche de utilizatori, în total 190 de chei. Câți utilizatori are rețeaua?"
+    answer: 20
+    explain: "$n(n-1)/2 = 190$, deci $n(n-1) = 380 = 20 \\cdot 19$. Dacă ai căutat $n(n-1) = 190$, ai numărat fiecare cheie de două ori."
+    tags: [exam]
+
+  - id: keycount-leave
+    type: numeric
+    q: "Dintr-o rețea de 25 de utilizatori, cu câte o cheie simetrică pentru fiecare pereche, pleacă 4. Câte chei simetrice nu mai sunt necesare?"
+    answer: 90
+    explain: "Înainte sunt $25 \\cdot 24 / 2 = 300$ de chei, iar după aceea $21 \\cdot 20 / 2 = 210$. Răspunsul 96 ($4 \\cdot 24$) numără de două ori cele 6 chei dintre cei care pleacă."
+    tags: [exam]
+
+  # --- problem 2: hybrid encryption. Also m5-quiz#hybrid-order ---
+  - id: hybrid-recipients
+    type: numeric
+    q: "Alice trimite același fișier mare la 6 destinatari, prin criptare hibridă, cu o singură cheie de sesiune. Câte criptări face în total, adunându-le pe cele cu cheie publică și pe cele simetrice?"
+    answer: 7
+    explain: "Criptează fișierul o singură dată, cu cheia de sesiune, și cheia de sesiune de 6 ori, câte o dată cu cheia publică a fiecărui destinatar. Dacă ai răspuns 12, ai criptat fișierul separat pentru fiecare, ceea ce criptarea hibridă tocmai evită."
+    tags: [exam]
+
+  - id: hybrid-swapped-key
+    type: single
+    q: "Eva înlocuiește pe un site cheia publică a lui Bob cu a ei. Alice o ia de acolo și trimite $(C_k, C_M)$ prin criptare hibridă, iar Eva interceptează mesajul. Cine poate citi fișierul?"
+    options:
+      - "Numai Bob, pentru că mesajul îi este adresat."
+      - "Numai Eva."
+      - "Nimeni, pentru că cheia de sesiune este nouă și secretă."
+      - "Și Bob, și Eva, pentru că fișierul este criptat simetric."
+    answer: 1
+    explain: "$C_k$ se deschide doar cu cheia privată pereche a cheii folosite, adică a Evei; cu $k$ ea deschide și $C_M$. O cheie de sesiune nouă nu ajută dacă este criptată pentru altcineva: cheia publică trebuie verificată."
+    tags: [exam]
+
+  # --- problem 3: super-increasing knapsack. Also m5-quiz#knapsack-greedy-96 ---
+  - id: knapsack-which-super
+    type: multiple
+    q: "Care dintre vectori sunt super-crescători?"
+    options:
+      - "$(2, 4, 7, 13)$"
+      - "$(1, 2, 4, 8, 16)$"
+      - "$(5, 6, 10, 30)$"
+      - "$(3, 4, 8, 17)$"
+    answer: [1, 3]
+    explain: "Compari fiecare element cu suma tuturor celor dinainte, strict: $13 = 2 + 4 + 7$ nu este mai mare, iar $10 < 5 + 6$. Dacă l-ai ales pe $(5, 6, 10, 30)$, ai comparat fiecare element numai cu vecinul lui."
+    tags: [exam]
+
+  - id: knapsack-final-rest
+    type: numeric
+    q: "Aplici greedy pe vectorul super-crescător $A = (3, 5, 9, 18, 40)$ cu $k = 39$. Cu ce rest final rămâi?"
+    answer: 4
+    explain: "40 nu încape, apoi iei 18, 9, 5 și 3: resturile sunt 21, 12, 7 și 4. Restul nenul arată că suma 39 nu are soluție. Dacă ai răspuns 1, ai luat 40 pentru că e aproape de 39, dar el depășește restul."
+    tags: [exam]
+
+  # --- problem 4: greedy fails, ambiguous sums. Also m5-quiz#knapsack-greedy-rest ---
+  - id: greedy-missed-solution
+    type: text
+    format: bits
+    q: "$A = (4, 7, 9, 17)$ nu este super-crescător. Greedy cu $k = 28$ se oprește cu restul 2, dar soluția există. Scrie blocul $x_1x_2x_3x_4$ (4 biți)."
+    answer: "1101"
+    explain: "$17 + 7 + 4 = 28$. Greedy ia 17, apoi 9, pentru că încape, și rămâne cu 2. Blocul 0011 notează chiar alegerile lui greedy, cu suma 26."
+    tags: [exam]
+
+  - id: knapsack-collision
+    type: text
+    format: bits
+    q: "Un student criptează direct cu $B = (3, 6, 8, 14)$, prin sumă ponderată. Blocul 1001 dă 17. Ce alt bloc de 4 biți dă aceeași sumă?"
+    answer: "1110"
+    explain: "$3 + 14 = 17 = 3 + 6 + 8$, pentru că $14 = 6 + 8$. Blocul 0110 înlocuiește corect elementul 14, dar îl pierde pe 3 și dă suma 14."
+    tags: [exam]
+
+  # --- problem 5: Merkle–Hellman parameters. Also m5-quiz#mh-valid-pair ---
+  - id: mh-inverse-t
+    type: numeric
+    q: "O cheie Merkle–Hellman are $m = 41$ și $t = 9$. Cât este $s = t^{-1} \\bmod m$?"
+    answer: 32
+    explain: "$9 \\cdot 32 = 288 = 7 \\cdot 41 + 1$. Euclid extins dă $-9$, iar $-9 + 41 = 32$; dacă ai răspuns 9, ai pierdut semnul minus."
+    tags: [exam]
+
+  - id: mh-recover-a
+    type: numeric
+    q: "Dintr-o cheie Merkle–Hellman cu permutarea identică știi $m = 71$, $s = t^{-1} \\bmod m = 15$ și $B = (38, 24, 10, 39, 7)$. Reconstruiește cheia privată din $s$. Cât este $a_4$?"
+    answer: 17
+    explain: "$a_4 = s \\cdot b_4 \\bmod m = 15 \\cdot 39 \\bmod 71 = 585 - 8 \\cdot 71 = 17$. Dacă ai obținut 31, ai înmulțit cu $t = 19$ în loc de $s$: ai deghizat încă o dată, nu ai desfăcut."
+    tags: [exam]
+
+  # --- problem 6: a full cycle with a permutation. Also m5-quiz#mh-decrypt-permutation ---
+  - id: mh-encrypt-permutation
+    type: numeric
+    q: "Cheia privată este $A = (2, 3, 6, 12)$, $m = 25$, $t = 7$, $\\pi = (4, 2, 1, 3)$, cu $b_i = t \\cdot a_{\\pi(i)} \\bmod m$. Calculează $B$ și criptează blocul 1101."
+    answer: 47
+    explain: "$B = (9, 21, 14, 17)$, deci $c = 9 + 21 + 17 = 47$. Cine uită permutarea folosește $(14, 21, 17, 9)$ și obține 44, iar cine reduce suma modulo 25 obține 22: criptarea nu reduce."
+    tags: [exam]
+
+  - id: mh-decrypt-letter
+    type: text
+    q: "Literele sunt blocuri de 5 biți (A = 1, …, Z = 26). Cheia privată este $A = (1, 3, 5, 11, 23)$, $m = 47$, $t = 15$, $\\pi = (3, 5, 1, 4, 2)$, cu $b_i = t \\cdot a_{\\pi(i)} \\bmod m$. Ce literă se ascunde în $c = 55$?"
+    answer: "N"
+    explain: "$s = 22$ și $k = 22 \\cdot 55 \\bmod 47 = 35 = 23 + 11 + 1$, deci $z = 10011$. Apoi $x = (z_3, z_5, z_1, z_4, z_2) = 01110 = 14$, adică N. Dacă ai răspuns S, ai citit direct $z = 10011 = 19$."
+    tags: [exam]
+
+  - id: mh-recover-decrypt
+    type: text
+    format: bits
+    q: "Știi $m = 71$, $s = t^{-1} \\bmod m = 15$, $B = (38, 24, 10, 39, 7)$ și că permutarea este identică. Decriptează $c = 69$. Scrie blocul, 5 biți."
+    answer: "11001"
+    explain: "$A = s \\cdot B \\bmod 71 = (2, 5, 8, 17, 34)$ și $k = 15 \\cdot 69 \\bmod 71 = 41 = 34 + 5 + 2$. Dacă ai scris 10011, ai notat deciziile în ordinea lui greedy, de la $a_5$ la $a_1$."
+    tags: [exam]
+
+  # --- problem 7: the modulus must exceed the sum. Also m5-quiz#mh-small-modulus ---
+  - id: mh-smallest-modulus
+    type: numeric
+    q: "Pentru $A = (1, 4, 7, 14)$ și $t = 6$, care este cel mai mic modul $m$ care dă o cheie Merkle–Hellman validă?"
+    answer: 29
+    explain: "Suma este 26, deci $m \\ge 27$. Dar $\\gcd(6, 27) = 3$ și $\\gcd(6, 28) = 2$; abia 29 este prim cu 6. Răspunsul 27 verifică numai prima condiție."
+    tags: [exam]
+
+  # --- problem 8: the public exponent. Also m5-quiz#rsa-compute-d, m5-quiz#rsa-d-modulus ---
+  - id: rsa-valid-exponent
+    type: single
+    q: "Bob alege $p = 7$ și $q = 17$. Care dintre valori poate fi exponentul public $e$?"
+    options: ["$9$", "$14$", "$25$", "$21$"]
+    answer: 2
+    explain: "$\\varphi(n) = 6 \\cdot 16 = 96 = 2^5 \\cdot 3$, iar dintre cele patru numai 25 este prim cu 96. Cine verifică față de $n = 119$ în loc de $\\varphi(n)$ îl acceptă și pe 9, dar $\\gcd(9, 96) = 3$."
+    tags: [exam]
+
+  - id: rsa-find-e
+    type: numeric
+    q: "O cheie RSA are $p = 5$, $q = 23$ și exponentul privat $d = 27$. Cât este exponentul public $e$, cu $1 < e < \\varphi(n)$?"
+    answer: 75
+    explain: "Relația $ed \\equiv 1$ este simetrică, deci $e = 27^{-1} \\bmod 88 = 75$: $27 \\cdot 75 = 2025 = 23 \\cdot 88 + 1$. Răspunsul 98 este inversul modulo $n = 115$."
+    tags: [exam]
+
+  # --- problem 9: modular exponentiation. Also m5-quiz#modexp-power, m5-quiz#rsa-decrypt-small ---
+  - id: rsa-encrypt-17
+    type: numeric
+    q: "Criptează $m = 10$ cu cheia publică RSA $(n, e) = (161, 17)$."
+    answer: 40
+    explain: "$17 = 16 + 1$, iar pătratele succesive ale lui 10 modulo 161 sunt 100, 18, 2 și 4, deci $c = 4 \\cdot 10 = 40$. Dacă ai răspuns 4, te-ai oprit la $10^{16}$."
+    tags: [exam]
+
+  - id: modexp-cost
+    type: numeric
+    q: "Calculezi $a^{45} \\bmod n$ cu square-and-multiply, de la bitul cel mai puțin semnificativ. Primul bit 1 doar copiază baza, fără înmulțire. Câte operații faci în total, ridicări la pătrat plus înmulțiri?"
+    answer: 8
+    explain: "$45 = 101101_2$ are 6 biți, dintre care patru sunt 1: 5 ridicări la pătrat și 3 înmulțiri. Răspunsul 44 este costul înmulțirii pe rând, iar 10 socotește câte o înmulțire și pentru biții 0."
+    tags: [exam]
+
+  # --- problem 10: RSA block limits, RSA on text. Also m5-quiz#rsa-block-letters ---
+  - id: rsa-block-collision
+    type: text
+    q: "Codificarea este spațiu = 00, A = 01, …, Z = 26, iar $n = 209$. Un student reduce blocul BZ modulo $n$ înainte de criptare. Rezultatul este și codul unui alt bloc de două caractere: un spațiu urmat de ce literă?"
+    answer: "Q"
+    explain: "BZ devine 0226, iar $226 - 209 = 17$, adică 0017: spațiu și Q. Dacă ai răspuns R, ai numărat de la A = 00, adică ai folosit cealaltă codificare din curs."
+    tags: [exam]
+
+  - id: rsa-leading-zero
+    type: text
+    q: "Mesajul a fost criptat în blocuri de două caractere (spațiu = 00, A = 01, …, Z = 26). După decriptarea unui bloc, Bob obține numărul 120. Ce text reprezintă?"
+    answer: "AT"
+    explain: "Scrii numărul pe patru cifre, 0120, și citești 01 = A, 20 = T. Cine grupează cifrele fără zeroul din față citește 12 = L și rămâne cu un 0 în plus."
+    tags: [exam]
+
+  - id: rsa-text-block
+    type: numeric
+    q: "Criptează blocul OK cu cheia publică RSA $(n, e) = (3127, 3)$. Codificarea este spațiu = 00, A = 01, …, Z = 26, cu două litere într-un bloc."
+    answer: 1875
+    explain: "OK devine 1511, iar $1511^2 \\equiv 411$ și $411 \\cdot 1511 \\equiv 1875 \\pmod{3127}$. Dacă ai obținut 3088, ai codificat cu A = 00, adică 1410."
+    tags: [exam]
+
+  # --- theory of slides 50–51 ---
+  - id: rsa-e-65537
+    type: single
+    q: "De ce se alege des $e = 65\\,537$ la RSA?"
+    options:
+      - "Pentru că are numai doi biți egali cu 1, deci criptarea cere puține înmulțiri."
+      - "Pentru că dă un exponent privat $d$ mic, deci decriptarea este rapidă."
+      - "Pentru că este prim cu orice $\\varphi(n)$, deci nu mai trebuie verificat."
+      - "Pentru că ascunde factorii $p$ și $q$ mai bine decât un $e$ mai mic."
+    answer: 0
+    explain: "$65\\,537 = 2^{16} + 1$ cere 16 ridicări la pătrat și o înmulțire. El este prim, dar $\\varphi(n)$ poate fi multiplu al lui, deci condiția $\\gcd(e, \\varphi(n)) = 1$ se verifică mereu, iar $d$ iese de obicei mare."
+    tags: [exam]
+
+  - id: mh-why-broken
+    type: single
+    q: "De ce sistemul Merkle–Hellman de bază nu mai este considerat sigur?"
+    options:
+      - "S-a găsit un algoritm rapid care rezolvă orice problemă a rucsacului."
+      - "Algoritmul greedy aplicat direct vectorului public $B$ dă mesajul."
+      - "Din vectorul public se poate găsi în timp polinomial o pereche $(m', s')$ care decriptează."
+      - "Inversul $s$ se calculează ușor din $t$ și $m$, care sunt publice."
+    answer: 2
+    explain: "Atacul lui Shamir folosește structura pe care deghizarea o lasă în $B$; problema rucsacului în general rămâne grea. $t$ și $m$ sunt private, iar atacatorul nici nu are nevoie de valorile originale."
+    tags: [exam]
+
+  # --- gap lessons (not in the evaluation set, so not tagged exam) ---
+  - id: elgamal-encrypt-c2
+    type: numeric
+    q: "Cheia publică Elgamal este $(p, \\alpha, \\beta) = (47, 5, 40)$. Criptezi $M = 20$ cu $r = 6$. Cât este $c_2 = M \\cdot \\beta^r \\bmod p$?"
+    answer: 19
+    explain: "Masca este $40^6 \\equiv 8 \\pmod{47}$, iar $20 \\cdot 8 = 160 \\equiv 19$. Dacă ai răspuns 44, ai înmulțit mesajul cu $c_1 = 5^6 \\equiv 21$, care este public, în loc de mască."
+
+  - id: curve-group-order
+    type: numeric
+    q: "Câte elemente are grupul curbei $y^2 \\equiv x^3 + x + 1 \\pmod 5$?"
+    answer: 9
+    explain: "Pentru $x = 0, 2, 3, 4$ partea dreaptă este un pătrat nenul și dă câte două puncte, iar pentru $x = 1$ nu este pătrat: 8 puncte, plus $O$. Dacă ai răspuns 8, ai uitat punctul de la infinit."
