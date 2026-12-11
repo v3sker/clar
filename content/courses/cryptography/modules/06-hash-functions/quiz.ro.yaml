@@ -8,6 +8,44 @@ description: Proprietăți de securitate, Merkle–Damgård și padding, MD4/MD5
 draft: true
 questions:
   # --- M6a: integrity and properties (lessons integrity-and-hashing, hash-security-properties) ---
+  - id: ascii-sum-wrap
+    type: numeric
+    q: "Schema nesigură $h(x) = \\left(\\sum \\text{ASCII}(c)\\right) \\bmod 256$ se aplică parolei „zzz” (codul lui z este 122). Cât este $h(\\text{zzz})$?"
+    answer: 110
+    explain: "$3 \\cdot 122 = 366$ și $366 - 256 = 110$. Răspunsul 366 uită reducerea modulo 256."
+    tags: [exam]
+
+  - id: digest-on-secure-channel
+    type: single
+    q: "Eva poate schimba tot ce circulă pe canalul obișnuit. Ce schemă îi permite lui Bob să observe că mesajul $x$ a fost schimbat?"
+    options:
+      - "Alice trimite $x \\| h(x)$ pe canalul obișnuit."
+      - "Alice trimite $x$ și $h(x)$ pe canalul obișnuit, în două mesaje separate."
+      - "Alice trimite $x$ pe canalul obișnuit și $h(x)$ pe un canal în care Eva nu poate scrie."
+      - "Alice trimite $x$ pe canalul obișnuit și un CRC al lui $x$ pe același canal."
+    answer: 2
+    explain: "Bob compară $h(x')$ cu o valoare de referință pe care Eva nu o poate înlocui. Primele două variante o lasă pe Eva să schimbe și $x$, și digestul; CRC-ul se recalculează la fel de ușor."
+    tags: [exam]
+
+  - id: birthday-65536
+    type: numeric
+    q: "Un hash are digest de 32 de biți. Cu aproximația $1 - e^{-q(q-1)/(2N)}$ și $q = 2^{16}$ încercări, care este probabilitatea (în procente, cu două zecimale) să apară cel puțin o coliziune?"
+    answer: 39.35
+    tolerance: 0.05
+    explain: "$N = 2^{32}$ și $q^2 / (2N) = 1/2$, deci $P = 1 - e^{-1/2} \\approx 0{,}3935$. 0,0015 % ar ieși dacă ai număra liniar $q / N$, iar 50 % cere $q \\approx 1{,}18 \\cdot 2^{16}$."
+    tags: [exam]
+
+  - id: identity-function
+    type: single
+    q: "Fie $h(x) = x$ pe șiruri de exact 64 de biți. Ce este adevărat?"
+    options:
+      - "Este unidirecțională și rezistă la coliziuni."
+      - "Este unidirecțională, dar are coliziuni."
+      - "Nu este unidirecțională, dar rezistă la coliziuni."
+      - "Nu este unidirecțională și are coliziuni."
+    answer: 2
+    explain: "Două intrări diferite dau mereu ieșiri diferite, deci nu există coliziuni. Dar din digest citești direct mesajul. Rezistența la coliziuni nu implică unidirecționalitatea."
+    tags: [exam]
 
   # --- M6b: iterative hashing (lessons merkle-damgard, block-cipher-hashing) ---
   - id: sha256-padding-20
