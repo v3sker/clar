@@ -29,3 +29,4 @@ export { OaepDiagram, OaepEncodeSteps, OaepDecodeSteps, Mgf1Grid, MillerRabinSte
 export { PowerScatter, ElgamalScene, ElgamalSteps, RealCurve, CurveGrid, ScalarSteps, EcElgamalSteps, EncodeSteps, MvSteps } from "./CurveInstruments";
 // Module 5c (public-key: RSA, modular exponentiation): logic in ../lib/pk/rsa and ../lib/pk/square-multiply.
 export { RsaKeySteps, RsaFlow, SquareMultiplySteps } from "./RsaInstruments";
+export { LaneGrid, SpongeDiagram, SpongeSteps, KeccakRoundSteps, HmacDiagram, HmacSteps, ExtensionSteps, CbcMacForgerySteps, CmacCases, CmacSubkeySteps, CmacSteps } from "./Sha3Mac";
