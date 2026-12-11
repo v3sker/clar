@@ -1,10 +1,176 @@
 ---
 title: "RSA-OAEP"
-description: "De ce RSA „simplu” nu e sigur și cum îl protejează codificarea OAEP."
+description: "De ce RSA brut trădează mesajele scurte și cum le protejează codificarea OAEP."
 overview:
-  - "De ce RSA „simplu” nu e sigur și cum îl protejează codificarea OAEP."
-draft: true
-sources: ["Criptografie_Tema5_2026_Prezentare_Revizuita", "Materialul teoretic - Tema N5 (ro, ru)", "Sisteme_cheie_publica_Probleme_rezolvari_variante_evaluare_v2", "Criptografie_Laborator_4_Cheie_publica_Merkle_Hellman_RSA_2026", "Tema 5. Sarcini pentru lucrul individual", "Tema 5. Întrebări pentru autoevaluare"]
+  - "De ce RSA aplicat direct pe mesaj dă mereu același criptotext și ce poate face Eva cu asta."
+  - "Codificarea EME-OAEP, octet cu octet: lHash, PS, seed, două măști și blocul EM."
+  - "Cum produce MGF1 o mască de orice lungime dintr-o funcție hash."
+  - "Cât de lung poate fi mesajul: de ce RSA pe 2048 de biți cu SHA-256 acceptă cel mult 190 de octeți."
+  - "Decodificarea și de ce toate erorile trebuie să arate la fel."
+duration: 25
+draft: false
+sources:
+  - "Criptografie_Tema5_2026_Prezentare_Revizuita, slides 41–42 (codificarea mesajului, schema EME–OAEP)"
+  - "Materialul teoretic - Tema N5 (ro), slides 62–82 (RSAES-OAEP, Fig. 1.4.4, RSAEP/RSADP, MGF1, OS2IP și I2OSP)"
+  - "Criptografie_Laborator_4 (Cheie publică: Merkle–Hellman, RSA, 2026), pp. 13–17 (parametri, construirea blocului, trasabilitate)"
+  - "RFC 8017 (PKCS #1 v2.2), §7.1 (RSAES-OAEP)"
+  - "Project Wycheproof, rsa_oaep_2048_sha256_mgf1sha256_test.json (vectori de test)"
 ---
 
-În pregătire.
+## Introducere
+
+Consiliul studențesc votează o propunere. Fiecare trimite `DA` sau `NU`, criptat cu cheia publică RSA a lui Bob. Eva nu are cheia privată și nu poate factoriza modulul. Totuși află fiecare vot:
+
+<Scene
+  title="Un vot criptat cu RSA brut"
+  cast={["alice", "eva", "bob"]}
+  beats={[
+    { caption: "Alice votează DA. Criptează cei doi octeți cu cheia publică a lui Bob.", say: { who: "alice", text: "Votez DA." }, focus: ["alice"] },
+    { caption: "Criptotextul trece pe lângă Eva. Are 16 octeți; aici vezi doar primii 4.", send: { from: "alice", to: "bob", label: "5080cefa…", sealed: true, seenBy: "eva" } },
+    { caption: "Cheia publică e publică. Eva criptează singură ambele voturi posibile.", say: { who: "eva", text: "DA → 5080cefa…, NU → 0c1bae74…" }, focus: ["eva"] },
+    { caption: "Primul rezultat e chiar criptotextul interceptat. Eva știe votul fără să fi decriptat nimic.", say: { who: "eva", text: "Alice a votat DA." }, focus: ["eva"] },
+  ]}
+/>
+
+RSA nu a fost spart. Problema e că a criptat direct mesajul, fără nimic aleator.
+
+## De ce nu criptezi direct mesajul
+
+<Example title="Cele două voturi, calculate">
+RSA lucrează cu numere, deci octeții devin întâi un număr. `DA` înseamnă în ASCII octeții `44 41`, adică 68 și 65:
+
+$$
+m = 68 \cdot 256 + 65 = 17\,473.
+$$
+
+Cu o cheie de jucărie pe 128 de biți și $e = 65\,537$, criptarea $c = m^e \bmod n$ dă:
+
+| Mesaj | $m$ | $c$, scris pe 16 octeți |
+| --- | --- | --- |
+| `DA` | 17 473 | `5080cefa1fd13b0dcd41160b7163729d` |
+| `NU` | 20 053 | `0c1bae743fb5944bd508d8e6f0f329e2` |
+
+Oricine are cheia publică obține același tabel, oricând îl calculează.
+</Example>
+
+<Callout kind="def" title="OS2IP și I2OSP (materialul teoretic, slide-urile 80–82)">
+**OS2IP** citește un șir de octeți ca număr în baza 256, cu octetul cel mai semnificativ primul. **I2OSP**$(x, \ell)$ face invers: scrie $x$ pe exact $\ell$ octeți, cu zerouri în față dacă e nevoie, și dă eroare dacă $x \ge 256^{\ell}$.
+</Callout>
+
+În practică nu se folosește RSA brut pentru criptarea directă a mesajelor (slide-ul 41). Mesajul se **codifică** înainte, iar schema standard este **RSAES-OAEP** (Optimal Asymmetric Encryption Padding).
+
+<Callout kind="warn" title="Nu e doar problema mesajelor scurte">
+RSA brut păstrează înmulțirea: $c \cdot 2^e \bmod n$ se decriptează ca $2m$ (dacă $2m < n$). Eva poate dubla o sumă de bani fără s-o citească. Un mesaj lung și imprevizibil nu repară asta; codificarea, da. Observația completează materialele cursului.
+</Callout>
+
+## Codificarea EME-OAEP
+
+OAEP face două lucruri: adaugă octeți aleatori și **amestecă** totul, astfel încât fiecare octet mascat să depindă de ei.
+
+<Figure caption="Codificarea EME-OAEP (după Fig. 1.4.4 din materialul teoretic și slide-ul 42)." description="Sus, la stânga, caseta seed; la dreapta, blocul DB format din lHash, PS, 01 și M. Din seed pleacă o săgeată prin MGF1, care produce dbMask; dbMask intră prin XOR în DB și rezultă maskedDB. Din maskedDB pleacă înapoi o săgeată prin a doua casetă MGF1, care produce seedMask; aceasta intră prin XOR în seed. Jos, blocul EM: octetul 00, maskedSeed și maskedDB.">
+  <OaepDiagram />
+</Figure>
+
+<Callout kind="note" title="Dimensiuni de jucărie">
+Cu SHA-256 și RSA pe 2048 de biți, blocul are 256 de octeți. Ca să încapă pe un rând, exemplul nostru folosește un modul de $k = 16$ octeți și un hash de $hLen = 4$ octeți, pe care îl notăm H₄: primii 4 octeți din SHA-256. Pașii sunt exact cei reali; dimensiunile nu oferă nicio securitate.
+</Callout>
+
+<Example title="Votul DA, codificat">
+<OaepEncodeSteps message="DA" seed="5a17c0de" />
+
+Cu alt seed, `9b3e71f4`, același vot dă `13bdb009e1cbb107aca4ff0ff9630c45`. Eva poate cripta `DA` de câte ori vrea: fără seed-ul lui Alice, nu are cu ce compara.
+</Example>
+
+<Callout kind="def" title="EME-OAEP (slide-ul 42; materialul teoretic, slide-urile 65–67)">
+Pentru un modul de $k$ octeți și o funcție hash cu ieșirea de $hLen$ octeți:
+
+$$
+\begin{aligned}
+DB &= lHash \,\|\, PS \,\|\, \mathtt{01} \,\|\, M, \quad lHash = \mathrm{Hash}(L)\\
+maskedDB &= DB \oplus \mathrm{MGF1}(seed,\ k - hLen - 1)\\
+maskedSeed &= seed \oplus \mathrm{MGF1}(maskedDB,\ hLen)\\
+EM &= \mathtt{00} \,\|\, maskedSeed \,\|\, maskedDB
+\end{aligned}
+$$
+
+$PS$ are $k - mLen - 2hLen - 2$ octeți `00` (poate fi și vid), iar $seed$ are $hLen$ octeți aleatori. Apoi $C = \mathrm{I2OSP}(\mathrm{OS2IP}(EM)^e \bmod n,\ k)$.
+</Callout>
+
+<Callout kind="warn">
+Seed-ul nu este o cheie: nu îl păstrezi și nu îl trimiți separat, pentru că destinatarul îl recuperează din $EM$. Dar trebuie să fie **nou la fiecare criptare** și generat criptografic. Cu un seed fix, OAEP redevine determinist, iar Eva revine la tabelul ei cu două rânduri.
+</Callout>
+
+## Masca: MGF1
+
+În exemplu, un seed de 4 octeți a produs o mască de 11. Funcția hash dă însă mereu 4 octeți, așa că o apelezi de trei ori, cu un contor lipit la sfârșit:
+
+<Mgf1Grid seed="5a17c0de" maskLen={11} />
+
+Primul grup este H₄(`5a17c0de` ‖ `00000000`), al doilea H₄(`5a17c0de` ‖ `00000001`), al treilea are contorul 2. Din cei 12 octeți obținuți păstrezi primii 11.
+
+<Callout kind="def" title="MGF1 (materialul teoretic, slide-urile 72–74)">
+Pentru $i = 0, 1, \dots, \lceil maskLen / hLen \rceil - 1$ concatenezi
+
+$$
+T = \mathrm{Hash}(Z \,\|\, \mathrm{I2OSP}(0, 4)) \,\|\, \mathrm{Hash}(Z \,\|\, \mathrm{I2OSP}(1, 4)) \,\|\, \cdots
+$$
+
+iar masca este formată din primii $maskLen$ octeți ai lui $T$.
+</Callout>
+
+MGF1 este deterministă: același seed dă aceeași mască. Pe asta se bazează decodificarea. Contorul are mereu 4 octeți; dacă îl scrii pe unul singur, masca iese complet alta.
+
+## Cât încape și ce este lHash
+
+<Example title="RSA pe 2048 de biți cu SHA-256">
+Modulul are $k = 2048 / 8 = 256$ de octeți, iar SHA-256 dă $hLen = 32$. În bloc intră obligatoriu un seed și un $lHash$ de câte 32 de octeți, plus octeții `00` și `01`. Rămân pentru mesaj
+
+$$
+256 - 2 \cdot 32 - 2 = 190 \text{ octeți}.
+$$
+
+Același număr apare în Laboratorul 4. Pentru un mesaj mai lung criptezi cu RSA-OAEP doar o cheie AES, iar mesajul cu AES: criptarea hibridă din [prima lecție a modulului](/cryptography/public-key/key-distribution/).
+</Example>
+
+<Callout kind="def" title="Limita mesajului (materialul teoretic, slide-urile 63–64)">
+$mLen \le k - 2hLen - 2$. Verificarea se face **înainte** de codificare; dacă mesajul e prea lung, algoritmul se oprește cu eroare.
+</Callout>
+
+Eticheta $L$ este un text opțional legat de mesaj, pe care trebuie să-l știe și destinatarul. De obicei lipsește, iar atunci $lHash$ este hash-ul șirului vid. Cu SHA-256:
+
+<Ct block group={8}>e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855</Ct>
+
+Primii lui 4 octeți, `e3b0c442`, sunt chiar $lHash$ din exemplul nostru.
+
+<Callout kind="slide-erratum">
+Slide-ul 69 din materialul teoretic dă acest tabel de valori $lHash$ pentru cazul în care „indicatorul L nu este mulțimea vidă”; valoarea corectă a condiției este **L este vid**. Toate cele cinci valori listate (SHA-1, SHA-256, SHA-384, SHA-512, SHA-512/256) sunt hash-urile șirului vid. Pentru o etichetă nevidă, $lHash$ depinde de etichetă și nu poate fi pus într-un tabel (lib/pk/oaep.ts).
+</Callout>
+
+## Decodificarea
+
+Bob primește `5f6ca9b7259c8848c2dae107e67ac323` și merge în sens invers. Ordinea e forțată: din $EM$ se vede direct numai $maskedDB$, deci de acolo pornește.
+
+<OaepDecodeSteps c="5f6ca9b7259c8848c2dae107e67ac323" />
+
+<Callout kind="def" title="Verificările de la final (materialul teoretic, slide-urile 76–79)">
+Decriptarea eșuează dacă $C$ nu are exact $k$ octeți, dacă primul octet din $EM$ nu este `00`, dacă $lHash'$ din $DB$ diferă de $\mathrm{Hash}(L)$ sau dacă după zerourile din $PS$ nu urmează `01`. În toate cazurile răspunsul este același: „Eroare la decriptare”.
+</Callout>
+
+<Callout kind="warn">
+Nu spune **care** verificare a picat, nici printr-un mesaj, nici prin timpul de răspuns. Un server care răspunde diferit devine un oracol: Eva îi trimite criptotexte modificate și află treptat mesajul din reacțiile lui. De aceea slide-ul 41 recomandă o bibliotecă criptografică actualizată, nu o implementare proprie.
+</Callout>
+
+## Verifică-te
+
+<Check q="m5-quiz#oaep-max-3072" />
+
+<Check q="m5-quiz#oaep-decode-order" />
+
+## Sarcină
+
+În [Laboratorul 4](/cryptography/public-key/lab-4/), partea de RSAES-OAEP îți cere să afișezi toate câmpurile din exemplul de mai sus, cu SHA-256 și o cheie de cel puțin 2048 de biți. Criptează de două ori același mesaj și arată că seed-urile și criptotextele diferă, dar decriptarea dă același rezultat.
+
+## Resurse suplimentare
+
+- [RFC 8017, PKCS #1 v2.2](https://www.rfc-editor.org/rfc/rfc8017), §7.1: descrierea oficială a schemei RSAES-OAEP.
+- [Project Wycheproof](https://github.com/C2SP/wycheproof): vectori de test, inclusiv criptotexte greșite pe care implementarea ta trebuie să le refuze.
