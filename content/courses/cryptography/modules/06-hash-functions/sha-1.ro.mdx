@@ -1,10 +1,97 @@
 ---
 title: "SHA-1"
-description: "Extinderea mesajului și runda SHA-1."
+description: "Cum extinde SHA-1 un bloc de 16 cuvinte la 80 și cum arată un pas, plus eroarea din pseudocodul din material."
 overview:
-  - "Extinderea mesajului și runda SHA-1."
-draft: true
-sources: ["Criptografie_Tema6_Functii_hash_criptografice", "Material teoretic Tema N6 (ro, ru)", "Material teoretic Tema N6 - Material suplimentar despre MAC-uri ro", "Funcții hash criptografice - Probleme practice pentru evaluare", "Criptografie_Laborator_5_Functii_hash_criptografice_2026", "Tema 6. Sarcini pentru lucru individual", "Tema 6. Întrebări pentru autoevaluare"]
+  - "Extinderea mesajului: 16 cuvinte devin 80, cu o rotire la stânga cu 1."
+  - "Un pas SHA-1: funcția $f_t$, constanta $K_t$ și deplasarea registrelor a … e."
+  - "Cum se adună rezultatul la starea anterioară și de ce SHA-0 nu este SHA-1."
+  - "Ce știm azi despre securitatea SHA-1."
+duration: 20
+draft: false
+sources:
+  - "Criptografie_Tema6_Functii_hash_criptografice, slides 78–88 (SHA-1 față de MD4, extinderea, IV, f_t și K_t, pasul, actualizarea, vectori, securitate)"
+  - "Material teoretic Tema N6 (ro), pp. 62–73"
 ---
 
-În pregătire.
+## Introducere
+
+În lecția despre [MD4 și MD5](/cryptography/hash-functions/md4-and-md5/) ai văzut un bloc de 16 cuvinte care trece prin câteva zeci de pași. SHA-1 păstrează scheletul (Merkle–Damgård, completare cu bitul 1 și lungimea), dar schimbă trei lucruri. Are cinci registre în loc de patru, deci 160 de biți în loc de 128. Citește cuvintele în ordinea **big-endian**. Și, mai ales, **extinde** cele 16 cuvinte ale blocului la 80, ca fiecare pas să primească un cuvânt propriu, amestecat din toate celelalte.
+
+Cum arată această extindere pe un mesaj mic? Și ce se întâmplă dacă uiți o singură rotire în ea? Răspunsul la a doua întrebare e o eroare reală dintr-un material de curs, chiar în secțiunea următoare.
+
+## Extinderea mesajului: de la 16 la 80 de cuvinte
+
+<Example title="Mesajul „hash”, un singur bloc">
+„hash” are 4 octeți, adică $\ell = 32$ de biți. Completarea adaugă octetul `80`, apoi zerouri, apoi lungimea $32$ = `0x20` pe 64 de biți: $k = 415$, un singur bloc de 512 de biți. Primele două cuvinte sunt $W_0$ = `68617368` („hash” în ASCII) și $W_1$ = `80000000`; $W_2 \dots W_{14}$ sunt zero și $W_{15}$ = `00000020`.
+
+Cuvintele $W_{16} \dots W_{79}$ se calculează unul din altul:
+
+<Sha1ExpansionSteps message="hash" from={16} count={3} />
+
+Tabelul complet, cu cele 80 de cuvinte:
+
+<Sha1ScheduleTable message="hash" />
+</Example>
+
+<Callout kind="def" title="Extinderea SHA-1 (slide-ul 80)">
+Pentru $16 \le t \le 79$:
+
+<Eq>
+$$W_t = \mathrm{ROTL}^1\bigl(W_{t-3} \oplus W_{t-8} \oplus W_{t-14} \oplus W_{t-16}\bigr)$$
+</Eq>
+
+Primele 16 cuvinte sunt cele ale blocului, citite big-endian.
+</Callout>
+
+<Callout kind="slide-erratum">
+Pseudocodul de la pagina 72 din materialul teoretic scrie $X_j = X_{j-3} \oplus X_{j-8} \oplus X_{j-14} \oplus X_{j-16}$, **fără** rotirea cu 1, pe când pagina 68 și slide-ul 80 o au. Fără rotire algoritmul este SHA-0, nu SHA-1: pentru „abc” SHA-0 dă `0164b8a9…f880`, iar SHA-1 dă `a9993e36…d89d` (lib/hash/sha1.ts, testul „slide erratum (T-ro p. 72)”).
+</Callout>
+
+<Callout kind="warn">
+Rotirea (ROTL) nu este deplasare (shift). Bitul care iese în stânga intră în dreapta, deci nu se pierde nimic. Dacă îl pierzi, nu obții SHA-1, ci alt algoritm.
+</Callout>
+
+## Un pas SHA-1
+
+<Example title="Pasul t = 0 pentru „hash”">
+Registrele pornesc de la valorile inițiale: $a$ = `67452301`, $b$ = `EFCDAB89`, $c$ = `98BADCFE`, $d$ = `10325476`, $e$ = `C3D2E1F0` (slide-ul 81). Mai jos e primul pas, cu valoarea fiecărui termen:
+
+<Sha1RoundSteps message="hash" t={0} />
+
+Doar $a$ este calculat; $b$, $d$ și $e$ sunt copii ale vechilor registre, iar $c$ primește în plus rotirea $\mathrm{ROTL}^{30}$.
+</Example>
+
+<Callout kind="def" title="Pasul SHA-1 (slide-urile 82–84)">
+La pasul $t$, $0 \le t \le 79$:
+
+<Eq>
+$$\mathit{temp} = \mathrm{ROTL}^5(a) + f_t(b, c, d) + e + K_t + W_t \pmod{2^{32}}$$
+</Eq>
+
+apoi $e \leftarrow d$, $d \leftarrow c$, $c \leftarrow \mathrm{ROTL}^{30}(b)$, $b \leftarrow a$, $a \leftarrow \mathit{temp}$.
+
+| Pașii $t$ | $f_t(b, c, d)$ | $K_t$ |
+|---|---|---|
+| 0–19 | $\mathrm{Ch} = (b \wedge c) \vee (\neg b \wedge d)$ | `5A827999` |
+| 20–39 | $b \oplus c \oplus d$ | `6ED9EBA1` |
+| 40–59 | $\mathrm{Maj} = (b \wedge c) \vee (b \wedge d) \vee (c \wedge d)$ | `8F1BBCDC` |
+| 60–79 | $b \oplus c \oplus d$ | `CA62C1D6` |
+
+După pasul 79, fiecare registru se adună (mod $2^{32}$) la valoarea pe care o avea la începutul blocului. Rezultatul este starea pentru blocul următor, iar după ultimul bloc $a \,\|\, b \,\|\, c \,\|\, d \,\|\, e$ este rezumatul de 160 de biți.
+</Callout>
+
+<Callout kind="warn">
+Adunarea finală este ușor de uitat: dacă iei direct registrele de după pasul 79, rezumatul iese greșit. Aceeași regulă („adună la starea de la începutul blocului”) apare și la [SHA-2](/cryptography/hash-functions/sha-2/).
+</Callout>
+
+Pentru verificare: `SHA-1("hash")` = `2346ad27d7568ba9896f1b7da6b5991251debdf2`, valoare produsă de codul testat și comparată cu `node:crypto`.
+
+## Securitatea SHA-1
+
+Rezumatul are 160 de biți, deci un atac generic de tip „ziua de naștere” costă circa $2^{80}$ de operații. Atacurile specializate au coborât sub această valoare, iar în 2017 a fost publicată prima coliziune practică (proiectul SHAttered). Acest ultim fapt nu vine din materialele profesorului; verifică-l într-o sursă publică înainte să-l citezi. SHA-1 nu se mai folosește pentru semnături, iar SHA-2 îi ia locul.
+
+## Verifică-te
+
+<Check q="m6-quiz#sha1-rotl1" />
+
+<Check q="m6-quiz#sha1-f-step45" />

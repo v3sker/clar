@@ -1,10 +1,137 @@
 ---
 title: "Familia SHA-2"
-description: "SHA-256 și SHA-512: funcțiile Ch, Maj, Σ, σ și procesarea unui bloc."
+description: "SHA-256 și SHA-512: constantele din rădăcini, funcțiile Ch, Maj, Σ, σ, extinderea mesajului și runda cu registrele a … h."
 overview:
-  - "SHA-256 și SHA-512: funcțiile Ch, Maj, Σ, σ și procesarea unui bloc."
-draft: true
-sources: ["Criptografie_Tema6_Functii_hash_criptografice", "Material teoretic Tema N6 (ro, ru)", "Material teoretic Tema N6 - Material suplimentar despre MAC-uri ro", "Funcții hash criptografice - Probleme practice pentru evaluare", "Criptografie_Laborator_5_Functii_hash_criptografice_2026", "Tema 6. Sarcini pentru lucru individual", "Tema 6. Întrebări pentru autoevaluare"]
+  - "Cele șase variante SHA-2 și ce le deosebește: cuvânt, bloc, runde, rezumat."
+  - "De unde vin constantele și valorile inițiale: rădăcini ale primelor numere prime."
+  - "Funcțiile Ch și Maj, urmărite bit cu bit, și Σ, σ ca rotiri combinate."
+  - "Extinderea mesajului și o rundă SHA-256, pe un mesaj concret."
+  - "SHA-224 și SHA-512/t nu sunt simple trunchieri."
+duration: 25
+draft: false
+sources:
+  - "Criptografie_Tema6_Functii_hash_criptografice, slides 89–146 și 163 (parametri, funcții, constante, completare, valori inițiale, SHA-256, SHA-512, vectori)"
+  - "Material teoretic Tema N6 (ro), pp. 74–112"
 ---
 
-În pregătire.
+## Introducere
+
+SHA-1 are rezumat de 160 de biți și un atac generic de $2^{80}$ operații. Dacă vrei mai mult, nu poți doar să „lungești” rezumatul: trebuie un algoritm cu mai mulți biți de stare și cu pași mai bine amestecați. Familia SHA-2 răspunde cu două motoare, unul pe cuvinte de 32 de biți (SHA-256) și unul pe cuvinte de 64 (SHA-512), din care ies șase funcții hash.
+
+Un detaliu surprinzător: SHA-224 nu este SHA-256 cu ultimii 32 de biți tăiați. Vom vedea de ce, la sfârșit. Până atunci, urmărim o rundă SHA-256 pe un mesaj mic și o numim pe fiecare operație.
+
+## Cele șase variante
+
+<Callout kind="def" title="Parametrii (slide-urile 90 și 163)">
+
+| Funcția | Cuvânt | Bloc | Runde | Rezumat | Câmpul de lungime |
+|---|---|---|---|---|---|
+| SHA-224 | 32 de biți | 512 | 64 | 224 | 64 de biți |
+| SHA-256 | 32 de biți | 512 | 64 | 256 | 64 de biți |
+| SHA-384 | 64 de biți | 1024 | 80 | 384 | 128 de biți |
+| SHA-512 | 64 de biți | 1024 | 80 | 512 | 128 de biți |
+| SHA-512/224, SHA-512/256 | 64 de biți | 1024 | 80 | 224, 256 | 128 de biți |
+
+Completarea este cea de la [Merkle–Damgård](/cryptography/hash-functions/merkle-damgard/): bitul 1, $k$ zerouri, lungimea. Pentru SHA-512 se cere $\ell + 1 + k \equiv 896 \pmod{1024}$, nu 448 modulo 512.
+</Callout>
+
+## Constantele nu sunt alese la întâmplare
+
+<Example title="Prima constantă, K₀">
+Primul număr prim este 2, iar $\sqrt[3]{2} = 1{,}2599210\ldots$ Partea fracționară $0{,}2599210\ldots$ înmulțită cu $2^{32}$ dă $1\,116\,352\,408$, adică `428a2f98` în hexazecimal. Asta este $K_0$ din SHA-256. $K_1$ vine din $\sqrt[3]{3}$, și tot așa până la al 64-lea număr prim, iar SHA-512 ia 64 de biți din rădăcinile primelor 80 de numere prime.
+
+Valorile inițiale se construiesc la fel, dar cu rădăcini pătrate: $H_0$ din SHA-256 este partea fracționară a lui $\sqrt{2}$, adică `6a09e667`, și urmează primele opt numere prime. Codul testat generează toate constantele și le compară cu FIPS 180-4.
+</Example>
+
+<Callout kind="note">
+Rădăcinile numerelor prime sunt un mod de a arăta că proiectanții nu au ascuns nimic în constante („nothing up my sleeve”): oricine poate verifica de unde vin. Valorile au fost fixate de proiectanți, nu sunt demonstrat sigure.
+</Callout>
+
+## Ch și Maj, bit cu bit
+
+<Example title="Cuvinte de 8 biți, alese de tine">
+Funcțiile lucrează pe cuvinte de 32 sau 64 de biți, dar fiecare bit se tratează independent. Schimbă mai jos $x$, $y$, $z$ (valori de 8 biți) și urmărește un bit odată:
+
+<ChMajInspector />
+</Example>
+
+<Callout kind="def" title="Funcțiile SHA-256 (slide-urile 93–96)">
+<Eq>
+$$\mathrm{Ch}(x,y,z) = (x \wedge y) \oplus (\neg x \wedge z) \qquad \mathrm{Maj}(x,y,z) = (x \wedge y) \oplus (x \wedge z) \oplus (y \wedge z)$$
+</Eq>
+
+Ch este un comutator: $x$ alege, bit cu bit, între $y$ și $z$. Maj dă bitul care apare de cel puțin două ori. Mai sunt patru funcții din rotiri (ROTR) și deplasări (SHR) peste 32 de biți:
+
+| Funcția | SHA-256 | SHA-512 |
+|---|---|---|
+| $\Sigma_0$ | ROTR² ⊕ ROTR¹³ ⊕ ROTR²² | ROTR²⁸ ⊕ ROTR³⁴ ⊕ ROTR³⁹ |
+| $\Sigma_1$ | ROTR⁶ ⊕ ROTR¹¹ ⊕ ROTR²⁵ | ROTR¹⁴ ⊕ ROTR¹⁸ ⊕ ROTR⁴¹ |
+| $\sigma_0$ | ROTR⁷ ⊕ ROTR¹⁸ ⊕ SHR³ | ROTR¹ ⊕ ROTR⁸ ⊕ SHR⁷ |
+| $\sigma_1$ | ROTR¹⁷ ⊕ ROTR¹⁹ ⊕ SHR¹⁰ | ROTR¹⁹ ⊕ ROTR⁶¹ ⊕ SHR⁶ |
+</Callout>
+
+<Callout kind="warn">
+Σ (mare) se folosește în rundă, iar σ (mic) în extinderea mesajului. Ultimul termen al lui σ este o **deplasare** (SHR), nu o rotire: zerourile intră pe stânga și biții ieșiți se pierd. Confuzia dintre ROTR și SHR dă un rezumat greșit.
+</Callout>
+
+## Extinderea mesajului în SHA-256
+
+<Example title="Mesajul „clar”">
+„clar” are 4 octeți, deci un singur bloc: $W_0$ = `636c6172`, $W_1$ = `80000000`, $W_{15}$ = `00000020`, restul zero. Cuvintele $W_{16} \dots W_{63}$ se calculează astfel:
+
+<Sha256ExpansionSteps message="clar" from={16} count={2} />
+
+Toate cele 64 de cuvinte:
+
+<Sha256ScheduleTable message="clar" />
+</Example>
+
+<Callout kind="def" title="Extinderea (slide-ul 121)">
+Pentru $16 \le t \le 63$:
+
+<Eq>
+$$W_t = \sigma_1(W_{t-2}) + W_{t-7} + \sigma_0(W_{t-15}) + W_{t-16} \pmod{2^{32}}$$
+</Eq>
+
+Față de SHA-1, aici nu mai apare doar XOR: adunările modulo $2^{32}$ amestecă biții și prin transport.
+</Callout>
+
+## O rundă SHA-256
+
+<Example title="Runda t = 0 pentru „clar”">
+Cele opt registre $a, b, c, d, e, f, g, h$ pornesc de la valorile inițiale. Mai jos urmărești calculul lui $T_1$ și $T_2$ și deplasarea registrelor:
+
+<Sha256RoundSteps message="clar" t={0} />
+</Example>
+
+<Callout kind="def" title="Runda (slide-urile 122–124)">
+<Eq>
+$$T_1 = h + \Sigma_1(e) + \mathrm{Ch}(e,f,g) + K_t + W_t \qquad T_2 = \Sigma_0(a) + \mathrm{Maj}(a,b,c)$$
+</Eq>
+
+Apoi $h \leftarrow g$, $g \leftarrow f$, $f \leftarrow e$, $e \leftarrow d + T_1$, $d \leftarrow c$, $c \leftarrow b$, $b \leftarrow a$, $a \leftarrow T_1 + T_2$. După 64 de runde, registrele se adună la starea de la începutul blocului, iar $H_0 \,\|\, \dots \,\|\, H_7$ este rezumatul de 256 de biți.
+</Callout>
+
+Pentru verificare, `SHA-256("clar")`, calculat de codul testat și comparat cu `node:crypto`:
+
+```text
+1542a1d9d7b6e658195e22e753cd0234bfb41d2ab379e2f14994d797a67748be
+```
+
+<Callout kind="warn">
+Doar $a$ și $e$ primesc valori noi într-o rundă; celelalte șase registre sunt copii deplasate. Dacă scrii $e \leftarrow T_1$ în loc de $d + T_1$, rezultatul iese greșit chiar din prima rundă.
+</Callout>
+
+## SHA-512 și celelalte variante
+
+SHA-512 are aceeași structură, dar cu cuvinte de 64 de biți, 80 de runde, constantele din tabelul de mai sus și alte rotiri. SHA-384 este SHA-512 cu alte valori inițiale (rădăcinile pătrate ale numerelor prime 9–16) și rezumatul tăiat la 384 de biți. Aici trunchierea e firească, pentru că valorile inițiale sunt diferite.
+
+SHA-224 se construiește la fel: SHA-256 cu valori inițiale diferite, tăiat la 224 de biți. Din acest motiv `SHA-224("abc")` = `23097d22…9da7`, pe când primii 224 de biți din `SHA-256("abc")` sunt `ba7816bf…0f61`. Cele două nu au nimic în comun (slide-ul 126).
+
+SHA-512/224 și SHA-512/256 își calculează valorile inițiale cu SHA-512 însuși, aplicat șirului „SHA-512/t” cu valorile inițiale XOR `a5a5…a5` (FIPS 180-4, §5.3.6), apoi iau primii $t$ biți ai rezumatului.
+
+## Verifică-te
+
+<Check q="m6-quiz#sha2-ch-value" />
+
+<Check q="m6-quiz#sha512-padding-100" />

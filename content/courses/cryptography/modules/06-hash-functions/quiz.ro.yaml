@@ -20,6 +20,37 @@ questions:
   # --- M6c: MD4 and MD5 (lesson md4-and-md5) ---
 
   # --- M6d: SHA-1 and SHA-2 (lessons sha-1, sha-2) ---
+  - id: sha1-rotl1
+    type: text
+    format: hex
+    q: "În extinderea SHA-1, un cuvânt are valoarea 80000001. Cât este $\\mathrm{ROTL}^1$ din el? Scrie 8 cifre hexazecimale."
+    answer: "00000003"
+    explain: "Rotirea mută fiecare bit cu o poziție la stânga, iar bitul care iese în stânga reintră în dreapta: 1000…0001 devine 0000…0011 = 00000003. Dacă folosești deplasarea (shift), bitul se pierde și obții 00000002."
+
+  - id: sha1-f-step45
+    type: single
+    q: "Ce funcție $f_t$ calculează SHA-1 la pasul $t = 45$?"
+    options:
+      - "$\\mathrm{Ch}(b, c, d)$, funcția primilor 20 de pași"
+      - "$\\mathrm{Maj}(b, c, d)$"
+      - "$b \\oplus c \\oplus d$, funcția pașilor 20–39 și 60–79"
+    answer: 1
+    explain: "Pașii 40–59 folosesc majoritatea. Răspunsul cu XOR e funcția grupelor vecine (20–39 și 60–79), iar $\\mathrm{Ch}$ se aplică doar la $t < 20$."
+
+  - id: sha2-ch-value
+    type: text
+    format: hex
+    q: "Pe 8 biți, $x$ = F0, $y$ = 3C, $z$ = A5. Calculează $\\mathrm{Ch}(x, y, z)$. Scrie 2 cifre hexazecimale."
+    answer: "35"
+    explain: "Unde $x$ are bitul 1 (cifra F) se copiază $y$: 3. Unde $x$ are 0 (cifra 0) se copiază $z$: 5. Rezultat 35. Dacă inversezi rolurile lui $y$ și $z$ obții AC (A din $z$, C din $y$)."
+    tags: [exam]
+
+  - id: sha512-padding-100
+    type: numeric
+    q: "Un mesaj de 100 de octeți este completat pentru SHA-512: bitul 1, $k$ biți de 0 și lungimea pe 128 de biți. Cât este cel mai mic $k \\ge 0$?"
+    answer: 95
+    explain: "$\\ell = 800$ și $800 + 1 + k \\equiv 896 \\pmod{1024}$ (1024 − 128), deci $k = 95$ și mesajul completat are un singur bloc de 1024 de biți. Dacă folosești regula SHA-256 (modulo 512, 448) obții $k = 159$."
+    tags: [exam]
 
   # --- M6e: SHA-3 and MAC (lessons sponge-and-sha-3, mac) ---
 
