@@ -1,11 +1,190 @@
 ---
 title: "Curbe eliptice peste corpuri finite"
-description: "Puncte, adunarea lor și grupul curbei."
+description: "Cum aduni două puncte de pe o curbă și de ce punctele formează un grup bun pentru criptografie."
 overview:
-  - "Puncte, adunarea lor și grupul curbei."
+  - "Adunarea a două puncte cu o dreaptă și o oglindire, pe curba reală."
+  - "Aceeași curbă modulo p: puncte izolate, aceleași formule, inversul în loc de împărțire."
+  - "Punctul de la infinit și cazurile speciale ale adunării."
+  - "Ordinul grupului, limita lui Hasse, grupuri ciclice și generatori."
+  - "Calculul lui kG prin dublare și adunare."
+duration: 25
+draft: false
 gap: true
-draft: true
-sources: []
+sources:
+  - "SEC 1: Elliptic Curve Cryptography, v2.0 (2009), §2.2.1 (curbe eliptice peste F_p, legea de grup)"
+  - "Koblitz, Elliptic curve cryptosystems, Mathematics of Computation 48 (1987), pp. 203–209"
+  - "RFC 6979, anexa A.2.5 (perechea de chei P-256 folosită la testarea codului)"
+  - "Criptografie, Tema 5: întrebările pentru autoevaluare și sarcinile pentru lucrul individual (tematica și notațiile)"
 ---
 
-În pregătire.
+## Introducere
+
+Iei două puncte de pe curba de mai jos, $P = (0, 2)$ și $Q = (2, 4)$, și tragi dreapta prin ele. Dreapta mai taie curba într-un singur loc, $R = (-1, 1)$. Îl oglindești față de axa orizontală și ajungi la $(-1, -1)$. Din două puncte ai obținut al treilea, tot de pe curbă. Îl vom numi „suma” lor.
+
+<Figure caption="Curba y² = x³ + 2x + 4 peste numerele reale: dreapta prin P și Q dă R, iar oglindirea lui R este P + Q." description="O curbă simetrică față de axa orizontală, deschisă spre dreapta. O dreaptă urcă prin R = (−1, 1), P = (0, 2) și Q = (2, 4). Din R, o linie punctată verticală coboară la P + Q = (−1, −1), pe ramura de jos a curbei.">
+  <RealCurve a={2} b={4} P={[0, 2]} Q={[2, 4]} />
+</Figure>
+
+Cu această regulă geometrică poți aduna puncte la nesfârșit. Modulo un număr prim, ea devine o problemă de logaritm discret pentru care se cunosc doar atacuri mult mai lente decât la [Elgamal](/cryptography/public-key/elgamal/) clasic.
+
+Curbele eliptice apar în curriculum și în sarcinile Temei 5, dar nu și în prezentarea profesorului. Lecția urmează standardul SEC 1, iar exemplele sunt calculate de noi.
+
+## Adunarea pe curba reală
+
+<Example title="P + Q și 2P pe y² = x³ + 2x + 4">
+**Două puncte diferite.** Panta dreptei prin $(0, 2)$ și $(2, 4)$ este $\lambda = \frac{4 - 2}{2 - 0} = 1$. Atunci
+
+$$
+\begin{aligned} x_3 &= \lambda^2 - 0 - 2 = -1, \\ y_3 &= \lambda(0 - x_3) - 2 = -1. \end{aligned}
+$$
+
+**Același punct de două ori.** Când $Q$ se apropie de $P$, dreapta prin ele devine tangenta în $P$. Panta ei este $\lambda = \frac{3 \cdot 0^2 + 2}{2 \cdot 2} = \frac12$, deci
+
+$$
+\begin{aligned} x_3 &= \tfrac14 - 0 - 0 = \tfrac14, \\ y_3 &= \tfrac12\left(0 - \tfrac14\right) - 2 = -\tfrac{17}{8}. \end{aligned}
+$$
+
+Așadar $2P = \left(\frac14, -\frac{17}{8}\right)$.
+</Example>
+
+<Figure caption="Dublarea: tangenta în P taie curba în R, iar oglindirea dă 2P." description="Aceeași curbă, cu tangenta în P = (0, 2). Tangenta atinge curba în P și o mai taie în R, puțin la dreapta, la x = 1/4. Linia punctată verticală coboară din R la 2P, pe ramura de jos.">
+  <RealCurve a={2} b={4} P={[0, 2]} Q={[0, 2]} />
+</Figure>
+
+<Callout kind="def" title="Formulele adunării (SEC 1, §2.2.1)">
+Pentru $P = (x_1, y_1)$ și $Q = (x_2, y_2)$ pe $y^2 = x^3 + ax + b$, calculezi panta:
+
+$$
+\lambda = \begin{cases} \dfrac{y_2 - y_1}{x_2 - x_1}, & P \ne Q, \\[2ex] \dfrac{3x_1^2 + a}{2y_1}, & P = Q. \end{cases}
+$$
+
+Apoi $P + Q = (x_3, y_3)$:
+
+$$
+\begin{aligned} x_3 &= \lambda^2 - x_1 - x_2, \\ y_3 &= \lambda(x_1 - x_3) - y_1. \end{aligned}
+$$
+</Callout>
+
+<Solution title="De unde vine formula lui x₃">
+Dreapta are ecuația $y = \lambda x + \nu$. O înlocuiești în ecuația curbei: $(\lambda x + \nu)^2 = x^3 + ax + b$, adică
+
+$$
+\begin{aligned} x^3 - \lambda^2 x^2 &+ (a - 2\lambda\nu)x \\ &+ b - \nu^2 = 0. \end{aligned}
+$$
+
+Rădăcinile sunt abscisele celor trei intersecții. Suma rădăcinilor unui polinom $x^3 + c_2x^2 + \dots$ este $-c_2$, deci $x_1 + x_2 + x_3 = \lambda^2$. Pe dreaptă, al treilea punct are ordonata $y_1 + \lambda(x_3 - x_1)$. Oglindirea îi schimbă semnul și obții $y_3$.
+</Solution>
+
+<Callout kind="warn">
+Suma nu este punctul $R$ în care dreapta taie curba, ci **oglindirea** lui. Și nici nu aduni coordonatele: $(0, 2) + (2, 4)$ nu este $(2, 6)$, care nici nu se află pe curbă.
+</Callout>
+
+Mai rămâne un caz. Dreapta prin $P = (x, y)$ și $-P = (x, -y)$ este verticală și nu mai taie curba nicăieri. Adăugăm un punct special, **punctul de la infinit** $O$ (point at infinity), prin care trec toate dreptele verticale. El joacă rolul lui zero: $P + (-P) = O$ și $P + O = P$.
+
+## Aceeași curbă, modulo 13
+
+Numerele reale cer rotunjiri, deci nu sunt bune pentru criptografie. Păstrăm ecuația, dar calculăm modulo un prim.
+
+<Example title="Punctele lui y² ≡ x³ + 2x + 4 (mod 13)">
+Pătratele modulo 13 sunt 0, 1, 3, 4, 9, 10 și 12. Pentru fiecare $x$ calculezi membrul drept și verifici dacă e pătrat:
+
+- $x = 1$: $1 + 2 + 4 = 7$, care nu e pătrat. Niciun punct.
+- $x = 2$: $8 + 4 + 4 = 16 \equiv 3$, iar $4^2 \equiv 9^2 \equiv 3$. Două puncte: $(2, 4)$ și $(2, 9)$.
+
+După toți cei 13 de $x$ ai 16 puncte. Curba a devenit o mulțime de puncte izolate, dar simetria a rămas: $(2, 9)$ este $-(2, 4)$, fiindcă $9 \equiv -4$.
+
+Aduni acum aceleași puncte ca pe curba reală, $(0, 2) + (2, 4)$. Panta este $2 \cdot 2^{-1} = 2 \cdot 7 \equiv 1$, iar rezultatul $(12, 12)$, adică exact $(-1, -1)$ modulo 13. La fel, $2 \cdot (0, 2) = (10, 6)$: $10$ este $\frac14$ modulo 13, iar $6$ este $-\frac{17}{8}$.
+</Example>
+
+<CurveGrid p={13} a={2} b={4} P={[0, 2]} Q={[2, 4]} />
+
+Cercurile sunt punctele curbei, iar punctele mici formează dreapta. Ea iese printr-o margine și intră prin cealaltă. Punctul gri este $R$, iar inelul verde este suma.
+
+<Callout kind="def" title="Curba Eₚ(a, b)">
+Fie $p > 3$ prim și $a, b$ cu $4a^3 + 27b^2 \not\equiv 0 \pmod p$. Curba $E_p(a, b)$ este mulțimea punctelor $(x, y)$, cu $0 \le x, y < p$ și
+
+$$
+y^2 \equiv x^3 + ax + b \pmod p,
+$$
+
+împreună cu punctul $O$. Adunarea folosește formulele de mai sus, în care împărțirea devine înmulțire cu **inversul modulo $p$**.
+</Callout>
+
+Condiția exclude curbele cu un punct în care tangenta nu e definită. Pentru exemplul nostru, $4 \cdot 8 + 27 \cdot 16 = 464 \equiv 9 \pmod{13}$, deci e în regulă. Cu ea, adunarea este comutativă, asociativă, are elementul neutru $O$ și fiecare punct are un opus: punctele formează un **grup abelian**.
+
+<Callout kind="warn">
+$\lambda$ nu este o fracție zecimală. Panta $\frac24$ modulo 13 înseamnă $2 \cdot 4^{-1} = 2 \cdot 10 = 20 \equiv 7$, nu $0{,}5$. Dacă numitorul este $0$ modulo $p$, nu ai greșit: dreapta e verticală și suma este $O$.
+</Callout>
+
+## Ordinul grupului și generatorii
+
+<Example title="Toți multiplii lui G = (0, 2)">
+Aduni $G$ la el însuși, din nou și din nou:
+
+| | | | |
+|---|---|---|---|
+| $1G = (0, 2)$ | $2G = (10, 6)$ | $3G = (12, 1)$ | $4G = (2, 9)$ |
+| $5G = (7, 6)$ | $6G = (5, 10)$ | $7G = (9, 7)$ | $8G = (8, 8)$ |
+| $9G = (8, 5)$ | $10G = (9, 6)$ | $11G = (5, 3)$ | $12G = (7, 7)$ |
+| $13G = (2, 4)$ | $14G = (12, 12)$ | $15G = (10, 7)$ | $16G = (0, 11)$ |
+
+La pasul următor, $17G = O$, apoi ciclul reîncepe: $18G = G$. Punctul $G$ a trecut prin toate cele 16 puncte și prin $O$.
+</Example>
+
+<Callout kind="def" title="Ordin, generator, limita lui Hasse">
+**Ordinul curbei** $\#E$ este numărul punctelor ei, inclusiv $O$. **Ordinul unui punct** $G$ este cel mai mic $n \ge 1$ cu $nG = O$ și divide $\#E$. Dacă un punct $G$ are ordinul $\#E$, grupul este **ciclic**, iar $G$ este un **generator**.
+
+Teorema lui Hasse spune că ordinul curbei e aproape de $p + 1$:
+
+$$
+|\#E - (p + 1)| \le 2\sqrt p.
+$$
+</Callout>
+
+Pentru $p = 13$, $2\sqrt{13} \approx 7{,}2$, deci orice curbă are între 7 și 21 de elemente. A noastră are 17. Cum 17 este prim, orice punct în afară de $O$ este generator.
+
+<Callout kind="warn">
+Nu orice punct e generator și nu orice curbă e ciclică. Schimbă doar $b$:
+
+- $E_{13}(2, 8)$ are ordinul 12. Este ciclică, dar unele puncte au ordinul 2, 3, 4 sau 6 și generează numai o parte din grup.
+- $E_{13}(2, 6)$ are ordinul 16, dar niciun punct nu are ordinul mai mare de 8. Nu are generator.
+
+În criptografie alegi un punct $G$ al cărui ordin $n$ este un **prim mare**.
+</Callout>
+
+## Cum ajungi repede la kG
+
+<Example title="11G fără zece adunări">
+Scrii $11 = 1011_2$ și citești biții de la stânga la dreapta. La fiecare bit nou dublezi; dacă bitul este 1, aduni și $G$.
+
+<ScalarSteps p={13} a={2} b={4} P={[0, 2]} k={11} />
+
+Trei dublări și două adunări, în loc de zece adunări. Rezultatul, $(5, 3)$, este cel din tabelul multiplilor.
+</Example>
+
+<Callout kind="def" title="Dublare și adunare (double-and-add)">
+Pornești cu $T = G$, pentru primul bit 1 al lui $k$. Pentru fiecare bit următor: $T \leftarrow 2T$, iar dacă bitul este 1, $T \leftarrow T + G$. La final, $T = kG$.
+</Callout>
+
+Este [square-and-multiply](/cryptography/public-key/modular-exponentiation/) scris aditiv: ridicarea la pătrat devine dublare, iar înmulțirea devine adunare. Un $k$ de 256 de biți cere 255 de dublări și cel mult 255 de adunări.
+
+Drumul invers, aflarea lui $k$ din $G$ și $kG$, este **problema logaritmului discret pe curbe eliptice** (ECDLP). Pe curbele bine alese, cele mai bune atacuri clasice cunoscute fac în jur de $\sqrt n$ pași. Pentru un ordin $n$ de 256 de biți, asta înseamnă aproximativ $2^{128}$.
+
+<Callout kind="warn">
+Coordonatele se reduc modulo $p$, dar multiplii se reduc modulo **ordinul $n$**. Pe curba noastră, $20G = 3G$, pentru că $20 \equiv 3 \pmod{17}$. Dacă reduci modulo 13, obții $7G$, alt punct.
+</Callout>
+
+## Verifică-te
+
+<Check q="m5-quiz#curve-add-x" />
+
+<Check q="m5-quiz#curve-scalar-mod-n" />
+
+## Sarcină
+
+Sarcinile despre curbe din [lucrul individual 5](/cryptography/public-key/individual-5/) cer liste de puncte, sume, dubluri și ordine. Pentru curba peste $GF(2^5)$, ecuația și formulele au altă formă, iar calculele se fac cu polinoame, ca în $GF(2^8)$ din [runda AES](/cryptography/block-ciphers/aes-round/).
+
+## Resurse suplimentare
+
+- Standards for Efficient Cryptography, [SEC 1: Elliptic Curve Cryptography, v2.0](https://www.secg.org/sec1-v2.pdf), 2009, §2.2.
+- Neal Koblitz, [Elliptic curve cryptosystems](https://doi.org/10.1090/S0025-5718-1987-0866109-5), *Mathematics of Computation* 48, 1987, pp. 203–209.

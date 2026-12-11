@@ -23,5 +23,46 @@ questions:
   # --- M5d: OAEP and primality (lessons rsa-oaep, miller-rabin) ---
 
   # --- M5e: Elgamal and elliptic curves (lessons elgamal, elliptic-curves, elliptic-curve-cryptosystems) ---
+  - id: elgamal-decrypt
+    type: numeric
+    q: "Bob are $p = 53$, $\\alpha = 2$ și cheia privată $d = 7$. Primește criptotextul Elgamal $(c_1, c_2) = (32, 10)$. Care este mesajul $M$?"
+    answer: 30
+    explain: "Masca este $c_1^d = 32^7 \\equiv 18 \\pmod{53}$, inversul ei este 3, deci $M = 10 \\cdot 3 = 30$. Dacă obții 21, ai înmulțit cu masca ($10 \\cdot 18$) în loc de inversul ei."
+
+  - id: elgamal-reused-r
+    type: numeric
+    q: "Alice criptează două mesaje Elgamal cu același $r$, modulo $p = 53$. Criptotextele sunt $(35, 47)$ și $(35, 28)$, iar Eva știe că primul mesaj este $M_1 = 30$. Cât este $M_2$?"
+    answer: 19
+    explain: "Masca se simplifică: $M_2 = M_1 \\cdot c_2' \\cdot c_2^{-1} = 30 \\cdot 28 \\cdot 44 \\equiv 19 \\pmod{53}$. Diferența criptotextelor ($30 + 28 - 47 = 11$) nu ajută, pentru că masca se aplică prin înmulțire, nu prin adunare."
+
+  - id: curve-add-x
+    type: numeric
+    q: "Pe curba $y^2 \\equiv x^3 + 3x + 1 \\pmod{19}$ aduni $P = (1, 10)$ și $Q = (7, 2)$. Care este coordonata $x$ a lui $P + Q$?"
+    answer: 17
+    explain: "$\\lambda = (2 - 10) \\cdot 6^{-1} \\equiv 11 \\cdot 16 \\equiv 5 \\pmod{19}$, iar $x_3 = 25 - 1 - 7 = 17$. Răspunsul 8 vine din adunarea coordonatelor $x$, care nu dă un punct al curbei."
+
+  - id: curve-scalar-mod-n
+    type: numeric
+    q: "Pe o curbă modulo $p = 31$, punctul $G$ are ordinul $n = 23$. Care este cel mai mic $k \\ge 0$ pentru care $40G = kG$?"
+    answer: 17
+    explain: "$23G = O$, deci multiplii se reduc modulo ordinul punctului: $40 - 23 = 17$. Răspunsul 9 reduce modulo $p = 31$, dar $p$ se aplică numai coordonatelor."
+
+  - id: mv-decrypt
+    type: numeric
+    q: "Într-un sistem Menezes–Vanstone modulo $p = 31$, Bob a calculat $dC_1 = (k_1, k_2) = (11, 7)$. Restul criptotextului este $(c_1, c_2) = (10, 15)$. Cât este $m_1$?"
+    answer: 15
+    explain: "$11^{-1} \\equiv 17 \\pmod{31}$, deci $m_1 = 10 \\cdot 17 = 170 \\equiv 15$. Dacă obții 17, ai înmulțit din nou cu $k_1$ ($10 \\cdot 11 = 110 \\equiv 17$) în loc de inversul lui."
+
+  - id: mv-no-encoding
+    type: single
+    q: "De ce nu trebuie să codifici mesajul ca punct al curbei în Menezes–Vanstone?"
+    options:
+      - "Pentru că orice pereche $(m_1, m_2)$ de numere nenule se află pe curbă."
+      - "Pentru că mesajul se adună cu punctul $G$, nu cu $rQ$."
+      - "Pentru că mesajul se înmulțește cu coordonatele lui $rQ$, nu se adună ca punct."
+      - "Pentru că Bob decodează punctul cu $\\lfloor x / K \\rfloor$ după decriptare."
+    answer: 2
+    explain: "Coordonatele lui $rQ$ sunt două măști pentru înmulțiri modulo $p$, iar mesajul nu intră niciodată în adunarea de puncte. Cele mai multe perechi nu sunt pe curbă, iar $\\lfloor x / K \\rfloor$ ține de codificarea pentru Elgamal pe curbă."
+
 
   # --- M5f: test-paper questions (quiz + problems worker) ---

@@ -19,3 +19,5 @@ export { FeistelSteps } from "./BlockSteppers";
 export { AesState, AesRoundSteps, AesCipherRounds, AesKeyExpansionSteps, AesRoundKeys, AesSbox } from "./AesSteppers";
 // Module 4c (block-ciphers: 3DES, DES-X, modes of operation): logic in ../lib/block/triple and ../lib/block/modes.
 export { TripleSteps, DesxGrid, ModeSteps, ModeDiagram, ErrorTable, EcbCbcPicture } from "./ModeSteppers";
+// Module 5e (public-key: Elgamal, elliptic curves): logic in ../lib/pk/elgamal and ../lib/pk/curve.
+export { PowerScatter, ElgamalScene, ElgamalSteps, RealCurve, CurveGrid, ScalarSteps, EcElgamalSteps, EncodeSteps, MvSteps } from "./CurveInstruments";
