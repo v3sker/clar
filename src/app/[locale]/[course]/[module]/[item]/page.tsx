@@ -190,7 +190,7 @@ export default async function ItemPage({ params }: Params) {
               />
             </div>
 
-            <footer className="mt-12 max-w-[var(--content-width)] pt-2">
+            <footer className="mt-12 max-w-[var(--content-width)] pt-2 wrap-anywhere">
               <Attribution meta={course.meta} locale={locale} />
               {fm && fm.sources.length > 0 && (
                 <p className="text-caption mt-2 text-fg-muted">
