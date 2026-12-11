@@ -1,10 +1,124 @@
 ---
 title: "Funcții de compresie din cifruri bloc"
-description: "Davies–Meyer și schemele MDC."
+description: "Cum devine un cifru bloc funcție de compresie: Davies–Meyer, Matyas–Meyer–Oseas, Miyaguchi–Preneel și schemele cu hash dublu MDC-2, MDC-4 și Hirose."
 overview:
-  - "Davies–Meyer și schemele MDC."
-draft: true
-sources: ["Criptografie_Tema6_Functii_hash_criptografice", "Material teoretic Tema N6 (ro, ru)", "Material teoretic Tema N6 - Material suplimentar despre MAC-uri ro", "Funcții hash criptografice - Probleme practice pentru evaluare", "Criptografie_Laborator_5_Functii_hash_criptografice_2026", "Tema 6. Sarcini pentru lucru individual", "Tema 6. Întrebări pentru autoevaluare"]
+  - "De ce o criptare simplă nu poate fi funcție de compresie, și ce adaugă XOR-ul din Davies–Meyer."
+  - "Cele trei scheme cu hash simplu: Davies–Meyer, Matyas–Meyer–Oseas și Miyaguchi–Preneel."
+  - "Ce sunt MDC-2, MDC-4 și schema lui Hirose, și de ce există."
+  - "Cât costă un hash din cifru bloc față de unul dedicat."
+duration: 25
+draft: false
+sources:
+  - "Criptografie Tema6 Functii hash criptografice, slides 40–42"
+  - "Material teoretic Tema N6 ro, pp. 27–33 (figura de la p. 32: Matyas–Meyer–Oseas)"
+  - "Material teoretic Tema N6 ru, p. 26"
+  - "Handbook of Applied Cryptography, §9.4.1, Algoritmii 9.41–9.47 (completează materialul cursului)"
+  - "S. Hirose, Some Plausible Constructions of Double-Block-Length Hash Functions, FSE 2006 (completează materialul cursului)"
 ---
 
-În pregătire.
+## Introducere
+
+Ai deja AES, un cifru bloc bine studiat. Îți trebuie o funcție de compresie $f$: două intrări (starea și un bloc de mesaj), o ieșire de mărimea stării. Un cifru bloc are exact două intrări: o cheie și un bloc. Tentația este să pui blocul de mesaj drept cheie și starea drept text clar, și să iei ieșirea cifrului drept stare nouă.
+
+Funcționează? Mesajul nu e secret, deci „cheia” e cunoscută oricui. Cineva care știe cheia și ieșirea poate decripta și recupera starea de dinainte. Hash-ul trebuie să fie o funcție într-un singur sens, iar așa ceva se desface cu un singur apel la $D_K$. Lecția de față arată ce se adaugă ca să nu se mai poată. Materialul cursului acoperă schemele cu hash simplu și Davies–Meyer (slide-urile 40–42); MDC-2, MDC-4 și Hirose vin din surse externe, pe care le citezi la sfârșitul fiecărei secțiuni.
+
+## Criptarea simplă nu este unidirecțională
+
+<Example title="Desfaci o criptare, nu un Davies–Meyer">
+Ia $H$ = `000102030405060708090A0B0C0D0E0F` și blocul de mesaj $x$ = `6BC1BEE22E409F96E93D7E117393172A`, folosit drept cheie AES-128. Dacă noua stare ar fi doar $E_x(H)$, oricine cunoaște $x$ află $H$ aplicând $D_x$: al treilea rând al grilei este identic cu $H$. Cu XOR-ul $E_x(H) \oplus H$ al lui Davies–Meyer, același $D_x$ dă alt rezultat decât $H$ (ultimul rând): XOR-ul a distrus informația de care ai nevoie ca să inversezi.
+
+<FeedforwardDemo block="6BC1BEE22E409F96E93D7E117393172A" />
+</Example>
+
+<Callout kind="def" title="Davies–Meyer (slide-ul 42)">
+Cu un cifru bloc $E$ și blocul de mesaj $x_i$ drept cheie:
+
+$$
+H_i = E_{x_i}(H_{i-1}) \oplus H_{i-1}, \qquad H_0 = IV .
+$$
+
+Termenul adăugat $H_{i-1}$ (în engleză *feedforward*) este ceea ce face din cifru o funcție greu de inversat.
+</Callout>
+
+<Callout kind="warn">
+Cheia cifrului este blocul de mesaj, deci mărimea blocului de mesaj este mărimea cheii: 56 de biți utili la DES, 128 la AES-128 (Handbook, observația 9.44). De aceea Davies–Meyer cu DES procesează blocuri de 56 de biți, nu de 64. Din același motiv, un mesaj care conține blocuri alese de atacator controlează chiar cheia cifrului. Aceasta e o diferență față de criptarea obișnuită, unde cheia este secretă.
+</Callout>
+
+Cifrurile bloc sunt doar una din cele trei categorii de funcții de compresie din material (T-ro pp. 27–33): pe cifru bloc, dedicate (MD5, SHA, proiectate special pentru hash) și pe aritmetică modulară. Hash-urile din cifru bloc sunt de 2–4 ori mai lente decât cele dedicate.
+
+## Trei scheme cu hash simplu
+
+Davies–Meyer nu este singura variantă. Mesajul poate fi și text clar, iar starea poate fi cheia. Figura arată cele trei scheme, desenate cu aceleași piese.
+
+<Figure caption="Cele trei scheme cu hash simplu și rata 1 (după Handbook, fig. 9.3, și T-ro p. 32). Săgeata laterală intră în cheia lui E." description="Trei diagrame lângă ele. La Davies–Meyer, starea Hᵢ₋₁ intră sus în cifrul E, blocul xᵢ intră în cheie, iar ieșirea lui E trece printr-un XOR cu Hᵢ₋₁ și dă Hᵢ. La Matyas–Meyer–Oseas, blocul xᵢ intră sus, starea Hᵢ₋₁ intră în cheie, iar ieșirea trece printr-un XOR cu xᵢ. La Miyaguchi–Preneel, ca la Matyas–Meyer–Oseas, dar ieșirea trece printr-un XOR și cu xᵢ, și cu Hᵢ₋₁.">
+  <SchemesDiagram />
+</Figure>
+
+<Example title="Matyas–Meyer–Oseas pe două blocuri AES">
+Figura de la pagina 32 din materialul în română este Matyas–Meyer–Oseas. Starea $H_{i-1}$ devine cheia AES, blocul $x_i$ este criptat, iar ieșirea se combină prin XOR cu $x_i$. Blocurile sunt două blocuri de text clar din NIST SP 800-38A, luate ca mesaj oarecare; pornești de la $H_0$ = `000102030405060708090A0B0C0D0E0F`.
+
+<SchemeSteps scheme="mmo" blocks={["6BC1BEE22E409F96E93D7E117393172A", "AE2D8A571E03AC9C9EB76FAC45AF8E51"]} />
+</Example>
+
+<Callout kind="def" title="Cele trei scheme (Handbook, algoritmii 9.41–9.43)">
+Cu $E$ pe $n$ biți și o funcție $g$ care face dintr-o stare de $n$ biți o cheie pentru $E$ (identitatea, când cheia are tot $n$ biți, ca la AES-128):
+
+$$
+\begin{aligned}
+\text{Davies–Meyer:}\quad & H_i = E_{x_i}(H_{i-1}) \oplus H_{i-1},\\
+\text{Matyas–Meyer–Oseas:}\quad & H_i = E_{g(H_{i-1})}(x_i) \oplus x_i,\\
+\text{Miyaguchi–Preneel:}\quad & H_i = E_{g(H_{i-1})}(x_i) \oplus x_i \oplus H_{i-1}.
+\end{aligned}
+$$
+
+Miyaguchi–Preneel este Matyas–Meyer–Oseas cu încă un XOR, cu starea precedentă. Aceste trei scheme (și MDC-2 mai jos) nu apar în fișierele Moodle; vin din Handbook of Applied Cryptography, §9.4.1, și completează materialul cursului.
+</Callout>
+
+<Callout kind="warn">
+Cele trei scheme dau o amprentă de $n$ biți, cât blocul cifrului. Un atac al zilelor de naștere găsește coliziuni în aproximativ $2^{n/2}$ operații. Cu DES ($n = 64$) sunt $2^{32}$ operații, la îndemâna oricui; cu AES ($n = 128$) sunt $2^{64}$. Pentru comparație, o amprentă de 256 de biți, ca la SHA-256, cere $2^{128}$. Handbook observă că, din acest motiv, schemele cu hash simplu nu sunt rezistente la coliziuni pentru cifruri cu blocuri mici.
+</Callout>
+
+## Hash dublu: MDC-2, MDC-4 și Hirose
+
+Dacă blocul cifrului e prea mic pentru o amprentă sigură, construiești o amprentă de două ori mai lungă, din două stări în paralel.
+
+<Example title="MDC-2 pe două blocuri DES">
+MDC-2 (Handbook, algoritmul 9.46) rulează doi pași Matyas–Meyer–Oseas cu DES pe același bloc $x_i$. Stările $H$ și $\tilde H$ pornesc de la `5252525252525252`, respectiv `2525252525252525`. Cheile se obțin din stări prin $g$ și $\tilde g$, care pun biții 2 și 3 ai stării pe „10”, respectiv „01”, ca cele două chei să nu fie chei slabe DES și să difere mereu (observația din Handbook). La sfârșit, jumătățile rezultatelor se încrucișează: $H_i = C^L \| \tilde C^R$ și $\tilde H_i = \tilde C^L \| C^R$. Amprenta are 128 de biți: $H_t \| \tilde H_t$. Blocurile de mesaj de mai jos sunt alese de noi.
+
+<DoubleLengthSteps scheme="mdc2" blocks={["0123456789ABCDEF", "FEDCBA9876543210"]} />
+</Example>
+
+<Callout kind="def" title="MDC-2, MDC-4, Hirose">
+**MDC-2:** două criptări DES pe bloc (rata 1/2). **MDC-4:** pentru fiecare bloc, doi pași MDC-2 în serie; al doilea folosește drept chei ieșirile primului și drept date stările anterioare, în ordine încrucișată (rata 1/4). Ambele scheme se aplică pe blocuri de 64 de biți și, conform Handbook, MDC-2 este „considerat sigur, dar nedemonstrat”.
+
+**Hirose** (FSE 2006) folosește un cifru cu cheia mai lungă decât blocul, de exemplu AES-256 ($n = 128$). Stările $G$ și $H$ au $n$ biți, cheia este $H_{i-1} \| x_i$, iar $c$ este o constantă nenulă:
+
+$$
+G_i = E_{H_{i-1} \| x_i}(G_{i-1}) \oplus G_{i-1}, \qquad H_i = E_{H_{i-1} \| x_i}(G_{i-1} \oplus c) \oplus G_{i-1} \oplus c .
+$$
+
+Sunt două criptări cu aceeași cheie pe bloc, iar amprenta $G_t \| H_t$ are $2n$ biți. Constanta $c$ din exemplele noastre este $0 \dots 01$ (alegerea e a noastră, articolul cere doar $c \ne 0$).
+</Callout>
+
+<DoubleLengthSteps scheme="hirose" blocks={["6BC1BEE22E409F96E93D7E117393172A", "AE2D8A571E03AC9C9EB76FAC45AF8E51"]} />
+
+<Callout kind="warn">
+Dublu nu înseamnă automat sigur. MDC-2 și MDC-4 sunt construcții euristice, apărute pentru DES; Hirose are o demonstrație de siguranță, dar în modelul „cifrului ideal”, deci doar cât ține ipoteza că AES se comportă ca un cifru ideal. Prețul se vede în viteză: un bloc de mesaj costă 2 sau 4 criptări (MDC-2, MDC-4) față de 1 la cele trei scheme simple. Compară cu un hash dedicat, care nu face deloc criptări.
+</Callout>
+
+| Schemă | Amprentă | Criptări pe bloc | Sursa |
+| --- | --- | --- | --- |
+| Davies–Meyer, Matyas–Meyer–Oseas, Miyaguchi–Preneel | $n$ | 1 | slide-urile 40–42; Handbook 9.41–9.43 |
+| MDC-2 (DES) | 128 | 2 | Handbook 9.46 |
+| MDC-4 (DES) | 128 | 4 | Handbook 9.47 |
+| Hirose (AES-256) | 256 | 2 | Hirose, FSE 2006 |
+
+## Verifică-te
+
+<Check q="m6-quiz#mdc2-des-calls" />
+
+<Check q="m6-quiz#dm-needs-xor" />
+
+## Sarcină
+
+Întrebările de autoevaluare 9–11 cer exact aceste scheme. Schemele cu hash simplu și cele duble sunt subiecte de examen oral; pentru calcule pe numere mici, urmărește pașii din cele trei Steppere de mai sus.

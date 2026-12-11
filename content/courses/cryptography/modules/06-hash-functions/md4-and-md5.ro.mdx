@@ -1,10 +1,150 @@
 ---
 title: "MD4 și MD5"
-description: "Pașii unei runde, vectori de test și de ce nu se mai folosesc."
+description: "Cei 64 de pași ai MD5, de la registre la digest, și cum s-a ajuns de la MD4 la MD5."
 overview:
-  - "Pașii unei runde, vectori de test și de ce nu se mai folosesc."
-draft: true
-sources: ["Criptografie_Tema6_Functii_hash_criptografice", "Material teoretic Tema N6 (ro, ru)", "Material teoretic Tema N6 - Material suplimentar despre MAC-uri ro", "Funcții hash criptografice - Probleme practice pentru evaluare", "Criptografie_Laborator_5_Functii_hash_criptografice_2026", "Tema 6. Sarcini pentru lucru individual", "Tema 6. Întrebări pentru autoevaluare"]
+  - "Citești un pas MD5: funcția Q, cuvântul X[g(j)], constanta K[j], rotirea și adunarea lui B."
+  - "Știi de unde vin constantele (sinusul), ordinea cuvintelor și rotirile fiecărei runde."
+  - "Completezi un mesaj de 67 de octeți și scrii lungimea în ordinea little-endian."
+  - "Numeri ce a schimbat MD5 față de MD4."
+  - "Explici de ce niciunul dintre cei doi nu mai e folosit pentru coliziuni."
+duration: 25
+draft: false
+sources:
+  - "Criptografie Tema6 Functii hash criptografice, slides 44–60 (MD4), 62–76 (MD5), 157–161 (exercițiul 3)"
+  - "Material teoretic Tema N6 (ro), pp. 42–61 și 124–128"
+  - "Criptografie Laborator 5 Functii hash criptografice 2026, pp. 7 și 12"
 ---
 
-În pregătire.
+## Introducere
+
+Iată două propoziții care diferă printr-o singură literă: „…over the lazy dog” și „…over the lazy cog”. Amprentele lor MD5 nu seamănă deloc (slide-ul 75). Nu e magie: mesajul trece prin 64 de pași, iar fiecare pas amestecă patru registre de câte 32 de biți. În lecția asta deschizi mecanismul și te uiți la fiecare piesă.
+
+<HashVectors algo="md5" />
+
+Algoritmul MD5 a fost proiectat de R. Rivest ca dezvoltare a lui MD4. Începem cu MD5, pentru că are mai multe de arătat, și ajungem la MD4 la sfârșit.
+
+## Un pas MD5, pe un mesaj mic
+
+Un bloc are 512 de biți și se citește ca 16 cuvinte de 32 de biți, $X[0], \dots, X[15]$, în ordinea little-endian: octetul cu adresa cea mai mică este cel mai puțin semnificativ. Aici mesajul este `hash`, 4 octeți. După completare, primul cuvânt arată așa:
+
+<PaddedWords message="hash" />
+
+Registrele $A, B, C, D$ pornesc din valoarea inițială IV, aceeași ca la MD4: `67452301`, `EFCDAB89`, `98BADCFE`, `10325476` (slide-ul 65). La fiecare pas ai un singur calcul, desenat mai jos.
+
+<Figure caption="Un pas MD5. A intră într-un lanț de adunări modulo 2³²: Q(B, C, D), cuvântul de mesaj, constanta pasului. Suma se rotește, apoi se adaugă B. Registrele se mută cu o poziție." description="Patru casete A, B, C, D în rând, sus. Din B, C, D coboară trei săgeți într-o casetă Q(B, C, D). Din A coboară o săgeată printr-un lanț de trei noduri de adunare, în care intră pe rând Q(B, C, D), cuvântul de mesaj X[g(j)] și constanta K[j]. Apoi urmează o casetă de rotire ROTL cu sⱼ și un al patrulea nod de adunare, în care intră registrul B printr-o linie punctată. Dedesubt: noua stare este (D, B + T, B, C).">
+  <Md5StepDiagram />
+</Figure>
+
+Mai jos sunt toți cei 64 de pași ai primului bloc. Pornește de la „Start” și apasă înainte de câteva ori; fiecare pas arată suma, rotirea și registrele noi.
+
+<Md5Steps message="hash" />
+
+<Callout kind="note">
+Aici ai folosit mesajul `hash`, nu `abc`. Primul pas MD5 pentru `abc`, cu toate valorile intermediare, este tema ta din [laboratorul 5](/cryptography/hash-functions/lab-5/). Ai tot ce îți trebuie în desenul de mai sus.
+</Callout>
+
+<Callout kind="def" title="Pasul MD5">
+La pasul $j$ ($0 \le j \le 63$), cu funcția de rundă $Q$:
+
+$$T = \mathrm{ROTL}\bigl(A + Q(B, C, D) + X[g(j)] + K[j],\; s_j\bigr), \qquad (A, B, C, D) \leftarrow (D,\; B + T,\; B,\; C).$$
+
+Toate adunările sunt modulo $2^{32}$. După cei 64 de pași, registrele se adună cu starea de dinaintea blocului, iar digestul este starea scrisă little-endian (slide-urile 69–70).
+</Callout>
+
+<Callout kind="warn">
+Noul $B$ este $B + T$, nu $T$. La MD4 este exact $T$. Dacă uiți adunarea lui $B$, primii pași par corecți (au aceeași formă) și greșeala se vede abia în digestul final.
+</Callout>
+
+## Ce se schimbă de la o rundă la alta
+
+Cei 64 de pași formează patru runde de câte 16. Rundele se deosebesc prin funcția $Q$, ordinea în care sunt citite cuvintele și rotirile (care se repetă câte patru).
+
+<RoundTable algo="md5" />
+
+Funcțiile lucrează pe fiecare bit în parte (slide-urile 63–64):
+
+- $F(u, v, w) = (u \wedge v) \vee (\lnot u \wedge w)$: dacă bitul lui $u$ este 1, alegi bitul din $v$, altfel din $w$.
+- $G(u, v, w) = (u \wedge w) \vee (v \wedge \lnot w)$: aceeași alegere, dar $w$ decide între $u$ și $v$.
+- $H(u, v, w) = u \oplus v \oplus w$.
+- $I(u, v, w) = v \oplus (u \vee \lnot w)$.
+
+Indicele cuvântului este $g(j) = j$ în runda 1, $(5j + 1) \bmod 16$ în runda 2, $(3j + 5) \bmod 16$ în runda 3 și $7j \bmod 16$ în runda 4 (slide-ul 67). Fiecare rundă citește toate cele 16 cuvinte, o singură dată. De exemplu, la $j = 17$ în runda 2: $5 \cdot 17 + 1 = 86$, $86 \bmod 16 = 6$, deci $X[6]$.
+
+<Callout kind="warn">
+Fiecare rundă are formula ei pentru $g(j)$. Greșeala obișnuită este să citești cuvintele în ordinea rundei 1 ($j \bmod 16$) și în rundele următoare: la $j = 50$ ai nevoie de $7 \cdot 50 \bmod 16$, nu de $50 \bmod 16$.
+</Callout>
+
+## Constantele vin din sinus
+
+Fiecare pas are constanta lui: $K[j] = \lfloor 2^{32} \cdot |\sin(j + 1)| \rfloor$, cu $j + 1$ în radiani (slide-ul 66). Primele opt, calculate în cod:
+
+<SineConstants />
+
+<Callout kind="warn">
+Unghiul este în **radiani**. Cu grade, $\sin(1°) \approx 0{,}0175$ ar da o constantă mică, departe de `d76aa478`.
+</Callout>
+
+## Completarea: 67 de octeți
+
+Un mesaj de 67 de octeți are $\ell = 67 \cdot 8 = 536$ de biți, prea lung ca să încapă într-un bloc împreună cu câmpul de lungime. Căutăm cel mai mic $k \ge 0$ cu $536 + 1 + k \equiv 448 \pmod{512}$. Rezultă $k = 423$, iar mesajul completat are $536 + 1 + 423 + 64 = 1024$ de biți: două blocuri (slide-urile 157–158).
+
+Lungimea $536 = \texttt{0x218}$ se scrie pe 64 de biți. MD5 o scrie **little-endian**, octetul mic întâi:
+
+<LengthField bytes={67} />
+
+<Callout kind="slide-erratum">
+Pagina 125 din materialul teoretic (exemplul cu 67 de octeți) scrie lungimea big-endian, cu sfârșitul `…0 1000011000`, adică `00 00 00 00 00 00 02 18`. Corect pentru MD5 este `18 02 00 00 00 00 00 00`, cum spun slide-ul 159 și laboratorul 5. Cu octeții big-endian, ultimul bloc se schimbă și digestul iese greșit (lib/hash/md4-md5.test.ts, testul „the big-endian field gives a wrong digest”).
+</Callout>
+
+<Callout kind="def" title="Completarea MD4 și MD5">
+Adaugi un bit 1, apoi $k \ge 0$ biți 0 până când lungimea ajunge la $448 \bmod 512$, apoi $\ell \bmod 2^{64}$ pe 64 de biți, **little-endian** (slide-urile 52 și 70).
+</Callout>
+
+<Callout kind="warn">
+SHA-1 și SHA-2 completează la fel, dar scriu lungimea big-endian. Aceeași pagină, aceeași formă, ordine opusă: asta este greșeala de mai sus.
+</Callout>
+
+## De la MD4 la MD5
+
+MD4 are 3 runde de câte 16 pași, deci 48. Pasul lui este mai simplu: $T = \mathrm{ROTL}(A + Q(B, C, D) + X[k] + K,\, s)$, iar registrele devin $(D, T, B, C)$ (slide-ul 53). Constanta $K$ este una pe rundă, nu pe pas.
+
+<RoundTable algo="md4" />
+
+Funcțiile MD4 sunt $F$ (selecția de mai sus), $G(u, v, w) = (u \wedge v) \vee (u \wedge w) \vee (v \wedge w)$ (majoritatea) și $H = u \oplus v \oplus w$. Constantele $5\mathrm{A}827999$ și $6\mathrm{E}\mathrm{D}9\mathrm{E}\mathrm{B}1\mathrm{A}1$ sunt rădăcinile pătrate ale lui 2 și 3 (slide-ul 49).
+
+Vectorii de test ai MD4 (slide-ul 58):
+
+<HashVectors algo="md4" />
+
+Din slide-urile 62–69 rezultă șase schimbări de la MD4 la MD5:
+
+| | MD4 | MD5 |
+| --- | --- | --- |
+| Runde și pași | 3 × 16 = 48 | 4 × 16 = 64 |
+| Funcții | F, G (majoritate), H | F, G (schimbată), H, I (nouă) |
+| Constante | una pe rundă | $K[j]$ din sinus, una pe pas |
+| Ordinea cuvintelor | 0…15; 0, 4, 8…; 0, 8, 4… | $j$; $5j + 1$; $3j + 5$; $7j$ (mod 16) |
+| Rotiri | 3, 7, 11, 19 și altele | 7, 12, 17, 22 și altele |
+| Registrul nou | $T$ | $B + T$ |
+
+<Callout kind="slide-erratum">
+Pagina 51 din materialul teoretic spune că un atac prin coliziuni asupra tuturor celor trei runde ale MD4 „rămâne deschis”. Nu este adevărat: coliziuni pentru MD4 complet au fost găsite de Dobbertin în 1996, iar slide-ul 60 spune chiar că pentru MD4 complet „au fost demonstrate coliziuni practice”. Este o greșeală de formulare, nu de calcul, deci nu are test.
+</Callout>
+
+## Cât de sigure sunt
+
+MD4 este rupt pentru coliziuni; slide-ul 60 îl declară nesigur în prezența unui adversar activ. La MD5, slide-ul 76 spune că 128 de biți de digest nu dau 128 de biți de securitate la coliziuni nici în modelul ideal (paradoxul zilei de naștere, vezi [proprietățile funcțiilor hash](/cryptography/hash-functions/hash-security-properties/)) și că există atacuri mult mai rapide decât căutarea generică. Nu îl folosi pentru semnături digitale. Ca identificator tehnic, pentru erori accidentale, poate rămâne; nu ca garanție criptografică.
+
+<Callout kind="warn">
+„Rupt pentru coliziuni” nu înseamnă „rupt pentru orice”. Un atac prin coliziuni nu spune încă cum găsești un mesaj cu un digest dat (preimaginea). Dar nu ai de ce să te bazezi pe un algoritm care a cedat deja la prima proprietate.
+</Callout>
+
+## Verifică-te
+
+<Check q="m6-quiz#md5-word-index-50" />
+
+<Check q="m6-quiz#md5-length-field-100" />
+
+## Sarcină
+
+Primul pas MD5 pentru `abc`, cu toate valorile intermediare, este punctul 4 din [laboratorul 5](/cryptography/hash-functions/lab-5/). Folosește desenul și formula de mai sus.
