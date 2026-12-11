@@ -1,0 +1,26 @@
+# Module 6 quiz. Parallel workers append only under their own section marker,
+# at most 2 questions per lesson, so the file stays under the 25-question limit.
+# The problems + quiz worker (last) completes it, removes `draft`, and puts the
+# other questions in exercises.ro.yaml (PEDAGOGY §3.1).
+id: m6-quiz
+title: "Test: funcții hash și MAC"
+description: Proprietăți de securitate, Merkle–Damgård și padding, MD4/MD5, SHA-1, SHA-2, SHA-3, HMAC și CMAC.
+draft: true
+questions:
+  # --- M6a: integrity and properties (lessons integrity-and-hashing, hash-security-properties) ---
+
+  # --- M6b: iterative hashing (lessons merkle-damgard, block-cipher-hashing) ---
+  - id: sha256-padding-20
+    type: numeric
+    q: "Un mesaj de 20 de octeți este completat pentru SHA-256: bitul 1, $k$ biți de 0 și lungimea pe 64 de biți. Cât este cel mai mic $k \\ge 0$?"
+    answer: 287
+    explain: "$\\ell = 160$ și $160 + 1 + k \\equiv 448 \\pmod{512}$, deci $k = 287$; mesajul completat are exact 512 biți. Răspunsul 351 uită bitul 1 și cei 64 de biți ai lungimii: $512 - 160 - 1 = 351$."
+    tags: [exam]
+
+  # --- M6c: MD4 and MD5 (lesson md4-and-md5) ---
+
+  # --- M6d: SHA-1 and SHA-2 (lessons sha-1, sha-2) ---
+
+  # --- M6e: SHA-3 and MAC (lessons sponge-and-sha-3, mac) ---
+
+  # --- M6f: test-paper questions (quiz + problems worker) ---

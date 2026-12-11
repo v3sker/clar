@@ -92,6 +92,8 @@ Visuals and instruments: an avalanche demo (change one character, see the digest
 
 Gap: the sponge construction and SHA-3 (curriculum T11/T12, Tema 6 self-assessment questions 15–16) are not in the slides. MD6 is named in the curriculum only and is left out.
 
+Sources checked (December 2026): the Tema 6 slides are text; the Romanian theory PDF (128 pages) and the MAC supplement (56 pages) are scanned images, read visually; the Russian theory text stops before the algorithms, so MD4, MD5, SHA-1, SHA-2 and the block-cipher schemes come from the slides and the Romanian scan. About 90 test vectors (slides, theory, lab, individual tasks, including SHA-3) and every worked number in the 12 problems were recomputed and are correct; the errors found are listed in the issues and go to the errata table. `block-cipher-hashing` is not a gap, but Miyaguchi–Preneel and the double-length MDC-2, MDC-4 and Hirose (self-assessment 10–11) come from a standard reference. Split: #103 (M6a), #104 (M6b), #105 (M6c), #106 (M6d) and #107 (M6e) run in parallel on the shared `lib/hash/words.ts` (word arithmetic, byte order, Merkle–Damgård padding); #108 (M6f, problems, quiz, exercises, lab, individual work) comes last.
+
 ### 7. `user-authentication`: Autentificarea utilizatorilor
 
 Lessons: `authentication-basics`, `passwords-and-salt`, `one-time-passwords`, `challenge-response-symmetric`, `challenge-response-public-key`, `zero-knowledge`, `problems` (11 problem types).
@@ -142,5 +144,5 @@ The module 5 task statements (last five rows) are flagged in a note on `individu
 | 3 | stream-ciphers | done (Trivium official vector: #74) | #28, #67–#70 | #66, #71, #72, #73, #76 |
 | 4 | block-ciphers | done | #29, #61–#65 | #60, #82, #83, #84, #85, #86 |
 | 5 | public-key | done | #30, #88–#93 | #94 (scaffold), #95, #96, #98, #99, #100, #101 |
-| 6 | hash-functions | skeleton | | |
+| 6 | hash-functions | split, not started | #31, #103–#108 | scaffold |
 | 7 | user-authentication | skeleton | | |
