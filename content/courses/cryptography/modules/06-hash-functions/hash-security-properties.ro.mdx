@@ -81,7 +81,7 @@ Cel mai bun atac general (generic) ignoră structura funcției și încearcă me
 Putem vedea asta pe un hash mic. Păstrăm doar primii $b$ biți din SHA-256 și încercăm mesajele $m\text{-}0, m\text{-}1, m\text{-}2, \dots$ Rezultatele din `lib/hash/truncated.ts`, cu $b = 16$:
 
 - **coliziune:** $m\text{-}76$ și $m\text{-}316$ au aceiași 16 biți, după 317 hash-uri. Estimarea $2^{b/2}$ dă 256;
-- **a doua preimagine** pentru $m\text{-}0$: găsită după 11 170 de încercări. Estimarea $2^b$ dă 65 536.
+- **a doua preimagine** pentru $m\text{-}0$, cu candidații $mx\text{-}0, mx\text{-}1, \dots$: prima potrivire este $mx\text{-}11169$, după 11 170 de încercări. Estimarea $2^b$ dă 65 536.
 
 Sunt numere norocoase sau ghinioniste de la caz la caz, dar ordinul de mărime se păstrează. Încearcă și tu, cu alt $b$:
 
