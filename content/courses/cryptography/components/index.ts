@@ -29,3 +29,5 @@ export { OaepDiagram, OaepEncodeSteps, OaepDecodeSteps, Mgf1Grid, MillerRabinSte
 export { PowerScatter, ElgamalScene, ElgamalSteps, RealCurve, CurveGrid, ScalarSteps, EcElgamalSteps, EncodeSteps, MvSteps } from "./CurveInstruments";
 // Module 5c (public-key: RSA, modular exponentiation): logic in ../lib/pk/rsa and ../lib/pk/square-multiply.
 export { RsaKeySteps, RsaFlow, SquareMultiplySteps } from "./RsaInstruments";
+// Module 6b (hash-functions: Merkle–Damgård, block-cipher hashing): logic in ../lib/hash/md and ../lib/hash/blockhash.
+export { PaddingCalculator, ToyChainSteps, IvCollisionTable, LengthExtensionDemo, SchemesDiagram, SchemeSteps, FeedforwardDemo, DoubleLengthSteps } from "./HashChains";

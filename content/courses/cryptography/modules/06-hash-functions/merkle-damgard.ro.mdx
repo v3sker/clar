@@ -1,10 +1,125 @@
 ---
 title: "Construcția Merkle–Damgård și padding"
-description: "Funcția de compresie, lanțul de compresii și MD-strengthening."
+description: "Cum mănâncă o funcție hash un mesaj de orice lungime: completarea, lanțul de compresii și blocul de lungime."
 overview:
-  - "Funcția de compresie, lanțul de compresii și MD-strengthening."
-draft: true
-sources: ["Criptografie_Tema6_Functii_hash_criptografice", "Material teoretic Tema N6 (ro, ru)", "Material teoretic Tema N6 - Material suplimentar despre MAC-uri ro", "Funcții hash criptografice - Probleme practice pentru evaluare", "Criptografie_Laborator_5_Functii_hash_criptografice_2026", "Tema 6. Sarcini pentru lucru individual", "Tema 6. Întrebări pentru autoevaluare"]
+  - "Cum se completează (padding) un mesaj până la un număr întreg de blocuri, pentru MD5, SHA-256 și SHA-512."
+  - "Lanțul de compresii: H₀ = IV, Hᵢ = f(Hᵢ₋₁, Mᵢ)."
+  - "De ce completarea fără bit de 1 este ambiguă și de ce contează blocul de lungime (MD-strengthening)."
+  - "Ce garantează construcția și ce nu: extinderea lungimii la h(K ‖ M)."
+duration: 25
+draft: false
+sources:
+  - "Criptografie Tema6 Functii hash criptografice, slides 25–34, 37–38 și 52"
+  - "Material teoretic Tema N6 ro, pp. 17–26 (metoda lui Merkle, figurile 2.2.4–2.2.5)"
+  - "Material teoretic Tema N6 ru, pp. 19–25 (blocul de lungime, p. 24)"
 ---
 
-În pregătire.
+## Introducere
+
+Un fișier de 2 GB și unul de 3 octeți trebuie să primească amprente de aceeași mărime, de exemplu 256 de biți. Dar o funcție matematică concretă știe să mănânce o singură mărime de intrare: un bloc de 512 sau de 1024 de biți. Cum faci dintr-o piesă care mănâncă un bloc o funcție care mănâncă orice?
+
+Răspunsul e o bandă rulantă. Tai mesajul în blocuri, iei o „stare” de pornire și treci blocurile pe rând printr-o mașinărie care amestecă starea cu blocul. Starea de la sfârșit este amprenta. Aproape toate funcțiile hash din acest modul (MD5, SHA-1, SHA-2) funcționează așa. Mai întâi vezi cum se taie mesajul în blocuri, apoi banda propriu-zisă.
+
+## Completarea mesajului (padding)
+
+Lungimea mesajului nu e, de obicei, multiplu de dimensiunea blocului. Ultimul bloc se completează după o regulă fixă. Calculatorul de mai jos o aplică pe octeți: alegi algoritmul și lungimea mesajului. Valoarea inițială este cea de pe slide-ul 34, mesajul `abc` cu SHA-256.
+
+<PaddingCalculator initialLength={3} />
+
+<Example title="Mesajul abc pentru SHA-256 (slide-ul 34)">
+Mesajul are 3 octeți, deci ℓ = 24 de biți. După el vine un bit 1 (în octetul `80`, adică 1000 0000), apoi $k$ biți de 0, apoi lungimea ℓ pe 64 de biți. Blocul are 512 de biți: $24 + 1 + 423 + 64 = 512$. Calculatorul arată același lucru octet cu octet: 3 octeți de mesaj, `80`, 52 de octeți `00` (cei 423 de biți de 0 includ cei 7 biți de 0 din `80`) și 8 octeți de lungime, `00 00 00 00 00 00 00 18`.
+</Example>
+
+<Callout kind="def" title="Completarea cu bit de 1 (slide-urile 30–33)">
+Pentru un mesaj de ℓ biți, se adaugă bitul 1, apoi cel mai mic $k \ge 0$ de biți de 0 astfel încât
+
+$$
+\ell + 1 + k \equiv 448 \pmod{512},
+$$
+
+și la sfârșit lungimea ℓ pe 64 de biți. Mesajul completat are un număr întreg de blocuri de 512 de biți. Pentru SHA-384 și SHA-512 blocul are 1024 de biți, regula devine $\equiv 896 \pmod{1024}$, iar lungimea se scrie pe 128 de biți.
+</Callout>
+
+De ce bitul 1? Varianta cu zerouri simple (slide-ul 32) este ambiguă. Cu blocuri de 8 biți, mesajele `101`, `1010` și `10100` ajung toate la `10100000`: din mesajul completat nu mai poți spune de unde începe completarea, iar două mesaje diferite primesc exact aceleași blocuri, deci aceeași amprentă. Cu bitul 1 în față, aceleași trei mesaje devin `10110000`, `10101000` și `10100100`, toate diferite.
+
+<Callout kind="warn">
+Trei capcane la calcul. (1) $k$ se numără în **biți**: 423, nu 52. (2) Lungimea din final este lungimea mesajului **original**, nu a celui completat. (3) Ordinea octeților lungimii diferă: MD4 și MD5 scriu octetul cel mai puțin semnificativ primul, SHA-1 și SHA-2 pe cel mai semnificativ. Un mesaj de 63 de octeți pentru MD4 are ℓ = 504 = `0x1F8`, deci câmpul de lungime este `F8 01 00 00 00 00 00 00`, iar mesajul ocupă două blocuri, pentru că $k = 455$ (slide-ul 52). Încearcă în calculator cu MD5 și lungimile 55 și 56: la 56 de octeți lungimea nu mai încape în primul bloc.
+</Callout>
+
+## Lanțul de compresii
+
+După completare, mesajul este $M_1 \| M_2 \| \cdots \| M_t$, blocuri de aceeași mărime. Mai ai nevoie de o **funcție de compresie** $f$, care primește starea de până acum și un bloc și întoarce o stare nouă, la fel de mare ca prima. Ca să vezi lanțul cu ochii tăi, mai jos e un hash de jucărie: starea are 16 biți, blocul 4 octeți, iar $f$ este un amestec simplu inventat de noi.
+
+<Example title="Hash-ul de jucărie pe „abc”">
+Mesajul `abc` se completează după aceeași regulă (octetul `80`, zerouri, lungimea, aici pe 2 octeți) și iese în două blocuri de câte 4 octeți. Lanțul pornește de la $H_0 = IV = $ `4F1A`.
+
+<ToyChainSteps text="abc" />
+
+Starea finală, `C187`, este amprenta mesajului `abc`. Funcția $f$ este doar de jucărie: nu are nicio securitate, arată mecanica. Funcțiile reale (MD5, SHA-256) au aceeași schemă, cu altă funcție $f$ și cu stări de 128, respectiv 256 de biți.
+</Example>
+
+<Callout kind="def" title="Metoda lui Merkle și construcția Merkle–Damgård (slide-urile 27–28; T-ro pp. 17–26)">
+Se alege o funcție de compresie $f$ cu intrarea $m + n$ biți și ieșirea $m$ biți (de exemplu $m = 128$, $n = 512$) și o valoare de pornire $H_0 = IV$ (în metoda lui Merkle, $H_0 = 0^m$). Pentru mesajul completat $M_1, \dots, M_t$:
+
+$$
+H_i = f(H_{i-1}, M_i), \quad i = 1, \dots, t, \qquad h(M) = H_t .
+$$
+
+Uneori $H_t$ mai trece printr-o transformare finală $g$ și amprenta este $g(H_t)$ (T-ru p. 24). Mesajul de orice lungime ajunge astfel la o amprentă de mărime fixă.
+</Callout>
+
+<Callout kind="warn">
+Starea de la mijloc nu e secretă: oricine vede amprenta vede starea de la sfârșit a lanțului. Asta devine important în ultima secțiune.
+</Callout>
+
+## De ce contează blocul de lungime
+
+Ce se întâmplă dacă lungimea nu apare în ultimul bloc? Pe pagina 24 din materialul în rusă, observația este: dacă la un moment dat $H_i = H_0$, lanțul a revenit la starea de pornire, iar mesajul fără primele $i$ blocuri are exact aceeași amprentă. Pe hash-ul de jucărie, un astfel de bloc există și se găsește încercând toate valorile celui de-al doilea cuvânt.
+
+<Example title="Un bloc care readuce starea la IV">
+Blocul $P$ de mai jos satisface $f(IV, P) = IV$. Pentru $X$ = „hash”, mesajele $X$ și $P \| X$ sunt diferite, dar lanțul fără bloc de lungime dă pentru ele aceeași stare. Cu completarea de lungime, ultimul bloc diferă (ℓ este altul) și amprentele se despart.
+
+<IvCollisionTable x="hash" />
+</Example>
+
+<Callout kind="def" title="MD-strengthening (slide-ul 33)">
+Dacă lungimea mesajului este inclusă în ultimul bloc, două mesaje de lungimi diferite au ultimele blocuri diferite. Atunci o coliziune a lui $h$ dă o coliziune a lui $f$: dacă $f$ este rezistentă la coliziuni, și $h$ este.
+</Callout>
+
+<Solution title="Demonstrație: coliziune în h ⇒ coliziune în f">
+Presupune $h(M) = h(M')$ cu $M \ne M'$ și fie $H_i, H'_j$ lanțurile lor. Dacă lungimile diferă, ultimele blocuri conțin câmpuri de lungime diferite, deci perechile $(H_{t-1}, M_t)$ și $(H'_{s-1}, M'_s)$ sunt diferite, dar $f$ le dă aceeași ieșire: coliziune în $f$. Dacă lungimile sunt egale, mesajele au același număr de blocuri. Mergi înapoi de la ultimul bloc, unde ieșirile sunt egale. La primul pas în care intrările $(H_{i-1}, M_i)$ și $(H'_{i-1}, M'_i)$ diferă, ieșirile $H_i = H'_i$ sunt totuși egale: coliziune în $f$. Dacă intrările coincid la fiecare pas, mesajele sunt identice, contradicție.
+</Solution>
+
+<Callout kind="warn">
+Blocul de lungime face o singură treabă: transferă rezistența la coliziuni de la $f$ la $h$ (slide-ul 37). Nu spune nimic despre alte proprietăți și nu face din $h$ un MAC, cum arată secțiunea următoare.
+</Callout>
+
+## Extinderea lungimii
+
+Un server își autentifică mesajele cu eticheta $t = h(K \| M)$, unde $K$ este o cheie secretă. Eva vede $M$ și $t$, nu și $K$, dar știe cât de lungă e cheia. Ea nu are nevoie de $K$: eticheta $t$ este chiar starea la sfârșitul lanțului, deci lanțul poate continua din ea.
+
+<Example title="Falsificare fără cheie, pe hash-ul de jucărie">
+Mesajul este „pay=10”, cheia are 6 octeți. Eva calculează completarea lui $K \| M$ (depinde doar de lungime), adaugă „&to=Eva” și continuă lanțul din $t$, nu din IV.
+
+<LengthExtensionDemo />
+
+Serverul verifică mesajul $M' = M \| pad \| X$ și găsește eticheta corectă, deși Eva nu a văzut cheia. Octeții de completare apar în mijlocul mesajului: serverul îi acceptă ca pe orice alt conținut.
+</Example>
+
+<Callout kind="def" title="Extinderea lungimii (slide-ul 38)">
+Pentru orice hash Merkle–Damgård, din $h(K \| M)$, $M$ și lungimea lui $K$ se poate calcula $h(K \| M \| pad \| X)$ pentru un $X$ ales. Amprenta nu ascunde starea internă. Remediul este HMAC, cu două aplicări ale lui $h$ și două chei derivate, în [lecția despre MAC](/cryptography/hash-functions/mac/).
+</Callout>
+
+<Callout kind="warn">
+Atacul nu cere nicio coliziune și nu rupe $f$. Folosește doar faptul că amprenta este starea finală. De aceea SHA-3, care nu expune starea întreagă, nu are această slăbiciune (vezi [lecția despre sponge](/cryptography/hash-functions/sponge-and-sha-3/)).
+</Callout>
+
+## Verifică-te
+
+<Check q="m6-quiz#sha256-padding-20" />
+
+<Check q="m6-quiz#md-length-extension" />
+
+## Sarcină
+
+Problemele cu completarea (cazul ambiguu și numărul de blocuri pentru MD5 și SHA-256) sunt rezolvate pe pagina [Probleme](/cryptography/hash-functions/problems/). La [Laboratorul 5](/cryptography/hash-functions/lab-5/) vei aplica aceeași completare pe mesaje proprii.
