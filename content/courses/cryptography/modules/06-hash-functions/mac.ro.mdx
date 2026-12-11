@@ -56,16 +56,16 @@ Nu pune cheia în fața mesajului și nu ghici o combinație. Folosește **HMAC*
 
 ## HMAC
 
-<Example title="HMAC-SHA-256 pe vectorul de test din RFC 4231 (cazul 1)">
-Cheia are 20 de octeți `0b`, iar mesajul este „Hi There”. Același calcul îl găsești în Laboratorul 5 (pp. 24–25).
+<Example title="HMAC-SHA-256 pe vectorul de test din RFC 4231 (cazul 2)">
+Cheia este textul „Jefe” (4 octeți), iar mesajul este „what do ya want for nothing?”. Cheia e mai scurtă decât $B = 64$, deci $K_0$ se obține completând cu zerouri.
 
-<HmacSteps keyHex="0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b" message="Hi There" />
+<HmacSteps keyHex="4a656665" message="what do ya want for nothing?" />
 
-Eticheta are 32 de octeți, adică 64 de cifre hex.
+Eticheta are 32 de octeți, adică 64 de cifre hex: `5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843`.
 </Example>
 
 <Callout kind="slide-erratum">
-Laboratorul 5, p. 25, tipărește eticheta HMAC-SHA-256 a acestui vector cu 63 de cifre hex: lipsește ultima cifră, `7`. Valoarea corectă este `b0344c61 d8db3853 5ca8afce af0bf12b 881dc200 c9833da7 26e9376c 2e32cff7` (grupat câte 8 cifre) (lib/hash/mac.ts, testul „slide-erratum (L5 p. 25)” și vectorul RFC 4231).
+Laboratorul 5, p. 25, tipărește eticheta HMAC-SHA-256 a vectorului RFC 4231 cazul 1 (cheia 20 × `0b`, mesajul „Hi There”) cu 63 de cifre hex: lipsește ultima cifră, `7`. Valoarea corectă este `b0344c61 d8db3853 5ca8afce af0bf12b 881dc200 c9833da7 26e9376c 2e32cff7` (grupat câte 8 cifre) (lib/hash/mac.ts, testul „slide-erratum (L5 p. 25)” și vectorul RFC 4231).
 </Callout>
 
 <Figure caption="Fluxul de date al HMAC (MAC pp. 31–34): cheia mascată de două ori, două apeluri ale funcției hash." description="Sus, caseta cheia K coboară în K0, adus la B octeți. Din K0 pornesc două ramuri. Pe cea stângă, un XOR cu ipad urmat de concatenarea cu mesajul m intră într-o casetă H, care dă valoarea interioară. Pe cea dreaptă, un XOR cu opad urmat de concatenarea cu valoarea interioară intră în a doua casetă H, care dă eticheta MAC. O săgeată duce valoarea interioară de la prima casetă H spre concatenarea ramurii drepte.">
