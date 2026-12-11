@@ -1,10 +1,141 @@
 ---
 title: "Funcții unidirecționale cu trapă"
-description: "Ușor într-un sens, greu înapoi, ușor cu secretul."
+description: "Ușor într-un sens, greu înapoi, ușor din nou pentru cine știe secretul."
 overview:
-  - "Ușor într-un sens, greu înapoi, ușor cu secretul."
-draft: true
-sources: ["Criptografie_Tema5_2026_Prezentare_Revizuita", "Materialul teoretic - Tema N5 (ro, ru)", "Sisteme_cheie_publica_Probleme_rezolvari_variante_evaluare_v2", "Criptografie_Laborator_4_Cheie_publica_Merkle_Hellman_RSA_2026", "Tema 5. Sarcini pentru lucrul individual", "Tema 5. Întrebări pentru autoevaluare"]
+  - "Ce înseamnă că o funcție se calculează ușor, dar se inversează greu."
+  - "Doi candidați: factorizarea și logaritmul discret."
+  - "Ce este trapa secretă și cum apare în RSA."
+  - "Cum transformi o problemă dificilă într-un criptosistem."
+  - "De ce spunem „candidat”: existența acestor funcții nu este demonstrată."
+duration: 15
+draft: false
+sources:
+  - "Criptografie_Tema5_2026_Prezentare_Revizuita, slides 12–16"
+  - "Materialul teoretic - Tema N5 - ru, pag. 12–19"
 ---
 
-În pregătire.
+## Introducere
+
+Ce două numere prime au produsul 3139? Încearcă un minut, cu un calculator de buzunar.
+
+Acum întrebarea inversă: cât face 43 · 73? Răspunsul vine dintr-o singură înmulțire, 3139. Este aceeași egalitate, citită în cele două sensuri. Într-un sens ai făcut un calcul, în celălalt ai căutat pe bâjbâite.
+
+Criptografia cu cheie publică are nevoie exact de o astfel de asimetrie: toată lumea să poată încuia, fără ca toată lumea să poată descuia.
+
+## Un drum ușor și unul greu
+
+Dacă încerci pe rând divizorii 2, 3, 5, 7, 9 și tot așa, ajungi la 43 după 22 de împărțiri. Vezi ce se întâmplă când numerele prime cresc:
+
+<FactorDemo />
+
+Cu fiecare cifră în plus, înmulțirea rămâne un singur pas, iar căutarea durează de aproximativ zece ori mai mult. Pentru numere prime de 150 de cifre, metoda aceasta ar cere peste $10^{148}$ împărțiri.
+
+<Callout kind="def" title="Funcția unidirecțională (one-way function)">
+O funcție $f : A \to B$ este unidirecțională dacă:
+
+1. pentru orice $x \in A$, valoarea $y = f(x)$ se calculează ușor;
+2. pentru un $y$ ales la întâmplare din imaginea lui $f$, este computațional dificil să găsești un $x$ cu $f(x) = y$. Un astfel de $x$ se numește **preimagine** a lui $y$.
+</Callout>
+
+<Callout kind="warn">
+„Greu de inversat” nu înseamnă „neinversabilă”. Produsul 3139 are o singură descompunere în factori primi, deci răspunsul există și este unic. Greutatea ține de cât calcul îți trebuie ca să-l găsești.
+
+Nici nu înseamnă că *fiecare* valoare e grea. Poți calcula dinainte câteva perechi $(x, f(x))$ și le poți păstra într-un tabel. Pentru valorile din tabel, inversarea e imediată. Definiția vorbește despre un $y$ ales la întâmplare.
+</Callout>
+
+## Doi candidați
+
+**Factorizarea.** Din $p$ și $q$ obții ușor $n = pq$. Din $n$ mare, obții greu $p$ și $q$. Pe ea se sprijină [RSA](/cryptography/public-key/rsa/).
+
+**Logaritmul discret.** Din $g$, $x$ și $p$ obții ușor $y = g^x \bmod p$. Din $g$, $y$ și $p$, obții greu exponentul $x$.
+
+<Example title="Caută exponentul">
+Cauți $x$ cu $5^x \equiv 21 \pmod{23}$. Înmulțești mereu cu 5 și reduci modulo 23:
+
+$$
+\begin{aligned} &5,\ 2,\ 10,\ 4,\ 20,\ 8,\ 17, \\ &16,\ 11,\ 9,\ 22,\ 18,\ \mathbf{21}. \end{aligned}
+$$
+
+Valoarea 21 apare pe poziția 13, deci $x = 13$. Valorile sar fără o ordine vizibilă: după 22 vine 18, apoi 21. Nu poți spune „sunt aproape” și nici nu poți sări direct la capăt.
+</Example>
+
+Modulo 23, căutarea durează câteva secunde. Cu un $p$ de sute de cifre, bine ales, ea devine nepractică, în timp ce puterea se calculează în continuare repede, prin [square-and-multiply](/cryptography/public-key/modular-exponentiation/). Pe logaritmul discret se sprijină [Elgamal](/cryptography/public-key/elgamal/).
+
+<Callout kind="note" title="O ipoteză, nu o teoremă">
+Nimeni nu a demonstrat că există funcții unidirecționale. Despre factorizare și logaritmul discret știm doar că, după decenii de încercări, nu se cunoaște un algoritm clasic eficient pentru numere mari bine alese. De aceea se numesc **candidați**. Există și metode mult mai bune decât căutarea pas cu pas de mai sus, deci mărimea cheilor se alege după cel mai bun atac cunoscut.
+</Callout>
+
+<Callout kind="slide-erratum" title="Corectură față de materialul teoretic">
+Exemplele 1.2.1 și 1.2.2 (pag. 14–15) spun că „nu există” un algoritm polinomial pentru factorizare și pentru logaritmul discret. Formularea corectă este „nu se cunoaște”. Paginile 13 și 18 din același material precizează că existența funcțiilor unidirecționale nu a fost demonstrată.
+</Callout>
+
+## Trapa: secretul care scurtează drumul
+
+O funcție pe care nimeni nu o poate inversa nu ajunge pentru criptare: nici Bob n-ar mai putea citi mesajul. Ne trebuie o scurtătură numai pentru el.
+
+<Example title="Agenda telefonică">
+O agendă cu 500 000 de abonați este ordonată după nume. Ca să afli numărul cuiva, deschizi la mijloc, alegi jumătatea potrivită și repeți. Ajung cel mult 19 comparații.
+
+Acum ai un număr și vrei numele. Ordinea după nume nu te ajută. Citești agenda rând cu rând, în cel mai rău caz toate cele 500 000 de rânduri.
+
+Dacă cineva are aceeași agendă **ordonată după numere**, găsește numele tot în cel mult 19 comparații. Agenda reordonată este trapa.
+</Example>
+
+<Figure caption="O funcție unidirecțională cu trapă: drumul înapoi e greu pentru toți, în afară de cine știe trapa t." description="Două cercuri, x în stânga și y în dreapta. O săgeată continuă de la x la y arată calculul ușor al lui f. O săgeată punctată directă de la y la x este marcată greu, fără trapă. O a treia săgeată, continuă, ocolește de la y la x și este marcată ușor, cu trapa t.">
+  <TrapdoorMap />
+</Figure>
+
+<Callout kind="def" title="Funcția unidirecțională cu trapă (trapdoor one-way function)">
+Este o funcție unidirecțională cu o proprietate în plus: cine cunoaște o informație suplimentară $t$, numită **trapă secretă** (trapdoor), poate calcula ușor o preimagine pentru orice $y$ din imaginea lui $f$.
+</Callout>
+
+### Trapa din RSA
+
+RSA folosește funcția $f(m) = m^e \bmod n$, cu $n = pq$. Publici $n$ și $e$, dar păstrezi secrete numerele $p$ și $q$.
+
+<Example title="Aceeași valoare, cu și fără trapă">
+Ia $n = 3139$ și $e = 5$. Oricine poate calcula $f(2026) = 2026^5 \bmod 3139 = 2738$. Cum te întorci de la 2738 la 2026?
+
+**Fără trapă, prin căutare directă.** Calculezi $f(1), f(2), f(3), \dots$ până dai de 2738. Se întâmplă la încercarea 2026.
+
+**Cu trapă.** Știi că $n = 43 \cdot 73$, deci poți calcula:
+
+$$
+\begin{aligned} \varphi(n) &= 42 \cdot 72 = 3024, \\ d &= 5^{-1} \bmod 3024 = 605, \\ m &= 2738^{605} \bmod 3139 = 2026. \end{aligned}
+$$
+
+Exponentul $d$ îl obții o singură dată. Apoi inversezi orice valoare cu o singură ridicare la putere.
+</Example>
+
+De ce funcționează $d$ afli în [lecția despre RSA](/cryptography/public-key/rsa/). Aici contează rolurile: funcția este publică, iar factorii $p$ și $q$ sunt trapa.
+
+<Callout kind="warn">
+Cu numere atât de mici, trapa nu apără nimic. Eva factorizează 3139 în 22 de împărțiri și își calculează singură $d$. Trapa rămâne secretă doar dacă și drumul până la ea este greu.
+</Callout>
+
+## De la o problemă dificilă la un criptosistem
+
+Autorii sistemelor cu cheie publică urmează adesea aceeași rețetă:
+
+1. Alegi o problemă computațional dificilă, $P$.
+2. Găsești un caz particular al ei, $P_1$, care se rezolvă ușor.
+3. Deghizezi $P_1$ într-o problemă $P_2$ care arată ca una obișnuită, dificilă.
+4. Publici $P_2$ și o folosești la criptare. Păstrezi secret felul în care te întorci de la $P_2$ la $P_1$: aceasta este trapa.
+
+La decriptare, Bob se întoarce la $P_1$ și rezolvă o problemă ușoară. Eva vede doar $P_2$ și pare să aibă în față problema grea.
+
+<Callout kind="warn" title="„Pare” este punctul slab">
+Eva nu trebuie să rezolve problema $P$ în general. Îi ajunge $P_2$, cazul deghizat, care poate păstra urme ale structurii ușoare. Dificultatea lui $P$ nu garantează siguranța sistemului construit din ea.
+</Callout>
+
+Urmează primul exemplu complet. $P$ este [problema rucsacului](/cryptography/public-key/knapsack/), iar sistemul construit din ea este [Merkle–Hellman](/cryptography/public-key/merkle-hellman/).
+
+## Verifică-te
+
+<Check q="m5-quiz#dlog-search" />
+
+<Check q="m5-quiz#trapdoor-meaning" />
+
+## Sarcină
+
+Întrebările 4 și 5 din documentul *Întrebări pentru autoevaluare* cer semnificația trapei și regulile de construcție. Răspunde cu cuvintele tale, apoi, pentru fiecare sistem din acest modul, notează care este funcția și care este trapa.
