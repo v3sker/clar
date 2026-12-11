@@ -92,7 +92,9 @@ Visuals and instruments: an avalanche demo (change one character, see the digest
 
 Gap: the sponge construction and SHA-3 (curriculum T11/T12, Tema 6 self-assessment questions 15–16) are not in the slides. MD6 is named in the curriculum only and is left out.
 
-Sources checked (December 2026): the Tema 6 slides are text; the Romanian theory PDF (128 pages) and the MAC supplement (56 pages) are scanned images, read visually; the Russian theory text stops before the algorithms, so MD4, MD5, SHA-1, SHA-2 and the block-cipher schemes come from the slides and the Romanian scan. About 90 test vectors (slides, theory, lab, individual tasks, including SHA-3) and every worked number in the 12 problems were recomputed and are correct; the errors found are listed in the issues and go to the errata table. `block-cipher-hashing` is not a gap, but Miyaguchi–Preneel and the double-length MDC-2, MDC-4 and Hirose (self-assessment 10–11) come from a standard reference. Split: #103 (M6a), #104 (M6b), #105 (M6c), #106 (M6d) and #107 (M6e) run in parallel on the shared `lib/hash/words.ts` (word arithmetic, byte order, Merkle–Damgård padding); #108 (M6f, problems, quiz, exercises, lab, individual work) comes last.
+Sources checked (December 2026): the Tema 6 slides are text; the Romanian theory PDF (128 pages) and the MAC supplement (56 pages) are scanned images, read visually; the Russian theory text stops before the algorithms, so MD4, MD5, SHA-1, SHA-2 and the block-cipher schemes come from the slides and the Romanian scan. About 90 test vectors (slides, theory, lab, individual tasks, including SHA-3) and every worked number in the 12 problems were recomputed and are correct; the errors found are listed in the issues and go to the errata table. `block-cipher-hashing` is not a gap, but Miyaguchi–Preneel and the double-length MDC-2, MDC-4 and Hirose (self-assessment 10–11) come from a standard reference. Split: #103 (M6a), #104 (M6b), #105 (M6c), #106 (M6d) and #107 (M6e) run in parallel on the shared `lib/hash/words.ts` (word arithmetic, byte order, Merkle–Damgård padding); #108 (M6f, problems, quiz, exercises, lab, individual work) came last.
+
+Status: written (#31). Assessment split per PEDAGOGY §3.1: `quiz` (`m6-quiz`, 25 questions, 19 `exam`) and `exercises` (`m6-exercises`, after `problems`, 21 questions, all `exam`), with every key and every problem value checked in `lib/hash/module6.test.ts`. The problems page solves the professor's 12 solved problems, the slide exercises 1–3 and the T-ro test subjects pp. 114–128; V1–V4 are named as unsolved practice, and the S 148–150 questions map to lessons in a table. Every problem type has at least two `exam` questions with our own numbers. Lab 5 keeps the boundary of the lessons: no worked first MD5 step or SHA-256 t = 0 values for `abc`, and no HMAC intermediates for RFC 4231 case 1; the published final values are shown. The lab handout has no point-based grading table. `individual-6` lists the 10 implementation tasks with their vector tables (checked against `lib/hash/`) and maps the 16 self-assessment questions to the lessons.
 
 ### 7. `user-authentication`: Autentificarea utilizatorilor
 
@@ -132,8 +134,13 @@ Module 1: every value on the Tema 1 slides (Caesar example, slides 73–78; form
 | 5 | Tema 5. Sarcini pentru lucrul individual, task 7g | $p = 19$, $q = 23$, $e = 3$, find $d$ | $e$ shares a factor with $\varphi(n)$, so it is not a valid public exponent | `lib/pk/module5.test.ts`, "task 7g… task 8a…" |
 | 5 | Tema 5. Sarcini pentru lucrul individual, tasks 8 and 14.2 | letters A–Z coded 01–25 | 26 letters need 01–26, as on slide 55 | count, no test |
 | 5 | Tema 5. Sarcini pentru lucrul individual, task 19 | refers to Exemplul 3.6.3 | the example is not in the Moodle files; ask the professor | missing source, no test |
+| 6 | Materialul teoretic - Tema N6 (ro), p. 51 (MD4) | a collision attack on all three rounds of MD4 "remains open" | full MD4 collisions are practical (Dobbertin, 1996); slide 60 says so | wording, no test |
+| 6 | Materialul teoretic - Tema N6 (ro), p. 72 (SHA-1 expansion) | $X_j = X_{j-3} \oplus X_{j-8} \oplus X_{j-14} \oplus X_{j-16}$, no rotation | with the rotation by 1, as on p. 68 and slide 80; without it the algorithm is SHA-0 (SHA-0("abc") = `0164b8a9…f880`) | `lib/hash/sha.test.ts`, "slide erratum (T-ro p. 72)…" |
+| 6 | Materialul teoretic - Tema N6 (ro), p. 125 (MD5, 67 characters) | the length field `0…01000011000` written big-endian, `00 00 00 00 00 00 02 18` | MD5 is little-endian: `18 02 00 00 00 00 00 00` (S 159, lab 5 p. 7); the big-endian field gives a wrong digest | `lib/hash/md4-md5.test.ts`, "slide error: T-ro p. 125…" (the big-endian field gives a wrong digest); also `lib/hash/module6.test.ts` |
+| 6 | Material teoretic Tema N6, material suplimentar despre MAC-uri (ro), p. 49 (CMAC subkeys) | $K_1 = \mathrm{rol}(L, 1)$: a rotation | a left shift ($L \ll 1$, NIST SP 800-38B); they differ when the top bit is 1 (RFC 4493: $K_2$ ends …513b, rotation gives …513a) | `lib/hash/mac.test.ts`, "slide-erratum (MAC p. 49)…" |
+| 6 | Criptografie_Laborator_5, p. 25 (HMAC-SHA-256, RFC 4231 case 1) | tag of 63 hex digits, ending …2e32cff | the last digit, 7, is missing: …2e32cff7 | `lib/hash/mac.test.ts`, "slide-erratum (L5 p. 25)…" |
 
-The module 5 task statements (last five rows) are flagged in a note on `individual-5`, without solving the tasks.
+The module 5 task statements (the five rows from task 20 to task 19) are flagged in a note on `individual-5`, without solving the tasks. Module 6: the professor's 12 solved problems, the 90 or so test vectors and the 10 individual-task tables were recomputed and are correct; the five rows above are the only errors found. The L5 formulas for F, G, Ch and Maj lose their negation bars in plain text but are correct in the PDF, so they are not errata.
 
 ## Status
 
@@ -144,5 +151,5 @@ The module 5 task statements (last five rows) are flagged in a note on `individu
 | 3 | stream-ciphers | done (Trivium official vector: #74) | #28, #67–#70 | #66, #71, #72, #73, #76 |
 | 4 | block-ciphers | done | #29, #61–#65 | #60, #82, #83, #84, #85, #86 |
 | 5 | public-key | done | #30, #88–#93 | #94 (scaffold), #95, #96, #98, #99, #100, #101 |
-| 6 | hash-functions | split, not started | #31, #103–#108 | #109 (scaffold) |
+| 6 | hash-functions | done | #31, #103–#108 | #109 (scaffold), #110, #111, #112, #113, #114, #115 |
 | 7 | user-authentication | skeleton | | |

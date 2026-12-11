@@ -1,0 +1,195 @@
+# Module 6 exercises: every problem type of the professor's evaluation set
+# (Funcții hash criptografice, problems 1–12) with new numbers, plus the types
+# of slide exercises 1–2 (S 151–156). Every key is checked in
+# lib/hash/module6.test.ts. The professor's unsolved items (V1–V4, the lab
+# deliverables, the individual tasks) get no answer keys here and their
+# numbers are not reused.
+id: m6-exercises
+title: "Exerciții: funcții hash și MAC"
+description: "Problemele din setul de evaluare, cu date noi: completarea (padding), proprietăți, avalanșă, XOR-ul ca funcție de compresie, Ch și Maj, ordinea octeților."
+questions:
+  # --- problem 1: SHA-256 padding. Also m6-quiz#sha256-padding-20 ---
+  - id: pad256-k-150
+    type: numeric
+    q: "Un mesaj de 150 de octeți se completează pentru SHA-256: bitul 1, $k$ biți de 0 și lungimea pe 64 de biți. Cât este cel mai mic $k \\ge 0$?"
+    answer: 271
+    explain: "$\\ell = 1200$, iar $1200 + 1 = 1201 \\equiv 177 \\pmod{512}$, deci $k = 448 - 177 = 271$ și mesajul completat are 3 blocuri. Răspunsul 335 apare dacă țintești 512 în loc de 448, adică uiți cei 64 de biți ai lungimii."
+    tags: [exam]
+
+  - id: pad256-blocks-1000bits
+    type: numeric
+    q: "Un mesaj binar de 1000 de biți este preprocesat pentru SHA-256. Câte blocuri de 512 biți are mesajul completat?"
+    answer: 3
+    explain: "După mesaj și separator sunt $1001 = 512 + 489$ de biți, iar 489 depășește 448: lungimea nu mai încape în al doilea bloc, deci $k = 471$ și $L = 1536$. Răspunsul 2 uită că între 449 și 512 biți nu mai rămân 64 de biți pentru lungime."
+    tags: [exam]
+
+  # --- problem 2: MD5 padding, little-endian. Also m6-quiz#md5-length-field-100 ---
+  - id: md5-k-90
+    type: numeric
+    q: "Un mesaj de 90 de octeți se completează pentru MD5. Cât este cel mai mic $k \\ge 0$ (biți de 0 după bitul 1)?"
+    answer: 239
+    explain: "$\\ell = 720$, iar $721 \\equiv 209 \\pmod{512}$, deci $k = 448 - 209 = 239$ și mesajul completat are 2 blocuri. Răspunsul 303 vine din $512 - 209$, adică din ținta greșită 512."
+    tags: [exam]
+
+  - id: md5-length-bytes-200
+    type: text
+    format: hex
+    q: "Un mesaj de 200 de octeți se completează pentru MD5. Scrie în hexazecimal, octet cu octet, cei 8 octeți ai câmpului de lungime (16 cifre hex)."
+    answer: "4006000000000000"
+    explain: "$\\ell = 1600 = \\mathtt{0x0640}$, iar MD5 scrie lungimea little-endian: întâi octetul mic `40`, apoi `06`. Varianta `0000000000000640` este ordinea big-endian, a SHA."
+    tags: [exam]
+
+  - id: md5-67-bytes-field
+    type: single
+    q: "Pentru un mesaj de 67 de octeți, MD5 scrie câmpul de lungime astfel:"
+    options:
+      - "`00 00 00 00 00 00 02 18`"
+      - "`43 00 00 00 00 00 00 00`"
+      - "`18 02 00 00 00 00 00 00`"
+      - "`00 00 00 00 00 00 00 43`"
+    answer: 2
+    explain: "$\\ell = 536 = \\mathtt{0x218}$ de biți, scris little-endian: `18 02`, urmat de șase octeți 00. Prima variantă este ordinea big-endian din pagina 125 a materialului teoretic, o greșeală pentru MD5; ultimele două codifică 67 (0x43), lungimea în octeți."
+    tags: [exam]
+
+  # --- problem 3: collision vs second preimage. Also m6-quiz#signed-invoice-property ---
+  - id: second-preimage-192
+    type: numeric
+    q: "Un document $D$ este fixat, iar hash-ul ideal are digest de 192 de biți. Efortul generic ideal pentru a găsi $D' \\ne D$ cu același digest este de ordinul $2^m$. Cât este $m$?"
+    answer: 192
+    explain: "Ținta este un digest fix, deci efortul este $2^n = 2^{192}$. Răspunsul 96 aplică paradoxul zilei de naștere, valabil numai când alegi liber ambele mesaje."
+    tags: [exam]
+
+  # --- problem 4: H(x) = h(x) || h(x). Also m6-quiz#repeated-digest-preimage ---
+  - id: valid-digests-128
+    type: numeric
+    q: "Fie $H(x) = h(x) \\| h(x) \\| h(x)$, cu $h$ de 128 de biți, deci $H$ are 384 de biți. Cel mult $2^m$ dintre cele $2^{384}$ de șiruri sunt digesturi ale lui $H$. Care este cel mai mic $m$ posibil?"
+    answer: 128
+    explain: "Un digest are forma $d \\| d \\| d$ cu $d$ de 128 de biți, deci există cel mult $2^{128}$ digesturi. Răspunsul 384 numără biții digestului, nu valorile pe care le poate lua."
+    tags: [exam]
+
+  # --- problem 5: three properties. Also m6-quiz#generic-collision-96 ---
+  - id: pairs-1000
+    type: numeric
+    q: "Un atacator calculează hash-urile a 1000 de mesaje distincte. Câte perechi diferite de mesaje poate compara, în căutarea unei coliziuni?"
+    answer: 499500
+    explain: "$q(q-1)/2 = 1000 \\cdot 999 / 2 = 499\\,500$. Cu $q^2/2 = 500\\,000$ ai număra și perechea unui mesaj cu el însuși."
+    tags: [exam]
+
+  - id: preimage-stolen-digest
+    type: single
+    q: "Dintr-o bază de date s-a furat digestul $d = h(\\text{parola})$ al unui utilizator. Atacatorul caută o parolă $p$ cu $h(p) = d$. Ce proprietate a lui $h$ încearcă să o încalce?"
+    options:
+      - "Rezistența la preimagini: digestul este dat, mesajul nu."
+      - "Rezistența la a doua preimagine: parola originală este cunoscută."
+      - "Rezistența la coliziuni: poate alege două parole."
+      - "Efectul avalanșei."
+    answer: 0
+    explain: "Singura dată este digestul, deci este o problemă de preimagine, de ordinul $2^n$ pentru un hash ideal. Nu este a doua preimagine, pentru că parola originală nu este cunoscută, și nici coliziune, pentru că ținta nu poate fi aleasă."
+    tags: [exam]
+
+  # --- problem 6: integrity of a download. Also m6-quiz#digest-on-secure-channel ---
+  - id: mdc-active-adversary
+    type: single
+    q: "Un server publică $(M, h(M))$ pe același canal nesecurizat. Eva înlocuiește ambele cu $(M', h(M'))$. Ce arată verificarea lui Bob?"
+    options:
+      - "Eșuează, pentru că $h$ rezistă la coliziuni."
+      - "Eșuează, pentru că Eva nu cunoaște cheia lui $h$."
+      - "Reușește: Bob compară cu un digest care vine tot de la Eva, iar ea nu a avut nevoie de nicio coliziune."
+      - "Reușește numai dacă $M'$ are aceeași lungime ca $M$."
+    answer: 2
+    explain: "Un hash fără cheie nu autentifică sursa dacă digestul nu este protejat. Rezistența la coliziuni nu intervine, iar $h$ nu are nicio cheie de aflat."
+    tags: [exam]
+
+  - id: mac-confidentiality
+    type: single
+    q: "Serverul trimite $(M, \\mathrm{HMAC}_K(M))$, cu $K$ cunoscută numai de server și de Bob. Ce obține Bob față de schema $(M, h(M))$?"
+    options:
+      - "Confidențialitatea lui $M$, pentru că eticheta depinde de cheie."
+      - "Integritatea și autenticitatea lui $M$; $M$ rămâne lizibil pentru Eva."
+      - "Nimic în plus: HMAC este tot un hash."
+      - "Integritate și confidențialitate, pentru că HMAC criptează $M$."
+    answer: 1
+    explain: "Eva nu poate calcula o etichetă validă fără $K$, deci Bob detectează modificarea și știe cine a trimis mesajul. HMAC nu criptează: $M$ circulă în clar."
+    tags: [exam]
+
+  # --- problem 7: avalanche and Hamming distance. Also m6-quiz#hamming-7e4a ---
+  - id: hamming-percent-32
+    type: numeric
+    q: "Două mesaje care diferă printr-un singur bit au digesturile de 32 de biți 5A3C91E7 și 5577BB77. Ce procent din biții digestului s-au modificat? Scrie cu trei zecimale."
+    answer: 40.625
+    tolerance: 0.001
+    explain: "$\\mathtt{5A3C91E7} \\oplus \\mathtt{5577BB77} = \\mathtt{0F4B2A90}$ are 13 biți de 1, iar $13/32 = 0{,}40625$. Răspunsul 81,25 vine din împărțirea la 16 în loc de 32. Un singur test nu spune dacă avalanșa este bună, iar rezistența la coliziuni este altă proprietate."
+    tags: [exam]
+
+  # --- problem 8: ambiguous padding. Also m6-quiz#onepad-01101 ---
+  - id: zero-pad-preimages
+    type: numeric
+    q: "Blocuri de 8 biți și completare numai cu zerouri. Câte mesaje distincte, de 1 până la 8 biți, dau după completare șirul 10100000?"
+    answer: 6
+    explain: "Mesajele 101, 1010, 10100, 101000, 1010000 și 10100000 (lungimi 3–8) dau toate același șir; cu 1 sau 2 biți nu se poate, pentru că șirul începe cu 101. Cu separatorul 1, fiecare dintre ele ar da un șir diferit."
+    tags: [exam]
+
+  # --- problem 9: the extra block ---
+  - id: extra-block-184
+    type: numeric
+    q: "Un mesaj de 184 de octeți este preprocesat pentru SHA-256. Câte blocuri de 512 biți are mesajul completat?"
+    answer: 4
+    explain: "$184 = 2 \\cdot 64 + 56$: în al treilea bloc rămân 8 octeți, prea puțini pentru octetul 0x80 plus cei 8 octeți ai lungimii, deci apare un al patrulea bloc. Un mesaj de 183 de octeți încape în trei."
+    tags: [exam]
+
+  - id: sha512-one-block-max
+    type: numeric
+    q: "Care este cel mai lung mesaj, în octeți, care încape într-un singur bloc SHA-512 (1024 de biți, lungime pe 128 de biți)?"
+    answer: 111
+    explain: "$128 - 16 - 1 = 111$: 16 octeți pentru lungime și cel puțin un octet pentru 0x80. Răspunsul 55 este limita SHA-256 ($64 - 8 - 1$)."
+    tags: [exam]
+
+  # --- problem 10: byte order. Also m6-quiz#md5-length-field-100 ---
+  - id: md5-first-word
+    type: text
+    format: hex
+    q: "Mesajul ASCII USM! are octeții 55 53 4D 21. Cât este primul cuvânt $X[0]$ al blocului completat, în MD5? Scrie 8 cifre hexazecimale."
+    answer: "214D5355"
+    explain: "MD5 citește cuvintele little-endian: primul octet este cel mai puțin semnificativ, deci 21 4D 53 55. Ordinea 55534D21 este cea big-endian, a SHA-1."
+    tags: [exam]
+
+  - id: sha1-first-word
+    type: text
+    format: hex
+    q: "Mesajul ASCII USM! are octeții 55 53 4D 21. Cât este primul cuvânt $W_0$ al blocului completat, în SHA-1? Scrie 8 cifre hexazecimale."
+    answer: "55534D21"
+    explain: "SHA-1 citește cuvintele big-endian, deci octeții rămân în ordinea din mesaj: 55 53 4D 21. Valoarea 214D5355 ar fi interpretarea MD5."
+    tags: [exam]
+
+  # --- problem 11: XOR as a compression function. Also m6-quiz#xor-chain-digest ---
+  - id: xor-forge-second-block
+    type: text
+    format: bits
+    q: "Cu $H_0 = 0011$ și $H_i = H_{i-1} \\oplus M_i$ (blocuri de 4 biți, fără completare), mesajul $M = (1001, 0110)$ are digestul 1100. Ce bloc $B$ face ca $M' = (0000, B)$ să aibă același digest? Scrie 4 biți."
+    answer: "1111"
+    explain: "Trebuie $0011 \\oplus 0000 \\oplus B = 1100$, deci $B = 1111$. Funcția nu rezistă la a doua preimagine: pentru orice digest calculezi direct blocul care îl produce, fără nicio căutare."
+    tags: [exam]
+
+  # --- problem 12: Ch and Maj. Also m6-quiz#sha2-ch-value, #maj-b6-5d-e3 ---
+  - id: ch-bits
+    type: text
+    format: bits
+    q: "Pe 8 biți, $x$ = 01101100, $y$ = 11010011, $z$ = 10011010. Calculează $\\mathrm{Ch}(x, y, z) = (x \\wedge y) \\oplus (\\neg x \\wedge z)$, cu negarea pe 8 biți. Scrie 8 biți."
+    answer: "11010010"
+    explain: "Unde $x$ are bitul 1 copiezi bitul din $y$, iar unde are 0 pe cel din $z$: 11010010. Dacă inversezi rolurile lui $y$ și $z$ obții 10011011."
+    tags: [exam]
+
+  # --- slide exercises 1 and 2 (S 151–156) and T-ro pp. 116–122 ---
+  - id: mod16-count
+    type: numeric
+    q: "Funcția $h(x) = x \\bmod 16$ se aplică pe $\\{1, \\dots, 100\\}$. Câte valori $y \\ne 37$ au $h(y) = h(37)$?"
+    answer: 5
+    explain: "$h(37) = 5$, iar 5, 21, 53, 69 și 85 au același rest: 5 valori. Dacă îl numeri și pe 37, obții 6."
+    tags: [exam]
+
+  - id: ascii-permutations
+    type: numeric
+    q: "Schema $h(x) = \\left(\\sum \\text{ASCII}(c)\\right) \\bmod 256$ se aplică parolei „dcba”. Câte șiruri distincte, formate din aceleași patru litere (inclusiv „dcba”), au același digest?"
+    answer: 24
+    explain: "Suma nu depinde de ordine, deci toate permutările celor patru litere diferite, $4! = 24$, au același digest. Pot exista și alte parole cu aceeași sumă, dar ele nu sunt permutări și nu intră aici."
+    tags: [exam]

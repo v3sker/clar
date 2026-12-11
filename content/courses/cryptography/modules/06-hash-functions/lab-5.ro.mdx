@@ -1,9 +1,361 @@
 ---
 title: "Laboratorul 5: funcții hash criptografice"
-description: "Implementarea și analiza funcțiilor hash."
+description: "O aplicație cu MD5 și SHA-256 scrise de tine, HMAC compus manual și trei experimente: avalanșa, coliziuni pe hash trunchiat și integritatea fișierelor."
 kind: lab
-draft: true
-sources: ["Criptografie_Tema6_Functii_hash_criptografice", "Material teoretic Tema N6 (ro, ru)", "Material teoretic Tema N6 - Material suplimentar despre MAC-uri ro", "Funcții hash criptografice - Probleme practice pentru evaluare", "Criptografie_Laborator_5_Functii_hash_criptografice_2026", "Tema 6. Sarcini pentru lucru individual", "Tema 6. Întrebări pentru autoevaluare"]
+duration: 30
+draft: false
+grading:
+  - "Accentul cade pe corectitudinea calculelor, pe trasabilitate și pe interpretarea securității."
+  - "Aplicația trebuie să arate cum se obține digestul, nu doar să calculeze o valoare hash."
+  - "MD5, SHA-256 și HMAC-SHA-256 sunt implementate de tine; bibliotecile hash standard servesc numai la verificarea rezultatelor proprii."
+  - "Aplicația acceptă la susținere și date noi, indicate de profesor, nu doar exemplele pregătite în prealabil."
+  - "Documentul laboratorului nu conține un barem pe puncte."
+checklist:
+  - { id: own-code, text: "MD5, SHA-256 și HMAC sunt scrise de mine, cu padding, operațiile pe cuvinte, rundele și formarea digestului; biblioteca standard servește doar pentru verificare." }
+  - { id: sections, text: "Interfața are cele cinci secțiuni: Hash, Preprocesare, Procesare internă, Experimente și HMAC, cu comenzile Calculează, Pasul următor/anterior, Compară, Importă și Exportă." }
+  - { id: encoding, text: "Textul se codifică UTF-8, fișierele se citesc binar, iar interfața deosebește biții de octeți (616263 ≠ 61 62 63)." }
+  - { id: padding, text: "Padding-ul afișează zerourile adăugate, numărul de blocuri și octeții lungimii; tabelul pentru 55, 56, 63, 64 și 67 de octeți este verificat." }
+  - { id: md-chain, text: "Lanțul Merkle–Damgård se vede: IV, blocul Mᵢ, starea Hᵢ₋₁, noua stare Hᵢ, pe un mesaj de cel puțin două blocuri." }
+  - { id: md5, text: "MD5: starea inițială, F, G, H, I, cele 64 de constante, ordinea cuvintelor, un pas de compresie cu toate valorile și adunarea finală; vid și abc verificate, plus un mesaj cu mai multe blocuri." }
+  - { id: sha256, text: "SHA-256: W₀…W₁₅, extinderea până la W₆₃, inspecția Ch, Maj, Σ₀, Σ₁, o iterație cu T₁ și T₂, adunarea finală; vid și abc verificate." }
+  - { id: avalanche, text: "Experimentul 1: cel puțin 20 de modificări de un bit, cu distanța Hamming, procentul, media, minimul și maximul pentru MD5 și SHA-256, o diagramă a biților diferiți și o concluzie." }
+  - { id: truncated, text: "Experimentul 2: coliziuni pe hb, cu b = 12, 16 și 20, cel puțin trei repetări pentru fiecare b, comparate cu O(2^(b/2))." }
+  - { id: files, text: "Experimentul 3: Hello → hello în UTF-8, valoarea de referință a lui Hello, un fișier binar modificat într-un octet, adversarul care schimbă și fișierul, și digestul, și comparația cu HMAC." }
+  - { id: hmac, text: "HMAC-SHA-256 este compus din SHA-256-ul meu: cheia normalizată, hash-ul interior, hash-ul exterior, eticheta; verificarea reușită și cea eșuată (un bit al mesajului, un bit al cheii)." }
+  - { id: edge-cases, text: "Testele din pagina 26 sunt făcute, cu intrare, rezultat așteptat, rezultat efectiv și stare trecut/eșuat." }
+  - { id: delivery, text: "Am codul, instrucțiunile de instalare, aplicația funcțională, raportul PDF, rezultatele experimentelor și exemple demonstrative pregătite." }
+  - { id: defense, text: "Am exersat susținerea de 12–15 minute." }
+sources:
+  - "Criptografie, Laborator 5: Funcții hash criptografice (2026), paginile 2–30"
 ---
 
-În pregătire.
+## Ce construiești
+
+O aplicație desktop sau web, în Python, Java, JavaScript, C, C++ sau C#, cu patru părți, **toate obligatorii**:
+
+| Partea | Ce implementezi | Lecțiile |
+|---|---|---|
+| MD5 și SHA-256 | completarea, operațiile pe cuvinte, rundele, digestul | [Merkle–Damgård](/cryptography/hash-functions/merkle-damgard/), [MD4 și MD5](/cryptography/hash-functions/md4-and-md5/), [SHA-2](/cryptography/hash-functions/sha-2/) |
+| Efectul avalanșei și coliziuni | două experimente pe MD5/SHA-256 și pe SHA-256 trunchiat | [Proprietățile de securitate](/cryptography/hash-functions/hash-security-properties/) |
+| Integritatea datelor | un fișier, un digest de referință, un adversar activ | [Integritate și funcții hash](/cryptography/hash-functions/integrity-and-hashing/) |
+| HMAC-SHA-256 | compus din SHA-256-ul tău, cu etapele vizibile | [MAC](/cryptography/hash-functions/mac/) |
+
+Aplicația trebuie să arate cum se obține digestul, nu doar să calculeze o valoare hash: pentru fiecare operație se vede drumul **mesaj → padding → blocuri → compresii → digest**.
+
+## Regulile de implementare
+
+| Permis | Nepermis |
+|---|---|
+| biblioteci pentru interfață, acces la fișiere, conversii UTF-8 și teste automate | un apel de bibliotecă în locul MD5 sau SHA-256 |
+| funcțiile hash standard, **numai** ca să verifici rezultatele proprii | un apel de bibliotecă în locul HMAC; HMAC trebuie compus din SHA-256-ul tău |
+
+<Callout kind="warn">
+Testele cu MD5 și cu digesturi trunchiate sunt didactice. Nu le prezenta ca mecanisme actuale sigure de autentificare: MD5 nu mai rezistă la coliziuni și nu se folosește pentru semnături digitale.
+</Callout>
+
+## Interfața: secțiunile obligatorii
+
+- **Hash:** alegi MD5 sau SHA-256, introduci un text sau imporți un fișier; vezi digestul în hexazecimal și lungimea lui.
+- **Preprocesare:** octeții inițiali, completarea, lungimea pe 64 de biți, blocurile și cuvintele.
+- **Procesare internă:** starea inițială, funcțiile logice, constantele, rotirile, valorile intermediare și starea finală.
+- **Experimente:** avalanșa, căutarea de coliziuni trunchiate și integritatea fișierelor.
+- **HMAC:** cheia, mesajul, cele două hash-uri și validarea unei etichete.
+
+Comenzile: Calculează, Pasul următor/anterior, Compară, Importă și Exportă rezultatele.
+
+## Mesaje, octeți și reprezentări
+
+- Textul introdus în aplicație se codifică **UTF-8**; hash-ul se calculează pe octeții rezultați.
+- Un fișier existent, inclusiv `.txt`, se citește în mod binar: nu îl decodifica și nu îl recodifica înainte de hash.
+- Arată reprezentările text, hexazecimală și binară când textul se poate decodifica, și deosebește mereu biții de octeți.
+- Textul `616263` are 6 octeți UTF-8, iar octeții `61 62 63` sunt 3 octeți, textul `abc`.
+- MD5 are 128 de biți (32 de caractere hex), SHA-256 are 256 de biți (64). Păstrează lungimea mesajului **înainte** de padding.
+
+Exemplu: textul englezesc `Hello` este `48 65 6C 6C 6F`, 5 octeți. Un sfârșit de linie sau un marcaj BOM schimbă octeții și, implicit, hash-ul.
+
+## Preprocesare: padding și lungimea
+
+Pentru un mesaj de $\ell$ biți, alegi cel mai mic $k \ge 0$ cu $\ell + 1 + k \equiv 448 \pmod{512}$ și formezi mesajul astfel:
+
+1. adaugi bitul 1, apoi $k$ biți 0;
+2. adaugi lungimea $\ell$ pe 64 de biți (la MD5 păstrezi cei 64 de biți inferiori dacă $\ell \ge 2^{64}$; SHA-256 este definit pentru $\ell < 2^{64}$);
+3. împarți rezultatul în blocuri de 512 de biți;
+4. **MD5:** câmpul de lungime și cuvintele de 32 de biți sunt little-endian. **SHA-256:** big-endian.
+
+Aplicația afișează câți biți de zero adaugă, câte blocuri rezultă și octeții lungimii. Lecția: [Merkle–Damgård](/cryptography/hash-functions/merkle-damgard/), cu un calculator de padding.
+
+### Cazurile-limită ale completării
+
+Implementezi și testezi padding-ul pentru mesaje de aceste lungimi (tabelul este cel din laborator, pagina 7; valorile sunt verificate de testele cursului):
+
+| Mesaj (octeți) | Biți inițiali | Biți 0 ($k$) | Blocuri finale |
+|---|---|---|---|
+| 55 | 440 | 7 | 1 |
+| 56 | 448 | 511 | 2 |
+| 63 | 504 | 455 | 2 |
+| 64 | 512 | 447 | 2 |
+| 67 | 536 | 423 | 2 |
+
+Pentru 67 de octeți explică de ce lungimea finală este 1024 de biți și arată octeții câmpului de lungime: MD5 `18 02 00 00 00 00 00 00`, SHA-256 `00 00 00 00 00 00 02 18`. Problema [2 din setul rezolvat](/cryptography/hash-functions/problems/) are același mesaj.
+
+## Construcția Merkle–Damgård: lanțul de compresii
+
+După completare, mesajul este $M_1 \,\|\, M_2 \,\|\, \dots \,\|\, M_t$, cu blocuri de aceeași lungime. Prelucrarea iterativă:
+
+$$
+H_0 = IV, \qquad H_i = f(H_{i-1}, M_i), \qquad h(M) = H_t.
+$$
+
+- Afișezi $IV$, blocul curent $M_i$ și starea $H_{i-1}$.
+- Fiecare iterație se înregistrează astfel încât să poți verifica noua stare $H_i$.
+- Explici rolul padding-ului și de ce se include lungimea mesajului inițial.
+- Ilustrezi funcționarea pe un mesaj de cel puțin două blocuri.
+
+## MD5
+
+**Inițializarea și blocul.** 4 registre de 32 de biți, 4 runde, 64 de pași pentru fiecare bloc de 512 de biți. Din fiecare bloc extragi cuvintele $X[0], \dots, X[15]$, little-endian. Starea inițială:
+
+$$
+\begin{aligned}
+A_0 &= \texttt{0x67452301}, & B_0 &= \texttt{0xEFCDAB89},\\
+C_0 &= \texttt{0x98BADCFE}, & D_0 &= \texttt{0x10325476}.
+\end{aligned}
+$$
+
+Pentru mesajul `abc`, laboratorul cere să arăți că primul cuvânt al blocului completat este $X[0] = \texttt{0x80636261}$: octeții `61 62 63`, apoi octetul `80` al lui padding, citiți little-endian.
+
+**Funcțiile booleene**, pe cuvinte de 32 de biți (complementul se face pe exact 32 de biți):
+
+$$
+\begin{aligned}
+F(B, C, D) &= (B \wedge C) \vee (\neg B \wedge D), & G(B, C, D) &= (B \wedge D) \vee (C \wedge \neg D),\\
+H(B, C, D) &= B \oplus C \oplus D, & I(B, C, D) &= C \oplus (B \vee \neg D).
+\end{aligned}
+$$
+
+Folosești $F, G, H, I$ în rundele 1, 2, 3, 4 și testezi separat funcțiile, cu valori binare alese de tine.
+
+**Un pas de compresie.** Pentru $j \in \{0, \dots, 63\}$ alegi funcția $Q$, cuvântul $X[g(j)]$, constanta $K[j]$ și rotirea $s_j$:
+
+$$
+T = \mathrm{ROTL}\bigl(A + Q(B, C, D) + X[g(j)] + K[j],\ s_j\bigr), \qquad (A, B, C, D) \leftarrow (D,\ B + T,\ B,\ C).
+$$
+
+Adunările sunt modulo $2^{32}$, rotirile sunt ciclice pe 32 de biți. Calculezi singur cele 64 de constante și ordinea de acces la cuvinte, iar pentru fiecare bloc salvezi starea înainte și după pas, plus adunarea finală cu starea de intrare. În interfață: $j$, runda, $Q$, $g(j)$, $X[g(j)]$, $K[j]$, $s_j$, suma înainte de rotire, $T$ și registrele actualizate.
+
+**Vectorii obligatorii:**
+
+| Mesaj UTF-8 | MD5 (hexazecimal) |
+|---|---|
+| vid | `d41d8cd98f00b204e9800998ecf8427e` |
+| `abc` | `900150983cd24fb0d6963f7d28e17f72` |
+
+1. Reproduci ambele valori cu implementarea proprie.
+2. Calculezi și explici digestul pentru un mesaj de 67 de octeți și pentru un fișier binar.
+3. Compari rezultatele cu o implementare de referință (biblioteca standard).
+4. Reconstitui primul pas pentru `abc`, cu toate valorile intermediare.
+
+Coincidența cu un singur vector nu demonstrează corectitudinea: verifică și cazuri cu mai multe blocuri.
+
+<Callout kind="note" title="Valorile primului pas nu sunt aici">
+Primul pas MD5 pentru `abc` este livrabil al laboratorului, deci cursul nu îl calculează. Ca să te verifici, folosește pasul urmărit pe alt mesaj din [lecția MD4 și MD5](/cryptography/hash-functions/md4-and-md5/): ai aceeași formulă, cu alte valori.
+</Callout>
+
+## SHA-256
+
+**Inițializarea și blocul.** 8 registre de 32 de biți, 64 de iterații pe bloc. Împarți blocul în $W_0, \dots, W_{15}$, big-endian, folosești $IV$-ul SHA-256 și cele 64 de constante $K_t$ din standard, iar la final concatenezi cele 8 cuvinte ale stării, big-endian. Pentru `abc`, laboratorul dă primul cuvânt $W_0 = \texttt{0x61626380}$ și ultimul $W_{15} = \texttt{0x00000018}$ (lungimea, 24 de biți).
+
+**Extinderea.** Pentru $16 \le t < 64$:
+
+$$
+W_t = \sigma_1(W_{t-2}) + W_{t-7} + \sigma_0(W_{t-15}) + W_{t-16} \pmod{2^{32}},
+$$
+
+$$
+\sigma_0(x) = \mathrm{ROTR}^7(x) \oplus \mathrm{ROTR}^{18}(x) \oplus (x \gg 3), \qquad \sigma_1(x) = \mathrm{ROTR}^{17}(x) \oplus \mathrm{ROTR}^{19}(x) \oplus (x \gg 10).
+$$
+
+Deosebește rotirea ciclică $\mathrm{ROTR}$ de deplasarea logică $\gg$. Afișezi pentru fiecare $t$ operanzii, $\sigma_0$, $\sigma_1$ și $W_t$; în interfață, tabelul complet $W_0, \dots, W_{63}$ pentru blocul selectat.
+
+**Funcțiile de rundă**, pe cuvinte de 32 de biți:
+
+$$
+\begin{aligned}
+\mathrm{Ch}(x, y, z) &= (x \wedge y) \oplus (\neg x \wedge z), & \mathrm{Maj}(x, y, z) &= (x \wedge y) \oplus (x \wedge z) \oplus (y \wedge z),\\
+\Sigma_0(x) &= \mathrm{ROTR}^2 \oplus \mathrm{ROTR}^{13} \oplus \mathrm{ROTR}^{22}, & \Sigma_1(x) &= \mathrm{ROTR}^6 \oplus \mathrm{ROTR}^{11} \oplus \mathrm{ROTR}^{25}.
+\end{aligned}
+$$
+
+Le prezinți într-o secțiune de inspecție a operațiilor pe biți, cu rezultatul ca număr hexazecimal pe 32 de biți. Problema [12 din setul rezolvat](/cryptography/hash-functions/problems/) exersează $\mathrm{Ch}$ și $\mathrm{Maj}$ pe 8 biți.
+
+**O iterație.** Cu registrele $a, \dots, h$, pentru $t = 0, \dots, 63$:
+
+$$
+\begin{aligned}
+T_1 &= h + \Sigma_1(e) + \mathrm{Ch}(e, f, g) + K_t + W_t, \qquad T_2 = \Sigma_0(a) + \mathrm{Maj}(a, b, c),\\
+(a, b, c, d, e, f, g, h) &\leftarrow (T_1 + T_2,\ a,\ b,\ c,\ d + T_1,\ e,\ f,\ g).
+\end{aligned}
+$$
+
+Toate sumele sunt modulo $2^{32}$. După 64 de iterații aduni registrele finale la cele 8 cuvinte ale stării de intrare. În interfață: $t$, $W_t$, $K_t$, Ch, Maj, $\Sigma_0$, $\Sigma_1$, $T_1$, $T_2$ și cele opt registre înainte și după iterație.
+
+**Vectorii obligatorii:**
+
+| Mesaj | SHA-256 (hexazecimal) |
+|---|---|
+| vid | `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855` |
+| `abc` | `ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad` |
+
+1. Confirmi că rezultatele implementării proprii sunt identice cu acestea.
+2. Testezi mesaje de 55, 56, 63, 64 și 67 de octeți, plus un fișier binar.
+3. Verifici automat fiecare rezultat cu o implementare standard independentă.
+
+Pentru `abc` afișezi explicit $W_0, \dots, W_{15}$, extinderea și valorile $T_1$, $T_2$ pentru $t = 0$. Cursul nu le calculează: sunt livrabile.
+
+## Comparația MD5 și SHA-256
+
+| Caracteristică | MD5 | SHA-256 |
+|---|---|---|
+| Digest | 128 de biți | 256 de biți |
+| Bloc de intrare | 512 biți | 512 biți |
+| Stare | $4 \times 32$ de biți | $8 \times 32$ de biți |
+| Pași pe bloc | 64 (4 runde) | 64 |
+| Ordinea octeților | little-endian | big-endian |
+| Coliziuni | rezistență compromisă | fără coliziuni practice cunoscute pentru forma completă |
+
+Explică de ce un digest mai lung nu este singurul criteriu de securitate: contează și rezistența reală a construcției la atacuri.
+
+## Experimentul 1: efectul avalanșei
+
+1. Alegi un mesaj $M$ și calculezi $h(M)$ cu MD5 și cu SHA-256.
+2. Schimbi **exact un bit** din octeții lui $M$, obținând $M'$.
+3. Calculezi distanța Hamming: $d_H(h(M), h(M')) = \mathrm{popcount}\bigl(h(M) \oplus h(M')\bigr)$.
+
+Afișezi octetul și bitul modificat, ambele digesturi și procentul de biți diferiți, $100 \cdot d_H / n$. Repeți pentru cel puțin **20** de modificări de un bit și raportezi media, minimul și maximul pentru fiecare algoritm. Interpretezi valorile față de reperul de aproximativ 50 %, fără să-l prezinți ca o garanție pentru fiecare pereche.
+
+Vizualizare și interpretare: o diagramă a biților diferiți, aliniați poziție cu poziție, un tabel sau grafic cu cele 20 de distanțe, compararea unui mesaj scurt, a unuia lung și, opțional, a unui fișier binar. Explici de ce avalanșa nu demonstrează rezistența la coliziuni și formulezi o concluzie din măsurători reale, nu doar din definiție. Exemplu de măsurare: dacă diferă 133 din 256 de biți, procentul este $100 \cdot 133 / 256 \approx 51{,}95\%$. [Problema 7](/cryptography/hash-functions/problems/) exersează calculul pe 16 biți.
+
+## Experimentul 2: coliziuni pe hash trunchiat
+
+Definești, exclusiv pentru experiment:
+
+$$
+h_b(M) = \text{primii } b \text{ biți din } \mathrm{SHA256}(M), \qquad b \in \{12, 16, 20\}.
+$$
+
+1. Generezi mesaje distincte și memorezi perechea digest trunchiat → mesaj.
+2. Te oprești la prima pereche $M_1 \ne M_2$ cu $h_b(M_1) = h_b(M_2)$.
+3. Afișezi cele două mesaje, digesturile SHA-256 complete și cei $b$ biți identici.
+4. Pentru fiecare $b$ faci cel puțin **trei** repetări și notezi numărul de încercări.
+
+Compari empiric numărul de încercări cu ordinul de complexitate al paradoxului zilei de naștere, $O(2^{b/2})$. Ca reper, numărul mediu de încercări este $\sqrt{\pi \cdot 2^b / 2}$: aproximativ 80 pentru $b = 12$, 321 pentru $b = 16$ și 1283 pentru $b = 20$ (valori calculate în `lib/hash/birthday.ts`). Rulările tale vor varia puternic în jurul lor. Coliziunile unui digest trunchiat nu sunt coliziuni ale SHA-256 complet și nu arată că ar fi compromis. Un instrument cu același experiment este [în lecția proprietăților](/cryptography/hash-functions/hash-security-properties/).
+
+## Experimentul 3a: fișierul text în UTF-8
+
+1. Creezi `mesaj.txt` cu mesajul englezesc `Hello`, în UTF-8, fără BOM și fără sfârșit de linie după ultimul caracter.
+2. Verifici că fișierul are 5 octeți (`48 65 6C 6C 6F`). Îl citești binar și calculezi SHA-256 pe acești octeți, nu pe un text recodificat.
+3. Creezi o copie `mesaj_modificat.txt`, în care înlocuiești doar `H` cu `h`: mesajul devine `hello`, iar primul octet trece de la `48` la `68`.
+4. Recalculezi SHA-256, afișezi ambele digesturi și le compari. Explici de ce un singur caracter schimbă valoarea hash.
+5. Repeți primul test adăugând un sfârșit de linie; identifici octetul sau octeții în plus și explici noua valoare.
+
+Valoarea de referință pentru fișierul inițial (`Hello`, 5 octeți) este:
+
+```
+185f8db32271fe25f561a6fc938b2e264306ec304eda518007d1764826381969
+```
+
+## Experimentul 3b: integritatea fișierelor
+
+1. Imporți un fișier binar sau text și calculezi SHA-256 pentru șirul lui original de octeți, fără transformări.
+2. Salvezi digestul și afișezi dimensiunea fișierului. Modifici un octet dintr-o copie, apoi recalculezi și compari.
+3. Arăți clar dacă digestul coincide cu valoarea de referință, ca „integru” sau „modificat”.
+4. Simulezi un adversar care schimbă și fișierul, și digestul transmis. Explici de ce simpla recalculare a hash-ului nu autentifică sursa.
+5. Compari scenariul cu o verificare bazată pe HMAC-SHA-256 și pe o cheie secretă cunoscută numai de părțile autorizate.
+
+Un hash fără cheie verifică integritatea față de un digest de referință de încredere. Fișierele text și cele binare se tratează identic, la nivelul octeților. Problema [6 din setul rezolvat](/cryptography/hash-functions/problems/) discută același scenariu.
+
+## HMAC-SHA-256
+
+Construiești HMAC independent, din SHA-256-ul implementat de tine, cu blocul intern $B = 64$ de octeți:
+
+$$
+\mathrm{HMAC}_K(M) = H\bigl((K' \oplus \mathit{opad}) \,\|\, H((K' \oplus \mathit{ipad}) \,\|\, M)\bigr).
+$$
+
+- Dacă $|K| > B$, înlocuiești $K$ cu $H(K)$; apoi completezi cheia cu zerouri până la $B$ octeți și obții $K'$.
+- $\mathit{ipad}$ are 64 de octeți `0x36`, $\mathit{opad}$ are 64 de octeți `0x5C`.
+- Afișezi cheia normalizată, hash-ul interior, hash-ul exterior și eticheta finală.
+- Verificarea unei etichete folosește o comparație în timp constant, când platforma o oferă.
+
+**Vectorul obligatoriu:** cheia de 20 de octeți `0B`, mesajul `Hi There` (ASCII). Eticheta corectă, de 64 de cifre hexazecimale, este:
+
+```
+b0344c61d8db38535ca8afceaf0bf12b881dc200c9833da726e9376c2e32cff7
+```
+
+<Callout kind="slide-erratum">
+Documentul laboratorului (pagina 25) tipărește eticheta cu 63 de cifre: îi lipsește ultima cifră, `7`. Valoarea de mai sus este cea corectă, din RFC 4231, cazul 1 (lib/hash/mac.test.ts, testul „slide-erratum (L5 p. 25)”).
+</Callout>
+
+1. Reproduci eticheta cu implementarea proprie.
+2. Schimbi un bit al mesajului, apoi un bit al cheii, și arăți că verificarea eșuează.
+3. Arăți diferența conceptuală dintre $\mathrm{SHA256}(M)$ și $\mathrm{HMAC\text{-}SHA\text{-}256}_K(M)$.
+
+Nu confunda **detectarea unei modificări** cu **autentificarea sursei**: HMAC presupune o cheie secretă partajată. Cursul nu arată valorile intermediare ale acestui vector ($K'$, hash-ul interior, hash-ul exterior): sunt livrabile.
+
+## Verificări obligatorii și cazuri-limită
+
+| Domeniul | Ce testezi |
+|---|---|
+| Lungimi | mesajul vid, `abc`, 55/56/63/64/67 de octeți, mesaj cu mai multe blocuri, fișier binar |
+| Codificare | text ASCII și UTF-8 cu diacritice, spații la capete, octeți nuli, fișierul cu `Hello` fără BOM, diferențele produse de LF și CRLF |
+| Reproductibilitate | același mesaj și același algoritm dau întotdeauna același digest |
+| Corectitudine | MD5, SHA-256 și HMAC comparate cu implementări standard independente |
+| HMAC | cheie vidă, mai scurtă de 64 de octeți, de exact 64, mai lungă de 64, mesaj modificat |
+| Erori | fișier inexistent, codificare hex invalidă, digest sau etichetă de lungime greșită, parametrul $b$ neacceptat |
+
+Pentru fiecare test păstrezi intrarea, rezultatul așteptat, rezultatul efectiv și starea trecut/eșuat.
+
+## Extensii opționale
+
+Nu înlocuiesc implementările și experimentele obligatorii; laboratorul le prevede pentru punctaj suplimentar, fără un barem anume.
+
+- **Procesare în flux:** digesturi pentru fișiere mari, citind în blocuri, fără să încarci tot fișierul în memorie.
+- **SHA-224:** varianta bazată pe SHA-256; explici diferențele de valori inițiale și de lungime a digestului ([SHA-2](/cryptography/hash-functions/sha-2/)).
+- **Manifest de integritate:** un fișier cu numele și digesturile SHA-256 ale mai multor documente; detectezi modificarea sau lipsa unui document.
+- **Comparație de performanță:** timpul MD5 față de SHA-256 pentru fișiere de dimensiuni diferite, cu repetări și rezultate tabelare.
+- **Parole:** arăți, doar cu date de test, de ce SHA-256 simplu nu înlocuiește o funcție specializată precum Argon2id.
+
+## Ce predai
+
+La susținere prezinți un pachet complet și reproductibil:
+
+1. Codul-sursă al aplicației, cu modulele MD5, SHA-256, HMAC, experimente și interfață.
+2. Instrucțiunile de instalare și rulare, cu lista dependențelor.
+3. Aplicația funcțională, cu vizualizarea pașilor și a valorilor intermediare.
+4. Raportul PDF: algoritmii sau pseudocodul, tabelele de teste, capturi de ecran, grafice și concluzii.
+5. Rezultatele experimentelor și testele automate sau reproductibile.
+6. Exemple demonstrative pregătite pentru toate funcționalitățile obligatorii.
+
+Aplicația trebuie să accepte și **date noi**, indicate la susținere, nu doar exemplele pregătite.
+
+## Sinteza experimentelor obligatorii
+
+| Experimentul | Intrare → calcule → rezultat → concluzie |
+|---|---|
+| Implementările MD5 și SHA-256 | vectori de test, blocuri multiple, valori intermediare, comparație cu biblioteca standard |
+| Avalanșa | modificări de câte un bit, distanța Hamming, procentul, statistica pe cel puțin 20 de încercări |
+| Coliziuni didactice | $b \in \{12, 16, 20\}$, perechi distincte de mesaje, cel puțin 3 încercări pentru fiecare $b$ |
+| Integritatea fișierelor | `Hello` → `hello` în UTF-8, comparația digesturilor, un fișier binar modificat, limita unui hash de referință neprotejat |
+| HMAC-SHA-256 | calculul complet, vectorul de test, verificare corectă și verificare eșuată |
+
+## Susținerea
+
+Durata orientativă este de 12–15 minute. Accentul cade pe corectitudinea calculelor, trasabilitate și interpretarea securității.
+
+1. **1 minut:** structura aplicației și regulile de codificare a mesajelor.
+2. **3 minute:** MD5: padding, cuvinte, primul pas și digestul verificat.
+3. **3 minute:** SHA-256: extinderea $W_t$, $T_1$/$T_2$, registrele și digestul.
+4. **3 minute:** avalanșa și coliziunile pe digesturi trunchiate, cu explicarea rezultatelor.
+5. **2 minute:** fișierul `Hello`/`hello`, verificarea integrității și HMAC-SHA-256.
+6. Întrebări și fragmente de cod alese de profesor.
