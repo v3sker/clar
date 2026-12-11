@@ -1,9 +1,373 @@
 ---
 title: "Probleme rezolvate"
-description: "Problemele de evaluare la sistemele cu cheie publică, rezolvate."
+description: "Cele 10 probleme din setul de evaluare al Temei 5, rezolvate pas cu pas: numărul de chei, criptarea hibridă, rucsacul, Merkle–Hellman și RSA."
 kind: problems
-draft: true
-sources: ["Criptografie_Tema5_2026_Prezentare_Revizuita", "Materialul teoretic - Tema N5 (ro, ru)", "Sisteme_cheie_publica_Probleme_rezolvari_variante_evaluare_v2", "Criptografie_Laborator_4_Cheie_publica_Merkle_Hellman_RSA_2026", "Tema 5. Sarcini pentru lucrul individual", "Tema 5. Întrebări pentru autoevaluare"]
+duration: 60
+draft: false
+sources:
+  - "Sisteme de criptare cu cheie publică: probleme, rezolvări și variante de evaluare (v2), problemele 1–10"
+  - "Criptografie, Tema 5 (2026), prezentare revizuită, slides 45–46 și 48–55 (întrebări, exerciții, subiecte pentru testare)"
 ---
 
-În pregătire.
+Problemele 1–10 sunt cele din setul profesorului, în aceeași ordine. Fiecare are pe Moodle și patru variante de evaluare, V1–V4, fără rezolvare: încearcă-le singur, după ce ai înțeles soluția de aici. Pentru exersare cu răspuns verificat, [exercițiile modulului](/cryptography/public-key/exercises/) au aceleași tipuri de probleme, cu date noi.
+
+Încearcă fiecare problemă înainte să deschizi soluția. Parametrii mici sunt doar didactici, iar Merkle–Hellman și RSA brut nu se folosesc pentru date reale. Valorile sunt calculate și testate în `lib/pk/` al cursului.
+
+## Problema 1. Numărul de chei dintr-o rețea
+
+O rețea are 12 utilizatori, iar oricare doi pot comunica confidențial. În modelul simetric, fiecare pereche folosește o cheie distinctă. În cel asimetric, fiecare utilizator are o pereche de chei.
+
+a) Câte chei secrete cere modelul simetric? Câte perechi publică–privată cere modelul asimetric?
+
+b) Se adaugă un utilizator. Câte chei noi trebuie generate în fiecare model?
+
+c) În modelul simetric, ar fi același lucru dacă toți ar folosi o singură cheie comună?
+
+<Solution>
+a) Fiecare dintre cei 12 are câte o cheie cu ceilalți 11, iar produsul numără fiecare cheie de două ori:
+
+$$
+\frac{12 \cdot 11}{2} = 66 \text{ de chei secrete}.
+$$
+
+În modelul asimetric sunt **12 perechi**: 12 chei private și 12 chei publice.
+
+b) Noul utilizator formează câte o pereche cu fiecare dintre cei 12, deci apar **12 chei simetrice noi**. În modelul asimetric se generează **o singură pereche**, dar cheia publică nouă trebuie distribuită autentic.
+
+În general, dacă la $N$ utilizatori se adaugă $u$, apar $Nu + u(u-1)/2$ chei simetrice noi și numai $u$ perechi asimetrice. Al doilea termen numără cheile dintre noii veniți; aici $u = 1$, deci este 0.
+
+c) **Nu.** Cu o cheie comună, orice membru poate citi mesajele celorlalți, dacă le interceptează. Cheile distincte limitează accesul la cei doi din pereche. În plus, scurgerea cheii comune compromite toată rețeaua, nu o singură legătură.
+</Solution>
+
+Încearcă și variantele V1–V4 ale problemei 1 din setul de pe Moodle (nerezolvate aici). Teoria: [Problema distribuirii cheilor](/cryptography/public-key/key-distribution/).
+
+## Problema 2. Un fișier mare, prin criptare hibridă
+
+Alice vrea să-i trimită lui Bob un fișier mare $M$. Bob are cheia publică $K_{pub,B}$ și cheia privată $K_{priv,B}$. Alice generează o cheie simetrică de sesiune $k$.
+
+a) Ce două componente criptate trimite Alice și cu ce cheie o obține pe fiecare?
+
+b) În ce ordine lucrează Bob ca să recupereze $M$? De ce nu se criptează tot fișierul cu RSA?
+
+c) Alice ia din greșeală cheia publică a lui Carol în locul celei a lui Bob. Cine poate recupera $k$? Ce trebuia verificat înainte?
+
+<Solution>
+a) Cheia de sesiune se criptează cu cheia publică a lui Bob, iar fișierul cu cheia de sesiune:
+
+$$
+\begin{aligned} C_k &= E_{K_{pub,B}}(k)\\ C_M &= E_k(M) \end{aligned}
+$$
+
+Alice trimite $(C_k, C_M)$ și parametrii publici ai algoritmului simetric, de exemplu un nonce.
+
+b) Întâi cheia, apoi fișierul:
+
+$$
+\begin{aligned} k &= D_{K_{priv,B}}(C_k)\\ M &= D_k(C_M) \end{aligned}
+$$
+
+Ordinea inversă nu e posibilă: fără $k$, Bob nu poate face nimic cu $C_M$. Criptarea simetrică este rapidă pe volume mari. RSA acceptă doar blocuri mai mici decât modulul și are operații mult mai costisitoare.
+
+c) **Carol**, dacă primește $C_k$, pentru că are cheia privată potrivită. Bob nu o are, deci nu poate recupera $k$ (presupunând o schemă sigură). Alice trebuia să verifice că cheia publică îi aparține într-adevăr lui Bob, de exemplu printr-un certificat.
+
+În practică, partea asimetrică este o schemă sigură, nu RSA brut, iar partea simetrică este autentificată: confidențialitatea nu îți spune dacă fișierul a fost modificat pe drum.
+</Solution>
+
+Încearcă și variantele V1–V4 ale problemei 2 din setul de pe Moodle (nerezolvate aici). Teoria: [Problema distribuirii cheilor](/cryptography/public-key/key-distribution/).
+
+## Problema 3. Rucsacul super-crescător: există o soluție?
+
+Fie vectorul $A = (2, 5, 9, 20)$.
+
+a) Verifică dacă $A$ este super-crescător.
+
+b) Găsește cu algoritmul greedy blocul $x = (x_1, x_2, x_3, x_4)$ cu suma $k = 31$.
+
+c) Repetă pentru $k = 30$. Ce îți spune restul final? De ce soluția, când există, este unică?
+
+<Solution>
+a) Compari fiecare element cu suma **tuturor** celor dinainte: $5 > 2$, $9 > 2 + 5 = 7$, $20 > 2 + 5 + 9 = 16$. Vectorul este super-crescător.
+
+b) Pornești de la cel mai mare element:
+
+<GreedySteps a={[2, 5, 9, 20]} k={31} />
+
+Citit în ordinea vectorului, $x = (1, 0, 1, 1)$. Verificare: $2 + 9 + 20 = 31$.
+
+c) Pentru $k = 30$:
+
+<GreedySteps a={[2, 5, 9, 20]} k={30} />
+
+Restul final este 1, deci suma 30 **nu are soluție**. Fiecare decizie a fost forțată:
+
+- dacă elementul depășește restul, nu îl poți lua;
+- dacă încape, trebuie să îl iei, pentru că toate cele mai mici la un loc nu îl pot înlocui.
+
+**Unicitatea.** Presupune că două blocuri diferite dau aceeași sumă și fie $j$ cel mai mare indice la care diferă. Unul îl conține pe $a_j$, iar celălalt ar trebui să compenseze cu elemente de indici mai mici. Dar suma lor este mai mică decât $a_j$, deci sumele nu pot fi egale.
+</Solution>
+
+Încearcă și variantele V1–V4 ale problemei 3 din setul de pe Moodle (nerezolvate aici). Teoria: [Problema rucsacului](/cryptography/public-key/knapsack/).
+
+## Problema 4. Când greedy nu mai funcționează
+
+Se dau $A = (3, 4, 6)$ și $B = (2, 3, 5, 11)$.
+
+a) Aplică greedy pe $A$ cu $k = 7$. Ce rest rămâne?
+
+b) Există totuși o soluție? De ce nu o găsește greedy?
+
+c) Găsește două blocuri diferite care dau suma 5 pe $B$. Ce s-ar întâmpla dacă $B$ ar fi folosit direct la criptare?
+
+<Solution>
+a) Greedy ia 6 (rest 1), apoi sare peste 4 și 3. **Restul este 1.**
+
+b) **Da:** $3 + 4 = 7$, adică $x = (1, 1, 0)$. Cum $6 \le 3 + 4$, vectorul nu este super-crescător, iar luarea lui 6 nu era obligatorie. Greedy nu se întoarce niciodată asupra unei decizii, deci pierde soluția.
+
+c) $5 = 5$ și $5 = 2 + 3$, adică blocurile $(0, 0, 1, 0)$ și $(1, 1, 0, 0)$. Dacă $B$ ar fi vectorul de criptare, destinatarul care primește 5 nu ar ști care dintre ele a fost trimis: **decriptarea este ambiguă**.
+
+Sunt două probleme diferite. La a), soluția există și e unică, dar greedy o ratează. La c), soluția nu e unică. Un vector super-crescător le evită pe amândouă. Condiția este suficientă, nu necesară: nu orice vector care o încalcă produce coliziuni.
+</Solution>
+
+Încearcă și variantele V1–V4 ale problemei 4 din setul de pe Moodle (nerezolvate aici). Teoria: [Problema rucsacului](/cryptography/public-key/knapsack/).
+
+## Problema 5. Alegerea parametrilor Merkle–Hellman
+
+Fie $A = (2, 5, 9, 20)$ și permutarea identică. Trei studenți propun perechile $(m, t)$: (36, 5), (40, 10) și (37, 6).
+
+a) Care perechi îndeplinesc condițiile de generare a cheilor?
+
+b) Pentru perechea validă, calculează $s = t^{-1} \bmod m$.
+
+c) Calculează cheia publică $B$. Ce date rămân private și la ce folosește $s$?
+
+<Solution>
+a) Suma lui $A$ este 36. Ai nevoie de $m > 36$ **și** de $\gcd(t, m) = 1$.
+
+| $(m, t)$ | $m > 36$ | $\gcd(t, m)$ | Validă? |
+|---|---|---|---|
+| (36, 5) | nu, este egal | 1 | nu |
+| (40, 10) | da | 10 | nu |
+| (37, 6) | da | 1 | **da** |
+
+b) $37 = 6 \cdot 6 + 1$, deci $1 = 37 - 6 \cdot 6$ și $s \equiv -6 \equiv \mathbf{31} \pmod{37}$. Verificare: $6 \cdot 31 = 186 = 5 \cdot 37 + 1$.
+
+c) $b_i = 6 a_i \bmod 37$:
+
+| $a_i$ | 2 | 5 | 9 | 20 |
+|---|---|---|---|---|
+| $6 a_i$ | 12 | 30 | 54 | 120 |
+| $b_i$ | 12 | 30 | 17 | 9 |
+
+**Cheia publică este $B = (12, 30, 17, 9)$.** Rămân private $A$, $m$, $t$, $\pi$ și, desigur, $s$.
+
+Inversul $s$ desface deghizarea. Pentru un bloc criptat $c$:
+
+$$
+s \cdot c \equiv a_1 x_1 + \dots + a_4 x_4 \pmod m.
+$$
+
+Suma din dreapta este cel mult 36, deci mai mică decât $m$: restul modulo $m$ este chiar suma privată, pe care o rezolvi cu greedy.
+</Solution>
+
+Încearcă și variantele V1–V4 ale problemei 5 din setul de pe Moodle (nerezolvate aici). Teoria: [Sistemul Merkle–Hellman](/cryptography/public-key/merkle-hellman/).
+
+## Problema 6. Merkle–Hellman: rolul permutării
+
+Cheia privată este $A = (2, 3, 7, 15)$, $m = 31$, $t = 9$, $\pi = (3, 1, 4, 2)$, cu $b_i = t \cdot a_{\pi(i)} \bmod m$.
+
+a) Construiește vectorul public $B$ și criptează blocul $x = (1, 0, 1, 1)$.
+
+b) Calculează $s$ și $k = s \cdot c \bmod m$, apoi rezolvă rucsacul privat cu greedy.
+
+c) Refă blocul inițial. Ce obții dacă citești direct rezultatul lui greedy ca text clar?
+
+<Solution>
+a) Vectorul este super-crescător ($3 > 2$, $7 > 5$, $15 > 12$), $31 > 27$ și $\gcd(9, 31) = 1$, deci cheia e validă.
+
+| $i$ | $\pi(i)$ | $a_{\pi(i)}$ | $9 \cdot a_{\pi(i)}$ | $b_i$ |
+|---|---|---|---|---|
+| 1 | 3 | 7 | 63 | 1 |
+| 2 | 1 | 2 | 18 | 18 |
+| 3 | 4 | 15 | 135 | 11 |
+| 4 | 2 | 3 | 27 | 27 |
+
+$B = (1, 18, 11, 27)$, iar $c = 1 + 11 + 27 = \mathbf{39}$. Suma nu se reduce modulo 31.
+
+b) $9 \cdot 7 = 63 = 2 \cdot 31 + 1$, deci $s = 7$. Apoi $k = 7 \cdot 39 \bmod 31 = 273 \bmod 31 = 25$.
+
+<MhDecryptSteps a={[2, 3, 7, 15]} m={31} t={9} pi={[3, 1, 4, 2]} c={39} />
+
+Greedy dă $z = (0, 1, 1, 1)$, în ordinea lui $A$.
+
+c) Bitul $x_i$ a fost înmulțit cu $b_i$, care vine din $a_{\pi(i)}$. Deci $x_i = z_{\pi(i)}$:
+
+$$
+x = (z_3, z_1, z_4, z_2) = (1, 0, 1, 1).
+$$
+
+Dacă îl citești direct pe $z$, obții **0111** în loc de **1011**. Calculele sunt corecte, dar biții sunt puși la alte ponderi.
+</Solution>
+
+Încearcă și variantele V1–V4 ale problemei 6 din setul de pe Moodle (nerezolvate aici). Teoria: [Sistemul Merkle–Hellman](/cryptography/public-key/merkle-hellman/).
+
+## Problema 7. De ce modulul trebuie să depășească suma
+
+Un student alege $A = (2, 3, 7, 15)$, $m = 27$, $t = 2$ și permutarea identică. Observă că $\gcd(t, m) = 1$ și consideră cheia validă.
+
+a) Calculează suma lui $A$ și vectorul public $B$. Ce condiție este încălcată?
+
+b) Criptează blocul 1111. Calculează $s$ și $k = s \cdot c \bmod m$. Ce bloc reconstruiește greedy?
+
+c) De ce nu ajunge să verifici $\gcd(t, m) = 1$? Propune un modul corect, cu același $t = 2$.
+
+<Solution>
+a) Suma este $2 + 3 + 7 + 15 = 27 = m$, deci condiția **$m$ strict mai mare decât suma** este încălcată. Vectorul public este $B = (4, 6, 14, 3)$, unde ultimul element vine din $30 \bmod 27$.
+
+b) $c = 4 + 6 + 14 + 3 = 27$. Cum $2 \cdot 14 = 28 \equiv 1 \pmod{27}$, $s = 14$, iar
+
+$$
+k = 14 \cdot 27 \bmod 27 = 0.
+$$
+
+Greedy pe suma 0 dă **0000**, nu 1111.
+
+c) Condiția $\gcd(t, m) = 1$ garantează doar că $s$ există. Suma privată 27 s-a redus însă la 0. Dacă $m$ depășește suma, orice sumă privată este între 0 și $m - 1$, deci reducerea nu pierde nimic. De exemplu, **$m = 29$**: $29 > 27$ și $\gcd(2, 29) = 1$.
+
+Atenție la concluzie: criptotextele lui 1111 și 0000 sunt 27 și 0, deci diferite. Nu ai găsit o coliziune a criptotextelor. Informația se pierde la decriptare, după reducerea modulo $m$.
+</Solution>
+
+Încearcă și variantele V1–V4 ale problemei 7 din setul de pe Moodle (nerezolvate aici). Teoria: [Sistemul Merkle–Hellman](/cryptography/public-key/merkle-hellman/).
+
+## Problema 8. RSA: alegerea exponentului public
+
+Se aleg $p = 7$ și $q = 11$. Se propun exponenții publici 5, 13 și 12.
+
+a) Calculează $n$ și $\varphi(n)$. Care exponent îndeplinește $1 < e < \varphi(n)$ și $\gcd(e, \varphi(n)) = 1$?
+
+b) Găsește exponentul privat $d$ și verifică $ed \equiv 1 \pmod{\varphi(n)}$.
+
+c) Un student calculează $d = e^{-1} \bmod n$. Ce valoare obține? Satisface ea condiția RSA?
+
+<Solution>
+a) $n = 7 \cdot 11 = 77$ și $\varphi(n) = 6 \cdot 10 = 60$.
+
+| $e$ | $\gcd(e, 60)$ | Admisibil? |
+|---|---|---|
+| 5 | 5 | nu |
+| 13 | 1 | **da** |
+| 12 | 12 | nu |
+
+b) Cu algoritmul lui Euclid extins pentru 13 și 60 (tabelul din [lecția despre inverse](/cryptography/public-key/modular-exponentiation/)):
+
+| $q$ | $r_1$ | $r_2$ | $r$ | $t_1$ | $t_2$ | $t$ |
+|---|---|---|---|---|---|---|
+| 4 | 60 | 13 | 8 | 0 | 1 | −4 |
+| 1 | 13 | 8 | 5 | 1 | −4 | 5 |
+| 1 | 8 | 5 | 3 | −4 | 5 | −9 |
+| 1 | 5 | 3 | 2 | 5 | −9 | 14 |
+| 1 | 3 | 2 | 1 | −9 | 14 | −23 |
+| 2 | 2 | 1 | 0 | 14 | −23 | 60 |
+| | **1** | 0 | | **−23** | 60 | |
+
+$d \equiv -23 \equiv \mathbf{37} \pmod{60}$. Verificare: $13 \cdot 37 = 481 = 8 \cdot 60 + 1$.
+
+c) $13 \cdot 6 = 78 \equiv 1 \pmod{77}$, deci studentul obține **6**. Dar $78 \equiv 18 \pmod{60}$, nu 1: condiția RSA nu este îndeplinită, iar 6 nu decriptează. Inversul se calculează modulo $\varphi(n)$. Cheia publică este (77, 13), iar exponentul privat este 37.
+</Solution>
+
+Încearcă și variantele V1–V4 ale problemei 8 din setul de pe Moodle (nerezolvate aici). Teoria: [RSA](/cryptography/public-key/rsa/).
+
+## Problema 9. RSA: exponențiere modulară eficientă
+
+Cheia publică este $(n, e) = (55, 3)$, exponentul privat este $d = 27$, iar mesajul este $m = 7$.
+
+a) Verifică $d$, știind că $p = 5$ și $q = 11$. Calculează $c = m^e \bmod n$.
+
+b) Calculează $c^2, c^4, c^8, c^{16}$ modulo $n$ și decriptează folosind scrierea binară a lui 27.
+
+c) De ce poți reduce modulo $n$ după fiecare înmulțire? Ce câștigi?
+
+<Solution>
+a) $\varphi(55) = 4 \cdot 10 = 40$ și $3 \cdot 27 = 81 \equiv 1 \pmod{40}$, deci $d$ este corect. Criptarea: $c = 7^3 \bmod 55 = 343 \bmod 55 = \mathbf{13}$.
+
+b) Ridici la pătrat și reduci de fiecare dată:
+
+| Puterea | $13^1$ | $13^2$ | $13^4$ | $13^8$ | $13^{16}$ |
+|---|---|---|---|---|---|
+| mod 55 | 13 | 4 | 16 | 36 | 31 |
+
+$27 = 16 + 8 + 2 + 1$, deci înmulțești doar puterile 16, 8, 2 și 1:
+
+$$
+\begin{aligned}
+31 \cdot 36 &\equiv 16 \pmod{55}\\
+16 \cdot 4 &\equiv 9 \pmod{55}\\
+9 \cdot 13 &\equiv 7 \pmod{55}
+\end{aligned}
+$$
+
+Ai recuperat $m = \mathbf{7}$. Puterea $13^4$ nu intră în produs, dar ai nevoie de ea ca să ajungi la $13^8$.
+
+c) Pentru că $(ab) \bmod n = ((a \bmod n)(b \bmod n)) \bmod n$. Numerele reținute rămân mai mici decât $n$, în loc să crească până la $13^{27}$. Iar numărul de înmulțiri crește doar cu numărul de biți ai exponentului: aici sunt 4 ridicări la pătrat și 3 înmulțiri.
+</Solution>
+
+Încearcă și variantele V1–V4 ale problemei 9 din setul de pe Moodle (nerezolvate aici). Teoria și un pas cu pas: [Exponențiere modulară și inverse](/cryptography/public-key/modular-exponentiation/).
+
+## Problema 10. Limitele blocurilor RSA
+
+Modulul este $n = 187$. Literele A–Z se codifică prin 01–26, iar spațiul prin 00. Un student vrea să cripteze blocuri de două caractere.
+
+a) Ce valori numerice au blocurile AB și BA? Care respectă condiția $0 \le m < n$?
+
+b) Dacă studentul reduce BA modulo $n$ înainte de criptare, ce obține? De ce nu mai poate fi recuperat blocul?
+
+c) Câte caractere încap garantat într-un bloc, pentru orice text? Cum păstrezi zerourile de la început?
+
+<Solution>
+a) AB devine 0102, adică $102 < 187$: **admis**. BA devine 0201, adică $201 \ge 187$: **nu este admis**.
+
+b) $201 \bmod 187 = \mathbf{14}$. Dar 14 este și codul blocului 0014, adică un spațiu urmat de N. Cele două blocuri devin identice înainte de criptare, deci nicio decriptare nu le mai poate deosebi.
+
+c) Verifici cel mai rău caz, blocul format numai din Z:
+
+| Caractere în bloc | Valoarea maximă | Mai mică decât 187? |
+|---|---|---|
+| 1 | 26 | da |
+| 2 | 2626 | nu |
+
+Încape **un singur caracter**. În general, cel mai mare bloc de $L$ caractere este
+
+$$
+\begin{aligned} &26 \cdot (1 + 100 + \dots + 100^{L-1})\\ &\quad = \frac{26\,(100^L - 1)}{99} \end{aligned}
+$$
+
+și trebuie să fie strict mai mic decât $n$. Nu ajunge ca blocul tău să încapă din întâmplare, ca AB.
+
+La decriptare scrii fiecare număr pe exact $2L$ cifre. Aici, 1 devine 01 (A), iar 0 devine 00 (spațiu). Destinatarul trebuie să știe și lungimea blocului, și codificarea.
+</Solution>
+
+Încearcă și variantele V1–V4 ale problemei 10 din setul de pe Moodle (nerezolvate aici). Teoria: [RSA](/cryptography/public-key/rsa/).
+
+## Întrebări și teste de la sfârșitul temei
+
+Slide-urile 45–46 și 48–55 din prezentarea Temei 5 au întrebări, exerciții și subiecte de testare, fără rezolvare. Nici aici nu le publicăm răspunsurile. Găsești însă teoria și exerciții de același tip:
+
+| Întrebarea sau testul | Unde îl exersezi |
+|---|---|
+| Gestionarea cheilor, perechea de chei, confidențialitatea, certificatele, avantaje și dezavantaje (slide-ul 45, întrebarea 1; slide-ul 48, 1–5) | [Problema distribuirii cheilor](/cryptography/public-key/key-distribution/), problemele 1 și 2 |
+| Funcția unidirecțională, trapa secretă și construcția generală a unui sistem (45, întrebarea 2; 49, 7–8) | [Funcții unidirecționale cu trapă](/cryptography/public-key/trapdoor-functions/) |
+| Dimensiunea cheii, condițiile pentru $p$ și $q$, generarea cheilor, criptarea și decriptarea RSA (45, întrebarea 5; 49, 6 și 9–10) | [RSA](/cryptography/public-key/rsa/), problema 8 |
+| Alegerea lui $e$ și rolul lui $\varphi(n)$ (50, 11–12) | [RSA](/cryptography/public-key/rsa/), [Exponențiere modulară și inverse](/cryptography/public-key/modular-exponentiation/) |
+| Codificarea sigură a mesajului, RSA și funcțiile hash (45, întrebarea 6; 50, 13) | [RSA-OAEP](/cryptography/public-key/rsa-oaep/) |
+| Rucsacul super-crescător și greedy (45, întrebarea 3; 46, exercițiul 1; 50, 15) | [Problema rucsacului](/cryptography/public-key/knapsack/), problemele 3 și 4 |
+| Cheile Merkle–Hellman, criptarea, decriptarea și de ce sistemul nu mai e sigur (45, întrebarea 4; 46, exercițiul 2; 50–51, 14 și 16–19) | [Sistemul Merkle–Hellman](/cryptography/public-key/merkle-hellman/), problemele 5–7 |
+| Merkle–Hellman pe o literă, cu permutare (52, problemele 1.1 și 1.2) | problema 6 și [exercițiile](/cryptography/public-key/exercises/), „litera” |
+| Reconstrucția lui $A$ din $m$, $s$ și $B$ (53–54, problemele 2.1 și 2.2) | problema 5 și [exercițiile](/cryptography/public-key/exercises/), „cheia privată din $s$” |
+| Cheia privată RSA și un ciclu de criptare–decriptare (46, exercițiul 3) | problemele 8 și 9 |
+| Criptarea unui text cu RSA (55, problema 3) | problema 10 și [exercițiile](/cryptography/public-key/exercises/), „blocul OK” |
+| Criptarea hibridă (46, exercițiul 4) | problema 2 |
+
+<Callout kind="note" title="Reconstrucția lui A, pe scurt">
+Ai $m$, $s = t^{-1} \bmod m$ și $B$. Din $b_i = t \cdot a_{\pi(i)} \bmod m$ rezultă $a_{\pi(i)} = s \cdot b_i \bmod m$: înmulțești fiecare element public cu $s$ și reduci. Pe datele problemei 5: $31 \cdot 12 \bmod 37 = 2$, $31 \cdot 30 \bmod 37 = 5$, $31 \cdot 17 \bmod 37 = 9$ și $31 \cdot 9 \bmod 37 = 20$, adică exact $A$.
+</Callout>
+
+Sarcinile pentru lucrul individual și întrebările de autoevaluare sunt pe pagina [Lucru individual: Tema 5](/cryptography/public-key/individual-5/).

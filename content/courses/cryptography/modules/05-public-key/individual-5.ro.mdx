@@ -1,9 +1,173 @@
 ---
 title: "Lucru individual: Tema 5"
-description: "Sarcinile pentru lucrul individual la sistemele cu cheie publică."
+description: "Cele 30 de sarcini pentru lucrul individual la sistemele cu cheie publică și cele 15 întrebări de autoevaluare, cu lecțiile de care ai nevoie."
 kind: individual
-draft: true
-sources: ["Criptografie_Tema5_2026_Prezentare_Revizuita", "Materialul teoretic - Tema N5 (ro, ru)", "Sisteme_cheie_publica_Probleme_rezolvari_variante_evaluare_v2", "Criptografie_Laborator_4_Cheie_publica_Merkle_Hellman_RSA_2026", "Tema 5. Sarcini pentru lucrul individual", "Tema 5. Întrebări pentru autoevaluare"]
+duration: 20
+draft: false
+checklist:
+  - { id: knapsack, text: "Sarcinile 1–3: rucsacul și Merkle–Hellman." }
+  - { id: arithmetic, text: "Sarcinile 4, 5 și 11: numere prime, divizori comuni și inverse modulare." }
+  - { id: rsa, text: "Sarcinile 6–10: RSA." }
+  - { id: primitive-roots, text: "Sarcinile 12 și 13: rădăcini primitive." }
+  - { id: elgamal, text: "Sarcinile 14–19: Elgamal." }
+  - { id: curves, text: "Sarcinile 20–27: curbe eliptice." }
+  - { id: curve-systems, text: "Sarcinile 28 și 29: Elgamal pe curbă și Menezes–Vanstone." }
+  - { id: gf32, text: "Sarcina 30: calcule în GF(2⁵)." }
+  - { id: self-assessment, text: "Am răspuns cu cuvintele mele la întrebările de autoevaluare." }
+sources:
+  - "Tema 5. Sarcini pentru lucrul individual, sarcinile 1–30"
+  - "Tema 5. Întrebări pentru autoevaluare, întrebările 1–15"
 ---
 
-În pregătire.
+Sarcinile de mai jos sunt cele din documentul profesorului, *Tema 5. Sarcini pentru lucrul individual*, cu numerotarea lui. Le-am grupat pe teme și am pus lângă fiecare grup lecția de care ai nevoie. **Nu au rezolvări aici**, ca să le poți folosi ca exersare reală. Pentru calcule de același tip cu răspuns verificat, folosește [problemele rezolvate](/cryptography/public-key/problems/) și [exercițiile](/cryptography/public-key/exercises/).
+
+<Callout kind="note" title="Enunțuri de clarificat înainte să începi">
+Le redăm ca în document, dar câteva au date care nu se potrivesc. Întreabă profesorul ce variantă acceptă.
+
+- **Sarcinile 8 și 14.2:** intervalul 01–25 are numai 25 de coduri, iar alfabetul A–Z are 26 de litere. Slide-ul 55 folosește 01–26.
+- **Sarcina 8a:** $n = 100$ nu este produsul a două numere prime distincte. Slide-ul 55 dă același text cu $n = 143$.
+- **Sarcina 7g:** înainte să cauți $d$, verifică dacă $e$ îndeplinește condițiile de la [generarea cheilor](/cryptography/public-key/rsa/).
+- **Sarcina 19:** Exemplul 3.6.3 nu apare în materialele de pe Moodle.
+- **Sarcina 20:** punctele $(2, 7)$, $(5, 2)$ și $(3, 6)$ din ultima cerință nu sunt pe curba din enunț. Toate trei sunt pe curba modulo 11 din sarcina 23.
+</Callout>
+
+## Rucsacul și Merkle–Hellman
+
+Lecțiile: [Problema rucsacului](/cryptography/public-key/knapsack/) și [Sistemul Merkle–Hellman](/cryptography/public-key/merkle-hellman/).
+
+**Sarcina 1.** Criptează textul clar cu vectorul rucsac public dat:
+
+1. $B = (228, 325, 346, 485, 556, 525)$, textul CASA DE PIATRA;
+2. $B = (102, 238, 3400, 284, 1044, 2122, 425)$, textul FRUNZA DE STEJAR.
+
+**Sarcina 2.** Vectorul super-crescător este $A = (7, 11, 23, 43, 87, 173, 357)$, cu $t = 41$ și $m = 1001$. Criptează și decriptează:
+
+1. litera „A”, cu permutarea $\pi = (7, 6, 5, 1, 2, 3, 4)$;
+2. litera „B”, cu permutarea $\pi = (7, 6, 5, 1, 3, 2, 4)$.
+
+**Sarcina 3.** Știi $m$, $s$ și vectorul public $B$. Află vectorul super-crescător $A = (a_1, \dots, a_7)$ și decriptează mesajul:
+
+1. $m = 523$, $s = 28$, $B = (355, 131, 318, 113, 21, 135, 215)$, mesajul (113, 689, 379, 350, 346, 697, 355, 355);
+2. $m = 3989$, $s = 352$, $B = (102, 238, 3400, 284, 1044, 2122, 425)$, mesajul (1753, 2122, 5624, 1566, 1809, 3450, 2360, 1049, 0).
+
+## Numere prime și inverse modulare
+
+Lecțiile: [Testul de primalitate Miller–Rabin](/cryptography/public-key/miller-rabin/) și [Exponențiere modulară și inverse](/cryptography/public-key/modular-exponentiation/).
+
+**Sarcina 4.** Analizează aplicații online care generează un număr prim dintr-un interval dat și aplicații care calculează cel mai mare divizor comun a două numere.
+
+**Sarcina 5.** Scrie numerele întregi care au invers multiplicativ a) modulo 16; b) modulo 25.
+
+**Sarcina 11.** Estimează câte numere prime cu 200 de cifre zecimale există. Compară cu aproximația pentru cele cu 100 de cifre.
+
+## RSA
+
+Lecția: [RSA](/cryptography/public-key/rsa/).
+
+**Sarcina 6.** Un text este criptat cu cheia publică RSA $(n, e) = (1073, 41)$. Determină cheia privată $d$ și decriptează $c = 830$.
+
+**Sarcina 7.** În RSA se dau:
+
+| | Date | Găsește |
+|---|---|---|
+| a | $n = 221$, $e = 5$ | $d$ |
+| b | $n = 3937$, $e = 17$ | $d$ |
+| c | $n = 299$, $e = 97$ | $d$ |
+| d | $n = 527$, $e = 97$ | $d$ |
+| e | $n = 187$, $d = 101$ | $e$ |
+| f | $n = 319$, $d = 101$ | $e$ |
+| g | $p = 19$, $q = 23$, $e = 3$ | $n$, $\varphi(n)$ și $d$ |
+
+**Sarcina 8.** Criptează textul $T$ cu cheia publică $(n, e)$, apoi decriptează-l: a) $T$ = „HOW ARE YOU”, $(n, e) = (100, 13)$; b) $T$ = „THIS IS THOUGH”, $(n, e) = (12091, 13)$. La codificare folosești cifre din intervalul 01–25 pentru literele A–Z și 00 pentru spațiu. Împarte textul în blocuri cu valoarea mai mică decât $n$.
+
+**Sarcina 9.** Pentru $n = 187$ și $e = 141$, criptarea RSA a textelor clare $m_1 = 67$ și $m_2 = 69$ dă criptotexte egale cu textele clare. Explică de ce.
+
+**Sarcina 10.** Într-o schemă RSA, $n = 1050589$ și $\varphi(n) = 1048540$. Calculează $p$ și $q$.
+
+## Rădăcini primitive și Elgamal
+
+Lecția: [Logaritmul discret și Elgamal](/cryptography/public-key/elgamal/).
+
+**Sarcina 12.** Analizează aplicații online care calculează rădăcina primitivă de ordinul $p - 1$.
+
+**Sarcina 13.** Determină toate rădăcinile primitive modulo 6.
+
+**Sarcina 14.** Se alege numărul prim $p = 31$.
+
+1. Alege $\alpha$ și $d$ și calculează $\beta$.
+2. Criptează mesajul „HELLO”. Codifică literele A–Z cu cifre din intervalul 01–25, iar spațiul cu 00, și împarte textul în blocuri cu $P < p$.
+3. Decriptează textul.
+
+**Sarcina 15.** Alice folosește $p = 43$, rădăcina primitivă $\alpha = 3$ și cheia privată $d = 7$. Calculează $\beta = \alpha^d \bmod p = 37$ și publică (43, 3, 37). Bob vrea să-i transmită mesajul a) $m = 14$; b) $m = 27$ și alege numărul secret $r = 26$. Determină criptotextul și decriptează mesajul primit de Alice.
+
+**Sarcina 16.** Fie $p = 2357$, rădăcina primitivă $\alpha = 2$ și cheia privată $d = 1751$, cu $\beta = \alpha^d \bmod p = 1185$. Pentru mesajul $m = 2035$, expeditorul alege $r = 1520$. Determină componentele $c_1$, $c_2$ și decriptează textul.
+
+**Sarcina 17.** Bob vrea să-i transmită lui Alice mesajul „Meet at 7” cu Elgamal. Cu cheia privată $d = 9$, Alice a generat cheia publică (37, 5, 6). Explică cum își poate transforma Bob mesajul în numere, determină criptotextul și decriptează-l.
+
+**Sarcina 18.** Un utilizator alege $p = 2357$, $\alpha = 2$ și cheia privată $d = 312$, deci publică (2357, 2, 1256). Primește criptotextul (512, 1234). Decriptează-l.
+
+**Sarcina 19.** În condițiile Exemplului 3.6.3, determină criptotextul generat de Bob dacă pentru cele 10 blocuri $m_i$ alege numere secrete diferite: 10, 20, 30, 40, 50, 60, 70, 80, 90, 100.
+
+## Curbe eliptice
+
+Lecția: [Curbe eliptice peste corpuri finite](/cryptography/public-key/elliptic-curves/). $E_p(a, b)$ este curba $y^2 \equiv x^3 + ax + b \pmod p$.
+
+**Sarcina 20.** Fie curba $y^2 \equiv x^3 + 2x + 2 \pmod{17}$ și punctul $P = (5, 1)$.
+
+1. Calculează $2P$.
+2. Găsește toate punctele curbei, știind că $P$ este un element primitiv, și arată că formează un grup ciclic.
+3. Verifică teorema lui Hasse pentru această curbă.
+4. De ce toate punctele ei sunt elemente primitive?
+5. Calculează $(2, 7) + (5, 2)$ și $(3, 6) + (3, 6)$.
+
+**Sarcina 21.** Punctele $P = (-3, 9)$ și $Q = (-2, 8)$ sunt pe curba reală $y^2 = x^3 - 36x$. Află $P + Q$ și $2P$.
+
+**Sarcina 22.** Determină toate punctele curbei $E_7(2, 1)$. Care este ordinul grupului?
+
+**Sarcina 23.** Determină punctele curbei $y^2 \equiv x^3 + x + 6 \pmod{11}$. Arată că $(7, 9)$ este un generator al grupului format din punctele curbei și punctul de la infinit.
+
+**Sarcina 24.** Determină punctele curbei $y^2 \equiv x^3 + 3x + 2 \pmod 7$ și ordinul grupului. Determină ordinul lui $\alpha = (0, 3)$. Este $\alpha$ un element primitiv?
+
+**Sarcina 25.** Fie curba $y^2 \equiv x^3 + 4x + 20 \pmod{29}$ și punctul $P = (8, 10)$. Calculează $kP$ cu algoritmul *Double and Add* pentru a) $k = 9$; b) $k = 20$.
+
+**Sarcina 26.** Verifică dacă punctele curbei $y^2 \equiv x^3 + x + 2 \pmod 7$ formează o structură de grup peste $GF(7)$.
+
+**Sarcina 27.** Determină numărul de puncte ale curbei $y^2 \equiv x^3 + x + 28 \pmod{71}$. Arată că ele nu formează un grup ciclic. Care este ordinul maximal al unui element? Găsește un element de acest ordin.
+
+## Criptosisteme pe curbe eliptice
+
+Lecția: [Elgamal pe curbe eliptice și Menezes–Vanstone](/cryptography/public-key/elliptic-curve-cryptosystems/).
+
+**Sarcina 28.** Utilizatorul B folosește Elgamal pe curba $E_{11}(1, 7)$, cu punctul $G = (3, 2)$ și cheia privată $d = 7$. a) Determină cheia publică a lui B. b) A criptează mesajul $R = (10, 7)$ cu numărul secret $r = 5$; determină criptotextul $C$. c) Scrie operațiile prin care B decriptează $C$.
+
+**Sarcina 29.** Folosind Menezes–Vanstone pe curba $y^2 \equiv x^3 + x + 6 \pmod{11}$, cu cheia privată $d = 2$, numărul secret $r = 1$ și elementul primitiv $Q = (3, 5)$, criptează mesajul $R = (4, 4)$. Decriptează rezultatul.
+
+## Calcule în GF(2⁵)
+
+Ideea este cea din $GF(2^8)$, la [runda AES](/cryptography/block-ciphers/aes-round/), iar pentru inversare și puteri folosești algoritmii din [Exponențiere modulară și inverse](/cryptography/public-key/modular-exponentiation/).
+
+**Sarcina 30.** Corpul $GF(2^5)$ se construiește cu resturile $\mathbb{Z}_2[x]/(x^5 + x^2 + 1)$. Calculează:
+
+1. $(x^4 + x^2) \cdot (x^3 + x + 1)$;
+2. $(x^3 + x^2)^{-1}$, cu algoritmul lui Euclid extins;
+3. $x^{25}$, cu *Square and Multiply*.
+
+## Întrebări pentru autoevaluare
+
+Documentul *Tema 5. Întrebări pentru autoevaluare* are 15 întrebări. Răspunde cu cuvintele tale, apoi verifică-te cu lecția:
+
+| Întrebarea | Subiectul | Lecția |
+|---|---|---|
+| 1–3 | cheie simetrică și cheie publică, rolul celor două chei, numărul de chei | [Problema distribuirii cheilor](/cryptography/public-key/key-distribution/) |
+| 4–5 | trapa secretă, regulile de construcție | [Funcții unidirecționale cu trapă](/cryptography/public-key/trapdoor-functions/) |
+| 6 | Merkle–Hellman: funcția, trapa, cheile | [Sistemul Merkle–Hellman](/cryptography/public-key/merkle-hellman/) |
+| 7 | RSA: funcția, trapa, cheile, condițiile pentru $p$ și $q$, alegerea lui $e$ | [RSA](/cryptography/public-key/rsa/), [Exponențiere modulară și inverse](/cryptography/public-key/modular-exponentiation/) |
+| 8 | RSAES-OAEP față de RSA standard | [RSA-OAEP](/cryptography/public-key/rsa-oaep/) |
+| 9–10 | rădăcina pătrată modulo un număr compus, sistemul Rabin | **fără lecție în acest curs** |
+| 11–12 | Elgamal: funcția, trapa, cheile, rolul lui $r$ | [Logaritmul discret și Elgamal](/cryptography/public-key/elgamal/) |
+| 13–14 | curba eliptică, punctul nul, codificarea textului, grupul punctelor | [Curbe eliptice peste corpuri finite](/cryptography/public-key/elliptic-curves/), [Elgamal pe curbe eliptice și Menezes–Vanstone](/cryptography/public-key/elliptic-curve-cryptosystems/) |
+| 15 | Elgamal clasic și Elgamal pe curbă | [Elgamal pe curbe eliptice și Menezes–Vanstone](/cryptography/public-key/elliptic-curve-cryptosystems/) |
+
+<Callout kind="note" title="Întrebările 9 și 10: sistemul Rabin">
+Sistemul Rabin apare numai în aceste două întrebări, nu și în prezentarea sau materialul teoretic al Temei 5. De aceea cursul nu are o lecție despre el. Îl găsești în [Handbook of Applied Cryptography, capitolul 8](https://cacr.uwaterloo.ca/hac/about/chap8.pdf), §8.3, iar rădăcinile pătrate modulo un număr compus în [capitolul 3](https://cacr.uwaterloo.ca/hac/about/chap3.pdf), §3.5.
+</Callout>
