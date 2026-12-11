@@ -20,6 +20,7 @@ items:
   - elgamal
   - elliptic-curves
   - elliptic-curve-cryptosystems
+  - quiz
   - problems
   - lab-4
   - individual-5

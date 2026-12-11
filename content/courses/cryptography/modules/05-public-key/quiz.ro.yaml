@@ -1,0 +1,27 @@
+# Module 5 quiz. Parallel workers append only under their own section marker,
+# at most 2 questions per lesson, so the file stays under the 25-question limit.
+# The problems + quiz worker (last) completes it, removes `draft`, and puts the
+# other questions in exercises.ro.yaml (PEDAGOGY §3.1).
+id: m5-quiz
+title: "Test: criptografie cu cheie publică"
+description: Distribuirea cheilor, funcții cu trapă, Merkle–Hellman, RSA și OAEP, Elgamal și curbe eliptice.
+draft: true
+questions:
+  # --- M5a: keys and trapdoors (lessons key-distribution, trapdoor-functions) ---
+
+  # --- M5b: knapsack (lessons knapsack, merkle-hellman) ---
+
+  # --- M5c: RSA (lessons rsa, modular-exponentiation) ---
+  - id: rsa-d-modulus
+    type: single
+    q: "La generarea cheilor RSA, modulo ce număr calculezi inversul $d$ al exponentului public $e$?"
+    options: ["$n$", "$e$", "$\\varphi(n)$", "$p$"]
+    answer: 2
+    explain: "Condiția este $ed \\equiv 1 \\pmod{\\varphi(n)}$. Inversul modulo $n$ e altul: pentru $n = 77$ și $e = 13$, inversul modulo 77 este 6, dar $13 \\cdot 6 \\equiv 18 \\pmod{60}$; exponentul corect este 37."
+    tags: [exam]
+
+  # --- M5d: OAEP and primality (lessons rsa-oaep, miller-rabin) ---
+
+  # --- M5e: Elgamal and elliptic curves (lessons elgamal, elliptic-curves, elliptic-curve-cryptosystems) ---
+
+  # --- M5f: test-paper questions (quiz + problems worker) ---
