@@ -74,11 +74,13 @@ Largest module (three curriculum topics). If the worker finds it over ~4 h of st
 
 ### 5. `public-key`: Criptografie cu cheie publică
 
-Lessons: `key-distribution`, `trapdoor-functions`, `knapsack`, `merkle-hellman`, `rsa`, `modular-exponentiation`, `rsa-oaep`, `miller-rabin` (gap), `elgamal` (gap), `elliptic-curves` (gap), `elliptic-curve-cryptosystems` (gap), `problems` (10 problem types), `lab-4` (Merkle–Hellman, RSA, RSA-OAEP), `individual-5`.
+Lessons: `key-distribution`, `trapdoor-functions`, `knapsack`, `merkle-hellman`, `rsa`, `modular-exponentiation`, `rsa-oaep`, `miller-rabin`, `elgamal` (gap), `elliptic-curves` (gap), `elliptic-curve-cryptosystems` (gap), `problems` (10 problem types), `lab-4` (Merkle–Hellman, RSA, RSA-OAEP), `individual-5`.
 
 Visuals and instruments: an n(n−1)/2 key-count graph; a knapsack greedy stepper; a Merkle–Hellman key-generation and decryption stepper; square-and-multiply as a bit table; an extended-Euclid stepper (shared with module 2); an OAEP data-flow diagram; an elliptic curve over a small field as a dot grid with point addition. Everything in `lib/pk/*.ts` with BigInt and tests.
 
-Gap lessons: the curriculum's T9 (Elgamal) and T10 (elliptic curves, Menezes–Vanstone) and Miller–Rabin (T8) have no Moodle slides. The Tema 5 individual tasks and self-assessment questions do ask about them, so the gap lessons take their exercises from there and their theory from standard references, marked `gap: true`. Rabin appears only in the self-assessment questions; it is left out unless the owner asks for it.
+Gap lessons: the curriculum's T9 (Elgamal) and T10 (elliptic curves, Menezes–Vanstone) have no Moodle slides. The Tema 5 individual tasks and self-assessment questions do ask about them, so the gap lessons take their exercises from there and their theory from standard references, marked `gap: true`. Rabin appears only in the self-assessment questions; it is left out unless the owner asks for it.
+
+Miller–Rabin is not a gap: Materialul teoretic - Tema N5 (ro), pp. 59–60 and 91–95 cover it, except for the test itself, which the lesson adds from a standard reference. The same scan is the only source for RSA-OAEP, square-and-multiply and extended Euclid (pp. 45–95); the Russian text stops after Merkle–Hellman. Split: #88 (M5a), #89 (M5b), #90 (M5c), #91 (M5d) and #92 (M5e) run in parallel on the shared `lib/pk/arith.ts`; #93 (M5f, problems, quiz, lab, individual work) comes last.
 
 ### 6. `hash-functions`: Funcții hash și MAC
 
@@ -124,6 +126,6 @@ Module 1: every value on the Tema 1 slides (Caesar example, slides 73–78; form
 | 2 | classical-ciphers | done | #27 | #54 |
 | 3 | stream-ciphers | done (Trivium official vector: #74) | #28, #67–#70 | #66, #71, #72, #73, #76 |
 | 4 | block-ciphers | done | #29, #61–#65 | #60, #82, #83, #84, #85, #86 |
-| 5 | public-key | skeleton | | |
+| 5 | public-key | split, not started | #30, #88–#93 | scaffold PR |
 | 6 | hash-functions | skeleton | | |
 | 7 | user-authentication | skeleton | | |
