@@ -18,6 +18,19 @@ questions:
     tags: [exam]
 
   # --- M6c: MD4 and MD5 (lesson md4-and-md5) ---
+  - id: md5-word-index-50
+    type: numeric
+    q: "În MD5, pasul $j = 50$ aparține rundei a 4-a. Ce indice $g(50)$ are cuvântul de mesaj $X[g(j)]$ folosit la acest pas?"
+    answer: 14
+    explain: "În runda a 4-a $g(j) = 7j \\bmod 16$, deci $350 \\bmod 16 = 14$. Răspunsul 2 vine din $j \\bmod 16$: asta ar fi ordinea rundei 1, nu a rundei 4."
+    tags: [exam]
+  - id: md5-length-field-100
+    type: text
+    q: "Un mesaj de 100 de octeți se completează pentru MD5. Scrie în hexazecimal, octet cu octet, cei 8 octeți ai câmpului de lungime (16 cifre hex)."
+    answer: "2003000000000000"
+    format: hex
+    explain: "$\\ell = 800 = \\mathtt{0x0320}$, iar MD5 scrie lungimea little-endian: întâi octetul mic `20`, apoi `03`. Varianta `0000000000000320` este ordinea big-endian, cea folosită de SHA, nu de MD5."
+    tags: [exam]
 
   # --- M6d: SHA-1 and SHA-2 (lessons sha-1, sha-2) ---
 
