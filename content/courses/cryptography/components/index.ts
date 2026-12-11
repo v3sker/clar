@@ -31,3 +31,5 @@ export { PowerScatter, ElgamalScene, ElgamalSteps, RealCurve, CurveGrid, ScalarS
 export { RsaKeySteps, RsaFlow, SquareMultiplySteps } from "./RsaInstruments";
 // Module 6a (hash-functions: integrity, security properties): logic in ../lib/hash/birthday and ../lib/hash/truncated.
 export { IntegrityFlow, ToyHash, BirthdayCalculator, CollisionSearch } from "./HashProperties";
+// Module 6c (hash-functions: MD4 and MD5): logic in ../lib/hash/md4 and ../lib/hash/md5.
+export { HashVectors, RoundTable, SineConstants, LengthField, PaddedWords, Md5StepDiagram, Md5Steps } from "./Md4Md5";
