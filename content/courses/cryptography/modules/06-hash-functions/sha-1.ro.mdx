@@ -88,10 +88,14 @@ Pentru verificare: `SHA-1("hash")` = `2346ad27d7568ba9896f1b7da6b5991251debdf2`,
 
 ## Securitatea SHA-1
 
-Rezumatul are 160 de biți, deci un atac generic de tip „ziua de naștere” costă circa $2^{80}$ de operații. Atacurile specializate au coborât sub această valoare, iar în 2017 a fost publicată prima coliziune practică (proiectul SHAttered). Acest ultim fapt nu vine din materialele profesorului; verifică-l într-o sursă publică înainte să-l citezi. SHA-1 nu se mai folosește pentru semnături, iar SHA-2 îi ia locul.
+Rezumatul are 160 de biți, deci un atac generic de tip „ziua de naștere” costă circa $2^{80}$ de operații. Atacurile specializate au coborât sub această valoare, iar slide-ul 88 menționează că s-au demonstrat coliziuni practice pentru SHA-1. Prima a fost publicată în 2017 (vezi resursele). SHA-1 nu se mai folosește pentru semnături, iar SHA-2 îi ia locul.
 
 ## Verifică-te
 
 <Check q="m6-quiz#sha1-rotl1" />
 
 <Check q="m6-quiz#sha1-f-step45" />
+
+## Resurse suplimentare
+
+- M. Stevens, E. Bursztein, P. Karpman, A. Albertini, Y. Markov, „The first collision for full SHA-1”, CRYPTO 2017.

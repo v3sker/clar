@@ -126,7 +126,7 @@ Doar $a$ și $e$ primesc valori noi într-o rundă; celelalte șase registre sun
 
 SHA-512 are aceeași structură, dar cu cuvinte de 64 de biți, 80 de runde, constantele din tabelul de mai sus și alte rotiri. SHA-384 este SHA-512 cu alte valori inițiale (rădăcinile pătrate ale numerelor prime 9–16) și rezumatul tăiat la 384 de biți. Aici trunchierea e firească, pentru că valorile inițiale sunt diferite.
 
-SHA-224 se construiește la fel: SHA-256 cu valori inițiale diferite, tăiat la 224 de biți. Din acest motiv `SHA-224("abc")` = `23097d22…9da7`, pe când primii 224 de biți din `SHA-256("abc")` sunt `ba7816bf…0f61`. Cele două nu au nimic în comun (slide-ul 126).
+SHA-224 se construiește la fel: SHA-256 cu valori inițiale diferite, tăiat la 224 de biți. Din acest motiv `SHA-224("abc")` = `23097d22…9da7`, pe când primii 224 de biți din `SHA-256("abc")` sunt `ba7816bf…ff61`. Cele două nu au nimic în comun (slide-ul 126).
 
 SHA-512/224 și SHA-512/256 își calculează valorile inițiale cu SHA-512 însuși, aplicat șirului „SHA-512/t” cu valorile inițiale XOR `a5a5…a5` (FIPS 180-4, §5.3.6), apoi iau primii $t$ biți ai rezumatului.
 
