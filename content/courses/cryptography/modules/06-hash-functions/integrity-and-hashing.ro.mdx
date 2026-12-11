@@ -1,10 +1,137 @@
 ---
 title: "Integritate și funcții hash"
-description: "Amprenta digitală și de ce criptarea singură nu garantează integritatea."
+description: "Amprenta digitală a unui mesaj, de ce criptarea singură nu garantează integritatea și unde se folosesc hash-urile."
 overview:
-  - "Amprenta digitală și de ce criptarea singură nu garantează integritatea."
-draft: true
-sources: ["Criptografie_Tema6_Functii_hash_criptografice", "Material teoretic Tema N6 (ro, ru)", "Material teoretic Tema N6 - Material suplimentar despre MAC-uri ro", "Funcții hash criptografice - Probleme practice pentru evaluare", "Criptografie_Laborator_5_Functii_hash_criptografice_2026", "Tema 6. Sarcini pentru lucru individual", "Tema 6. Întrebări pentru autoevaluare"]
+  - "Ce înseamnă integritate și cum diferă de confidențialitate."
+  - "Ce este o funcție hash și ce trebuie să îndeplinească."
+  - "De ce un digest trimis în clar nu protejează nimic și cum îl protejezi."
+  - "Cum se deosebesc hash-ul (MDC), MAC-ul și semnătura digitală."
+  - "Cum se stochează o parolă și de ce CRC nu este un hash criptografic."
+duration: 20
+draft: false
+sources:
+  - "Criptografie Tema6 Funcții hash criptografice, slide-uri 5–11, 18–23, 151–156"
+  - "Material teoretic Tema N6 ro, pag. 3–7"
+  - "Material teoretic Tema N6 ru, pag. 3–10"
 ---
 
-În pregătire.
+## Introducere
+
+Descarci un program de instalare de 800 MB. Lângă link, pagina afișează un șir de 64 de caractere hexazecimale. Ți se spune să-l compari cu ce calculează calculatorul tău pe fișierul descărcat. Dacă șirurile diferă, ceva s-a schimbat pe drum: o eroare de rețea sau un fișier înlocuit.
+
+Un șir de 64 de caractere nu poate conține un fișier de 800 MB. Atunci cum își dă seama de o schimbare de un singur bit? Și, dacă fișierul ar fi fost criptat, n-ar fi fost destul?
+
+## Amprenta unui mesaj
+
+Să calculăm amprenta cuvântului „abc” cu SHA-256, algoritmul pe care îl studiezi mai departe în acest modul. Ieșirea are 256 de biți, adică 64 de cifre hexazecimale:
+
+<Ct block group={8} value="ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad" />
+
+Un mesaj de trei litere și un fișier de 800 MB primesc o amprentă de aceeași lungime. Lungimea nu depinde de intrare. Se numește **digest** (message digest) sau valoare hash.
+
+<Callout kind="def" title="Funcția hash criptografică fără cheie">
+Este o funcție
+
+$$h : \{0,1\}^* \to \{0,1\}^n, \qquad x \mapsto h(x),$$
+
+care primește un mesaj binar finit de orice lungime și întoarce exact $n$ biți. Trebuie să fie:
+
+- **compresivă:** digestul are $n$ biți, oricât de lung ar fi mesajul;
+- **eficientă:** $h(x)$ se calculează în timp practic;
+- **sigură criptografic:** are trei proprietăți, rezistența la preimagine, la a doua preimagine și la coliziuni. Le studiem în [lecția următoare](/cryptography/hash-functions/hash-security-properties/).
+</Callout>
+
+<Callout kind="warn" title="Hash-ul nu este criptare">
+Din digest nu poți reconstrui mesajul și nu există o „decriptare”. Nici nu are o cheie: oricine calculează $h(x)$ obține aceeași valoare. Funcția este făcută să nu se inverseze, nu să ascundă conținutul pentru un destinatar.
+</Callout>
+
+## De ce nu ajunge criptarea
+
+**Confidențialitatea** protejează conținutul față de un adversar care doar ascultă. **Integritatea** (integrity) înseamnă că poți verifica dacă datele au fost modificate neautorizat, în timp ce au fost păstrate sau transmise. Alterarea poate fi inserare, ștergere, reordonare sau substituire de biți. Pe o rețea publică, un adversar activ, Eva, face toate acestea.
+
+Un exemplu: Alice trimite lui Bob mesajul $x$ împreună cu $h(x)$, ambele în clar. Eva interceptează perechea, schimbă $x$ în $x'$ și calculează ea $h(x')$. Bob primește $x' \| h(x')$, recalculează $h(x')$ și vede că se potrivește. Verificarea a reușit, dar mesajul e fals. Alege schema din figură și vezi ce poate face Eva:
+
+<IntegrityFlow />
+
+Concluzia din ultimele două scheme: valoarea cu care compari trebuie să vină dintr-o sursă pe care Eva nu o poate modifica.
+
+<Callout kind="def" title="Două moduri de a proteja digestul">
+- **Hash, apoi criptare:** Alice trimite $E_K(x \| h(x))$. Bob decriptează, separă $x'$ și digestul primit și compară digestul cu $h(x')$.
+- **Digestul pe un canal sigur:** mesajul circulă obișnuit, iar $h(x)$ ajunge pe un canal în care Eva nu poate scrie (de exemplu, o pagină oficială, un telefon, un certificat).
+</Callout>
+
+<Callout kind="warn" title="Criptarea nu înlocuiește verificarea">
+Criptarea ascunde conținutul, dar nu garantează de la sine că alterarea se observă. Pentru integritate ai nevoie de un digest sau de un cod de autentificare protejat. Mai mult: un hash fără cheie nu spune cine a trimis mesajul. Autentificarea sursei cere un canal sigur, un MAC sau o semnătură digitală.
+</Callout>
+
+## Hash, MAC sau semnătură
+
+Trei mecanisme se confundă ușor. Se deosebesc prin ce primesc la intrare și prin ce garantează:
+
+| Mecanism | Intrări | Ce asigură |
+|---|---|---|
+| Hash (MDC) | mesajul $m$ | o amprentă pentru detectarea modificărilor |
+| MAC | mesajul $m$ și o cheie secretă $K$ | integritate și autentificare cu cheie secretă |
+| Semnătură digitală | digestul și cheia privată | autentificare verificabilă public |
+
+MDC vine de la „cod de detectare a modificărilor” (Modification Detection Code), iar MAC de la „cod de autentificare a mesajului” (Message Authentication Code). Un MAC este „hash cu cheie”: cheia intră în calcul, deci doar cine o are poate produce valoarea corectă. Îl studiem [mai târziu în acest modul](/cryptography/hash-functions/mac/).
+
+Semnătura digitală se aplică de obicei digestului, nu mesajului întreg. Dacă Eva găsește un alt mesaj cu același digest, semnătura lui Alice se potrivește și cu el. De aceea, rezistența la coliziuni este esențială pentru semnături. Iar pentru verificare ai nevoie de cheia publică autentică a semnatarului.
+
+## Hash-uri și parole
+
+Un sistem nu trebuie să stocheze parolele în text clar. Memorează o valoare derivată din parolă și o compară cu cea derivată din ce tastezi la autentificare. Încearcă o schemă nesigură: $h(x)$ este suma codurilor ASCII ale caracterelor, modulo 256.
+
+<ToyHash />
+
+Parola „ab” are digestul $97 + 98 = 195$, iar „ba” la fel. Suma nu depinde de ordine, deci orice aranjare a acelorași caractere dă același digest. Un atacator probează rapid cuvinte dintr-un dicționar sau toate combinațiile scurte, iar digestul are doar 256 de valori.
+
+<Callout kind="def" title="Cum se stochează corect o parolă">
+- Fiecare parolă primește un **salt** (salt) unic, adăugat la calcul. Astfel, tabelele precalculate nu se pot refolosi între utilizatori și doi utilizatori cu aceeași parolă au digesturi diferite.
+- Se folosește un algoritm special pentru parole, cu cost configurabil, de exemplu Argon2id.
+- La autentificare, se derivă din nou valoarea din parola introdusă și din saltul memorat.
+</Callout>
+
+<Callout kind="warn" title="Un SHA-256 simplu nu e o alegere bună pentru parole">
+Nici cu salt, o funcție rapidă ca SHA-256 nu este singură alegerea potrivită: atacatorul încearcă foarte multe parole pe secundă. Parolele cer funcții lente, cu cost reglabil.
+</Callout>
+
+## Hash criptografic și hash necriptografic
+
+Nu orice funcție care comprimă date este sigură. Funcțiile necriptografice sunt făcute pentru indexare sau pentru detectarea erorilor accidentale. CRC și suma de control se potrivesc la zgomot de transmisie, dar un adversar le poate ajusta după voie. Două funcții pot avea ieșiri de aceeași lungime și niveluri de securitate foarte diferite.
+
+<Callout kind="warn" title="CRC nu înlocuiește SHA-256">
+În orice mecanism de securitate ai nevoie de un digest criptografic, care rezistă la preimagini și la coliziuni în fața unui adversar activ.
+</Callout>
+
+## Efectul de avalanșă
+
+O funcție hash bună schimbă mult ieșirea când schimbi puțin intrarea. În model ideal, fiecare bit de ieșire se schimbă cu probabilitatea 1/2. Compară cifrul Caesar din [modulul 1](/cryptography/fundamentals/confusion-and-diffusion/) cu SHA-256 pe două mesaje care diferă într-o literă:
+
+<AvalancheDemo a="The quick brown fox jumps over the lazy dog" b="The quick brown fox jumps over the lazy cog" />
+
+Același test, făcut cu patru algoritmi pe aceleași două propoziții (diferă o singură literă, d față de c), dă:
+
+| Algoritm | Biți de digest | Biți care diferă |
+|---|---|---|
+| MD5 | 128 | 71 |
+| SHA-1 | 160 | 87 |
+| SHA-256 | 256 | 123 |
+| SHA-512 | 512 | 253 |
+
+Cam jumătate din biți se schimbă, cum prevede modelul ideal (`lib/hash/properties.test.ts`).
+
+<Callout kind="warn" title="Avalanșa nu dovedește securitatea">
+E o proprietate statistică utilă, dar o funcție care o are poate totuși să aibă coliziuni ușor de găsit. Rezistența la coliziuni se evaluează separat.
+</Callout>
+
+## Verifică-te
+
+<Check q="m6-quiz#digest-on-secure-channel" />
+
+<Check q="m6-quiz#ascii-sum-wrap" />
+
+## Resurse suplimentare
+
+- [FIPS 180-4, Secure Hash Standard](https://csrc.nist.gov/pubs/fips/180-4/upd1/final): definiția SHA-256 și a celorlalte funcții SHA, cu vectorii de test.
+- [OWASP Password Storage Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html): parametrii recomandați pentru Argon2id.
