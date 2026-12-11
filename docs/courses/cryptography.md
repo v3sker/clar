@@ -126,6 +126,6 @@ Module 1: every value on the Tema 1 slides (Caesar example, slides 73–78; form
 | 2 | classical-ciphers | done | #27 | #54 |
 | 3 | stream-ciphers | done (Trivium official vector: #74) | #28, #67–#70 | #66, #71, #72, #73, #76 |
 | 4 | block-ciphers | done | #29, #61–#65 | #60, #82, #83, #84, #85, #86 |
-| 5 | public-key | split, not started | #30, #88–#93 | scaffold PR |
+| 5 | public-key | split, not started | #30, #88–#93 | #94 (scaffold) |
 | 6 | hash-functions | skeleton | | |
 | 7 | user-authentication | skeleton | | |
