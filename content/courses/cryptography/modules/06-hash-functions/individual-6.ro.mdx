@@ -1,9 +1,199 @@
 ---
 title: "Lucru individual: Tema 6"
-description: "Sarcinile pentru lucrul individual la funcțiile hash."
+description: "Cele 10 sarcini de implementare din lucrul individual la funcțiile hash, cu valorile de test, și cele 16 întrebări de autoevaluare, cu lecțiile de care ai nevoie."
 kind: individual
-draft: true
-sources: ["Criptografie_Tema6_Functii_hash_criptografice", "Material teoretic Tema N6 (ro, ru)", "Material teoretic Tema N6 - Material suplimentar despre MAC-uri ro", "Funcții hash criptografice - Probleme practice pentru evaluare", "Criptografie_Laborator_5_Functii_hash_criptografice_2026", "Tema 6. Sarcini pentru lucru individual", "Tema 6. Întrebări pentru autoevaluare"]
+duration: 20
+draft: false
+checklist:
+  - { id: md4-md5, text: "Sarcinile 1 și 2: MD4 și MD5, cu toți vectorii din tabele." }
+  - { id: sha1, text: "Sarcina 3: SHA-1." }
+  - { id: sha256-224, text: "Sarcinile 4 și 5: SHA-256 și SHA-224." }
+  - { id: sha512-family, text: "Sarcinile 6–9: SHA-512, SHA-384, SHA-512/224 și SHA-512/256." }
+  - { id: sha3, text: "Sarcina 10: cele patru variante SHA-3." }
+  - { id: self-assessment, text: "Am răspuns cu cuvintele mele la cele 16 întrebări de autoevaluare." }
+sources:
+  - "Tema 6. Sarcini pentru lucru individual, sarcinile 1–10 (Tabelele 4.3.2, 4.3.3, 4.3.7–4.3.13 și 4.3.32)"
+  - "Tema 6. Întrebări pentru autoevaluare, întrebările 1–16"
 ---
 
-În pregătire.
+Cele zece sarcini sunt cele din documentul profesorului, *Tema 6. Sarcini pentru lucru individual*, cu numerotarea lui. Fiecare cere o implementare scrisă de tine și are un tabel de valori de test: sunt valori standard publicate, iar cele de mai jos au fost recalculate cu implementările din `lib/hash/` ale cursului și coincid cu tabelele profesorului. Nu au rezolvări aici, deoarece rezolvarea este programul tău: cu aceste valori îl poți verifica singur.
+
+<Callout kind="note" title="Cum folosești tabelele">
+Digesturile sunt scrise în grupe de 8 cifre hexazecimale, ca să încapă pe ecran; în program le compari fără spații. Mesajele de test sunt șiruri ASCII, citite din fișier fără sfârșit de linie. `dog` este „The quick brown fox jumps over the lazy dog”, `cog` este același text cu „cog” în loc de „dog”, `alnum` este alfabetul scris cu litere mari A–Z, apoi cu litere mici a–z, apoi cifrele 0–9, fără spații (62 de caractere), iar `vid` este mesajul vid. La SHA-3, `dog.` este textul `dog` cu un punct la sfârșit. Un singur vector corect nu dovedește implementarea: verifică și mesajele de 55, 56, 63 și 64 de octeți, la limita dintre un bloc și două ([padding](/cryptography/hash-functions/merkle-damgard/)).
+</Callout>
+
+## Sarcina 1. MD4
+
+Scrie funcții MATLAB care implementează MD4: definirea constantelor, preprocesarea, procesarea și completarea. Mesajul inițial se citește dintr-un fișier. Lecția: [MD4 și MD5](/cryptography/hash-functions/md4-and-md5/).
+
+Valorile de test din Tabelul 4.3.2 al profesorului:
+
+| Mesajul | Digest |
+|---|---|
+| `dog` | `1bee69a4 6ba81118 5c194762 abaeae90` |
+| `cog` | `b86e130c e7028da5 9e672d56 ad0113df` |
+| `abc` | `a448017a af21d852 5fc10ae8 7aa6729d` |
+| `alnum` | `043f8582 f241db35 1ce627e1 53e7f0e4` |
+| `vid` | `31d6cfe0 d16ae931 b73c59d7 e0c089c0` |
+
+## Sarcina 2. MD5
+
+Scrie funcții MATLAB care implementează MD5: definirea constantelor, preprocesarea, procesarea și completarea. Mesajul inițial se citește dintr-un fișier. Lecția: [MD4 și MD5](/cryptography/hash-functions/md4-and-md5/).
+
+Valorile de test din Tabelul 4.3.3 al profesorului:
+
+| Mesajul | Digest |
+|---|---|
+| `dog` | `9e107d9d 372bb682 6bd81d35 42a419d6` |
+| `cog` | `1055d3e6 98d289f2 af866372 5127bd4b` |
+| `abc` | `90015098 3cd24fb0 d6963f7d 28e17f72` |
+| `alnum` | `d174ab98 d277d9f5 a5611c2c 9f419d9f` |
+| `vid` | `d41d8cd9 8f00b204 e9800998 ecf8427e` |
+
+## Sarcina 3. SHA-1
+
+Scrie funcții MATLAB care implementează SHA-1: definirea constantelor, preprocesarea, procesarea și completarea. Mesajul inițial se citește dintr-un fișier. Lecția: [SHA-1](/cryptography/hash-functions/sha-1/).
+
+Valorile de test din Tabelul 4.3.7 al profesorului:
+
+| Mesajul | Digest |
+|---|---|
+| `dog` | `2fd4e1c6 7a2d28fc ed849ee1 bb76e739 1b93eb12` |
+| `cog` | `de9f2c7f d25e1b3a fad3e85a 0bd17d9b 100db4b3` |
+| `abc` | `a9993e36 4706816a ba3e2571 7850c26c 9cd0d89d` |
+| `alnum` | `761c457b f73b14d2 7e9e9265 c46f4b4d da11f940` |
+| `vid` | `da39a3ee 5e6b4b0d 3255bfef 95601890 afd80709` |
+
+## Sarcina 4. SHA-256
+
+Scrie funcții MATLAB care implementează SHA-256: definirea constantelor, preprocesarea, procesarea și completarea. Mesajul inițial se citește dintr-un fișier. Lecția: [SHA-2](/cryptography/hash-functions/sha-2/).
+
+Valorile de test din Tabelul 4.3.8 al profesorului:
+
+| Mesajul | Digest |
+|---|---|
+| `dog` | `d7a8fbb3 07d78094 69ca9abc b0082e4f 8d5651e4 6d3cdb76 2d02d0bf 37c9e592` |
+| `cog` | `e4c4d8f3 bf76b692 de791a17 3e053211 50f7a345 b46484fe 427f6acc 7ecc81be` |
+| `abc` | `ba7816bf 8f01cfea 414140de 5dae2223 b00361a3 96177a9c b410ff61 f20015ad` |
+| `alnum` | `db4bfcbd 4da0cd85 a60c3c37 d3fbd880 5c77f15f c6b1fdfe 614ee0a7 c8fdb4c0` |
+
+Detalii despre rezultatele fiecărei etape găsești în valorile-exemplu NIST: [NIST, valori-exemplu](https://csrc.nist.gov/projects/cryptographic-standards-and-guidelines/example-values).
+
+## Sarcina 5. SHA-224
+
+Scrie funcții MATLAB care implementează SHA-224: definirea constantelor, preprocesarea, procesarea și completarea. Mesajul inițial se citește dintr-un fișier. Lecția: [SHA-2](/cryptography/hash-functions/sha-2/).
+
+Valorile de test din Tabelul 4.3.9 al profesorului:
+
+| Mesajul | Digest |
+|---|---|
+| `dog` | `730e109b d7a8a32b 1cb9d9a0 9aa2325d 2430587d dbc0c38b ad911525` |
+| `cog` | `fee755f4 4a55f20f b3362cdc 3c493615 b3cb574e d95ce610 ee5b1e9b` |
+| `abc` | `23097d22 3405d822 8642a477 bda255b3 2aadbce4 bda0b3f7 e36c9da7` |
+| `alnum` | `bff72b4f cb7d75e5 632900ac 5f90d219 e05e97a7 bde72e74 0db393d9` |
+
+Detalii despre rezultatele fiecărei etape găsești în valorile-exemplu NIST: [NIST, valori-exemplu](https://csrc.nist.gov/projects/cryptographic-standards-and-guidelines/example-values).
+
+## Sarcina 6. SHA-512
+
+Scrie funcții MATLAB care implementează SHA-512: definirea constantelor, preprocesarea, procesarea și completarea. Mesajul inițial se citește dintr-un fișier. Lecția: [SHA-2](/cryptography/hash-functions/sha-2/).
+
+Valorile de test din Tabelul 4.3.10 al profesorului:
+
+| Mesajul | Digest |
+|---|---|
+| `dog` | `07e547d9 586f6a73 f73fbac0 435ed769 51218fb7 d0c8d788 a309d785 436bbb64 2e93a252 a954f239 12547d1e 8a3b5ed6 e1bfd709 7821233f a0538f3d b854fee6` |
+| `cog` | `3eeee1d0 e11733ef 152a6c29 503b3ae2 0c4f1f3c da4cb26f 1bc1a41f 91c7fe4a b3bd8649 4049e201 c4bd5155 f31ecb7a 3c860684 3c4cc8df cab7da11 c8ae5045` |
+| `abc` | `ddaf35a1 93617aba cc417349 ae204131 12e6fa4e 89a97ea2 0a9eeee6 4b55d39a 2192992a 274fc1a8 36ba3c23 a3feebbd 454d4423 643ce80e 2a9ac94f a54ca49f` |
+| `alnum` | `1e07be23 c26a86ea 37ea810c 8ec78093 52515a97 0e9253c2 6f536cfc 7a9996c4 5c837058 3e0a78fa 4a90041d 71a4ceab 7423f19c 71b9d5a3 e01249f0 bebd5894` |
+
+Detalii despre rezultatele fiecărei etape găsești în valorile-exemplu NIST: [NIST, valori-exemplu](https://csrc.nist.gov/projects/cryptographic-standards-and-guidelines/example-values).
+
+## Sarcina 7. SHA-384
+
+Scrie funcții MATLAB care implementează SHA-384: definirea constantelor, preprocesarea, procesarea și completarea. Mesajul inițial se citește dintr-un fișier. Lecția: [SHA-2](/cryptography/hash-functions/sha-2/).
+
+Valorile de test din Tabelul 4.3.11 al profesorului:
+
+| Mesajul | Digest |
+|---|---|
+| `dog` | `ca737f10 14a48f4c 0b6dd43c b177b0af d9e51693 67544c49 4011e331 7dbf9a50 9cb1e5dc 1e85a941 bbee3d7f 2afbc9b1` |
+| `cog` | `098cea62 0b0978ca a5f0befb a6ddcf22 764bea97 7e1c70b3 483edfdf 1de25f4b 40d6cea3 cadf00f8 09d422fe b1f0161b` |
+| `abc` | `cb00753f 45a35e8b b5a03d69 9ac65007 272c32ab 0eded163 1a8b605a 43ff5bed 8086072b a1e7cc23 58baeca1 34c825a7` |
+| `alnum` | `1761336e 3f7cbfe5 1deb137f 026f89e0 1a448e3b 1fafa640 39c1464e e8732f11 a5341a6f 41e0c202 294736ed 64db1a84` |
+
+Detalii despre rezultatele fiecărei etape găsești în valorile-exemplu NIST: [NIST, valori-exemplu](https://csrc.nist.gov/projects/cryptographic-standards-and-guidelines/example-values).
+
+## Sarcina 8. SHA-512/224
+
+Scrie funcții MATLAB care implementează SHA-512/224: definirea constantelor, preprocesarea, procesarea și completarea. Mesajul inițial se citește dintr-un fișier. Lecția: [SHA-2](/cryptography/hash-functions/sha-2/).
+
+Valorile de test din Tabelul 4.3.12 al profesorului:
+
+| Mesajul | Digest |
+|---|---|
+| `dog` | `944cd284 7fb54558 d4775db0 485a5000 3111c8e5 daa63fe7 22c6aa37` |
+| `cog` | `2b9d6565 a7e40f78 0ba8ab7c 8dcf41e3 ed3b7799 7f4c55aa 987eede5` |
+| `abc` | `4634270f 707b6a54 daae7530 460842e2 0e37ed26 5ceee9a4 3e8924aa` |
+| `alnum` | `a8b4b917 4b99ffc6 7d6f49be 9981587b 96441051 e16e6dd0 36b140d3` |
+
+Detalii despre rezultatele fiecărei etape găsești în valorile-exemplu NIST: [NIST, valori-exemplu](https://csrc.nist.gov/projects/cryptographic-standards-and-guidelines/example-values).
+
+## Sarcina 9. SHA-512/256
+
+Scrie funcții MATLAB care implementează SHA-512/256: definirea constantelor, preprocesarea, procesarea și completarea. Mesajul inițial se citește dintr-un fișier. Lecția: [SHA-2](/cryptography/hash-functions/sha-2/).
+
+Valorile de test din Tabelul 4.3.13 al profesorului:
+
+| Mesajul | Digest |
+|---|---|
+| `dog` | `dd9d67b3 71519c33 9ed8dbd2 5af90e97 6a1eeefd 4ad3d889 005e532f c5bef04d` |
+| `cog` | `cc8d255a 7f2f38fd 50388fd1 f65ea791 0835c5c1 e73da46f ba01ea50 d5dd76fb` |
+| `abc` | `53048e26 81941ef9 9b2e29b7 6b4c7dab e4c2d0c6 34fc6d46 e0e2f131 07e7af23` |
+| `alnum` | `cdf1cc0e ffe26ecc 0c13758f 7b4a48e0 00615df2 41284185 c39eb05d 355bb9c8` |
+
+Detalii despre rezultatele fiecărei etape găsești în valorile-exemplu NIST: [NIST, valori-exemplu](https://csrc.nist.gov/projects/cryptographic-standards-and-guidelines/example-values).
+
+## Sarcina 10. SHA-3
+
+Scrie funcții MATLAB care implementează a) SHA3-224; b) SHA3-256; c) SHA3-384; d) SHA3-512. Mesajul inițial se citește dintr-un fișier. Lecția: [Sponge și SHA-3](/cryptography/hash-functions/sponge-and-sha-3/).
+
+Valorile de test din Tabelul 4.3.32 al profesorului:
+
+| Funcția | Mesajul | Digest |
+|---|---|---|
+| SHA3-224 | `vid` | `6b4e0342 3667dbb7 3b6e1545 4f0eb1ab d4597f9a 1b078e3f 5b5a6bc7` |
+| SHA3-224 | `dog` | `d15dadce aa4d5d7b b3b48f44 6421d542 e08ad888 7305e28d 58335795` |
+| SHA3-224 | `dog.` | `2d070890 3833afab dd232a20 201176e8 b58c5be8 a6fe7426 5ac54db0` |
+| SHA3-256 | `vid` | `a7ffc6f8 bf1ed766 51c14756 a061d662 f580ff4d e43b49fa 82d80a4b 80f8434a` |
+| SHA3-256 | `dog` | `69070dda 01975c8c 120c3aad a1b28239 4e7f032f a9cf32f4 cb2259a0 897dfc04` |
+| SHA3-256 | `dog.` | `a80f839c d4f83f6c 3dafc87f eae47004 5e4eb0d3 66397d5c 6ce34ba1 739f734d` |
+| SHA3-384 | `vid` | `0c63a75b 845e4f7d 01107d85 2e4c2485 c51a50aa aa94fc61 995e71bb ee983a2a c3713831 264adb47 fb6bd1e0 58d5f004` |
+| SHA3-384 | `dog` | `7063465e 08a93bce 31cd89d2 e3ca8f60 2498696e 253592ed 26f07bf7 e703cf32 8581e147 1a7ba7ab 119b1a9e bdf8be41` |
+| SHA3-384 | `dog.` | `1a34d816 95b622df 178bc74d f7124fe1 2fac0f64 ba5250b7 8b99c127 3d4b0801 68e10652 894ecad5 f1f4d5b9 65437fb9` |
+| SHA3-512 | `vid` | `a69f73cc a23a9ac5 c8b567dc 185a756e 97c98216 4fe25859 e0d1dcc1 475c80a6 15b2123a f1f5f94c 11e3e940 2c3ac558 f500199d 95b6d3e3 01758586 281dcd26` |
+| SHA3-512 | `dog` | `01dedd5d e4ef1464 2445ba5f 5b97c15e 47b9ad93 1326e4b0 727cd94c efc44fff 23f07bf5 43139939 b49128ca f436dc1b dee54fcb 24023a08 d9403f9b 4bf0d450` |
+| SHA3-512 | `dog.` | `18f4f4bd 419603f9 55388370 03d9d254 c26c2376 55651622 47483f65 c5030359 7bc9ce4d 289f21d1 c2f1f458 828e33dc 44210033 1b35e7eb 031b5d38 ba6460f8` |
+
+## Întrebări pentru autoevaluare
+
+Documentul *Tema 6. Întrebări pentru autoevaluare* are 16 întrebări. Răspunde cu cuvintele tale, apoi verifică-te cu lecția:
+
+| Întrebarea | Subiectul | Lecția |
+|---|---|---|
+| 1 | integritate față de autentificarea sursei | [Integritate și funcții hash](/cryptography/hash-functions/integrity-and-hashing/) |
+| 2 | funcția hash criptografică și verificarea integrității | [Integritate și funcții hash](/cryptography/hash-functions/integrity-and-hashing/) |
+| 3–4 | proprietățile de securitate, rezistența la coliziuni pentru semnături, relațiile de incluziune dintre ele | [Proprietățile de securitate](/cryptography/hash-functions/hash-security-properties/) |
+| 5 | MDC față de MAC | [Integritate și funcții hash](/cryptography/hash-functions/integrity-and-hashing/), [MAC](/cryptography/hash-functions/mac/) |
+| 6–7 | funcția hash iterativă, MD-fortificarea, funcția de compresie, schema Merkle–Damgård | [Merkle–Damgård](/cryptography/hash-functions/merkle-damgard/) |
+| 8 | trei clase de algoritmi de construcție, comparate ca viteză și securitate | [Hashing cu cifruri bloc](/cryptography/hash-functions/block-cipher-hashing/), [MD4 și MD5](/cryptography/hash-functions/md4-and-md5/), [SHA-2](/cryptography/hash-functions/sha-2/) |
+| 9 | funcția de compresie construită pe un cifru bloc, tipurile de scheme MDC | [Hashing cu cifruri bloc](/cryptography/hash-functions/block-cipher-hashing/) |
+| 10 | Matyas–Meyer–Oseas, Davies–Meyer, Miyaguchi–Preneel (single-length) | [Hashing cu cifruri bloc](/cryptography/hash-functions/block-cipher-hashing/) |
+| 11 | MDC-2, MDC-4, Hirose (double-length) | [Hashing cu cifruri bloc](/cryptography/hash-functions/block-cipher-hashing/) |
+| 12 | MD4 și comparația cu MD5 | [MD4 și MD5](/cryptography/hash-functions/md4-and-md5/) |
+| 13 | SHA-1, comparat cu MD4 și MD5 | [SHA-1](/cryptography/hash-functions/sha-1/) |
+| 14 | familia SHA-2, SHA-256 față de SHA-512 | [SHA-2](/cryptography/hash-functions/sha-2/) |
+| 15 | funcția sponge și parametrii ei, algoritmul de construcție | [Sponge și SHA-3](/cryptography/hash-functions/sponge-and-sha-3/) |
+| 16 | funcția iterativă din SHA-3 și scopul celor cinci transformări ale rundei | [Sponge și SHA-3](/cryptography/hash-functions/sponge-and-sha-3/) |
+
+Pentru exersare cu răspuns verificat, vezi [problemele rezolvate](/cryptography/hash-functions/problems/), [exercițiile](/cryptography/hash-functions/exercises/) și [Laboratorul 5](/cryptography/hash-functions/lab-5/).

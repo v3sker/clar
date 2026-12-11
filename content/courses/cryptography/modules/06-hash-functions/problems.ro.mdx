@@ -1,9 +1,410 @@
 ---
 title: "Probleme rezolvate"
-description: "Problemele practice la funcțiile hash, rezolvate."
+description: "Cele 12 probleme din setul de evaluare al Temei 6, rezolvate pas cu pas: completarea SHA-256 și MD5, proprietățile, avalanșa, funcții de compresie defectuoase, Ch, Maj și ordinea octeților; plus exercițiile de pe slide-uri și subiectele de testare."
 kind: problems
-draft: true
-sources: ["Criptografie_Tema6_Functii_hash_criptografice", "Material teoretic Tema N6 (ro, ru)", "Material teoretic Tema N6 - Material suplimentar despre MAC-uri ro", "Funcții hash criptografice - Probleme practice pentru evaluare", "Criptografie_Laborator_5_Functii_hash_criptografice_2026", "Tema 6. Sarcini pentru lucru individual", "Tema 6. Întrebări pentru autoevaluare"]
+duration: 60
+draft: false
+sources:
+  - "Funcții hash criptografice: probleme practice pentru evaluare, problemele 1–12"
+  - "Criptografie, Tema 6 (2026), slides 148–161 (întrebări și exerciții)"
+  - "Material teoretic Tema N6 (ro), pp. 114–128 (subiecte pentru testări)"
 ---
 
-În pregătire.
+Problemele 1–12 sunt cele din setul profesorului, în aceeași ordine. Fiecare are pe Moodle și patru variante de evaluare, V1–V4, fără rezolvare: încearcă-le singur, după ce ai înțeles soluția de aici. Pentru exersare cu răspuns verificat, [exercițiile modulului](/cryptography/hash-functions/exercises/) au aceleași tipuri de probleme, cu date noi.
+
+Încearcă fiecare problemă înainte să deschizi soluția. Toate valorile sunt calculate și testate în `lib/hash/` al cursului.
+
+<Callout kind="note" title="Padding: formula pe care o folosești în problemele 1, 2, 9 și 10">
+Pentru un mesaj de $\ell$ biți, SHA-256 și MD5 adaugă bitul 1, apoi cel mai mic $k \ge 0$ de biți 0 cu $\ell + 1 + k \equiv 448 \pmod{512}$, apoi lungimea $\ell$ pe 64 de biți. Pe scurt: $k = (447 - \ell) \bmod 512$, $L = \ell + 1 + k + 64$, $N = L / 512$ blocuri. Detalii în [construcția Merkle–Damgård](/cryptography/hash-functions/merkle-damgard/).
+</Callout>
+
+## Problema 1. Padding pentru SHA-256
+
+Mesajul ASCII `abc` are 24 de biți. Determină: a) $k$ minim; b) lungimea finală $L$; c) numărul $N$ de blocuri.
+
+<Solution>
+a) $\ell = 24$, deci $24 + 1 + k \equiv 448 \pmod{512}$. Cu $0 \le k < 512$ rezultă $24 + 1 + k = 448$, adică $k = \mathbf{423}$.
+
+b) $L = 24 + 1 + 423 + 64 = \mathbf{512}$ de biți.
+
+c) $N = 512 / 512 = \mathbf{1}$ bloc. Verificare: mesajul, separatorul și zerourile ocupă 448 de biți, iar ultimii 64 de biți codifică valoarea 24.
+</Solution>
+
+Încearcă și variantele V1–V4 ale problemei 1 din setul de pe Moodle (nerezolvate aici). Teoria: [Merkle–Damgård](/cryptography/hash-functions/merkle-damgard/) și [SHA-2](/cryptography/hash-functions/sha-2/).
+
+## Problema 2. Padding pentru MD5
+
+Un mesaj conține 67 de octeți. MD5 are blocuri de 512 de biți. Determină: a) lungimea inițială $\ell$ în biți; b) $k$ minim; c) numărul blocurilor; d) cei opt octeți ai câmpului de lungime, în hexazecimal, în ordinea little-endian.
+
+<Solution>
+a) $\ell = 67 \cdot 8 = \mathbf{536}$ de biți.
+
+b) $536 + 1 + k \equiv 448 \pmod{512}$. Valoarea 448 este prea mică, iar următoarea admisă este $448 + 512 = 960$, deci $k = 960 - 537 = \mathbf{423}$.
+
+c) $L = 536 + 1 + 423 + 64 = 1024$ de biți, adică $N = \mathbf{2}$ blocuri. După cei 67 de octeți vin octetul `80`, 52 de octeți `00` și 8 octeți de lungime, în total 128 de octeți.
+
+d) Se codifică lungimea inițială, nu 1024 și nu 67. $536 = 2 \cdot 256 + 24$, adică `0x0000000000000218`. MD5 scrie întâi octetul cel mai puțin semnificativ:
+
+$$
+\texttt{18 02 00 00 00 00 00 00}.
+$$
+
+<Callout kind="slide-erratum">
+Pagina 125 din materialul teoretic dă același exemplu (67 de caractere) și scrie lungimea big-endian, cu sfârșitul `…0 1000011000`, adică `00 00 00 00 00 00 02 18`. Pentru MD5 este greșit: corect este `18 02 00 00 00 00 00 00`, ca în soluția de mai sus, în slide-ul 159 și în laborator. Cu octeții big-endian digestul iese greșit (lib/hash/md4-md5.test.ts).
+</Callout>
+</Solution>
+
+Încearcă și variantele V1–V4 ale problemei 2 din setul de pe Moodle (nerezolvate aici). Teoria: [MD4 și MD5](/cryptography/hash-functions/md4-and-md5/).
+
+## Problema 3. Două documente, aceeași semnătură
+
+O companie folosește MD5 pentru digesturile contractelor și semnează aceste digesturi. Un angajat pregătește două contracte distincte, $M_1$ (10 000 lei) și $M_2$ (100 000 lei), cu $\mathrm{MD5}(M_1) = \mathrm{MD5}(M_2)$. Directorul verifică și semnează $M_1$.
+
+a) Poate fi acceptată semnătura lui $M_1$ la verificarea lui $M_2$?
+
+b) Ce proprietate de securitate este încălcată?
+
+c) Ce problemă trebuie să rezolve adversarul dacă $M_1$ este fixat și semnat anterior, fără posibilitatea de a pregăti ambele documente?
+
+<Solution>
+a) Fie $d = \mathrm{MD5}(M_1) = \mathrm{MD5}(M_2)$ și $s = \mathrm{Sign}_{sk}(d)$. Dacă verificatorul folosește aceeași cheie publică, aceeași schemă și același context, fără alte date care leagă semnătura de document, atunci
+
+$$
+\mathrm{Verify}_{pk}(\mathrm{MD5}(M_2), s) = \mathrm{Verify}_{pk}(d, s) = \text{adevărat}.
+$$
+
+**Da**, semnătura este acceptată: verificatorul vede doar digestul. Adversarul nu are nevoie de cheia privată și nu apare nicio semnătură nouă.
+
+b) Este încălcată **rezistența la coliziuni**: adversarul a ales dinainte două mesaje diferite cu același digest. Existența perechii este o ipoteză a enunțului; nu rezultă că două contracte oarecare au același digest.
+
+c) Trebuie găsit $M_2 \ne M_1$ cu $\mathrm{MD5}(M_2) = \mathrm{MD5}(M_1)$: problema **celei de-a doua preimagini**. Pentru o funcție ideală de 128 de biți, efortul generic clasic este de ordinul $2^{64}$ pentru coliziune și $2^{128}$ pentru a doua preimagine. Sunt repere pentru o funcție ideală, nu estimări ale rezistenței reale a MD5, ale cărui coliziuni sunt compromise în practică.
+</Solution>
+
+Încearcă și variantele V1–V4 ale problemei 3 din setul de pe Moodle (nerezolvate aici). Teoria: [Proprietățile de securitate](/cryptography/hash-functions/hash-security-properties/).
+
+## Problema 4. O funcție hash aparent mai sigură
+
+Un student definește $H(x) = \mathrm{SHA256}(x) \,\|\, \mathrm{SHA256}(x)$ și spune că $H$ este mai sigură decât SHA-256, pentru că produce 512 de biți. Analizează rezistența la preimagini.
+
+<Solution>
+Notez $h(x) = \mathrm{SHA256}(x)$. Orice digest are forma $H(x) = d \,\|\, d$, cu $d = h(x) \in \{0, 1\}^{256}$. Din cele $2^{512}$ de șiruri de 512 de biți, cel mult $2^{256}$ pot fi digesturi ale lui $H$.
+
+Pentru un digest valid $D = d \,\|\, d$:
+
+$$
+H(x) = D \iff h(x) = d.
+$$
+
+Un algoritm care găsește preimagini pentru $h$ rezolvă imediat problema pentru $H$ (folosești prima jumătate a lui $D$). Invers, unui algoritm care inversează $H$ îi dai $d \,\|\, d$ și obții o preimagine a lui $d$. Problemele sunt echivalente, până la concatenare și extragere.
+
+În modelul ideal, o încercare reușește cu probabilitatea $2^{-256}$, deci sunt necesare în medie $2^{256}$ evaluări ale lui $h$, nu $2^{512}$. Pentru un șir $u \,\|\, v$ cu $u \ne v$ nu există preimagine, dar imposibilitatea de a inversa o valoare care nu este digest nu adaugă securitate.
+
+**Concluzie.** Repetarea digestului nu adaugă informație independentă și nu crește rezistența la preimagini. Mai mult, $H(x) = H(y)$ exact când $h(x) = h(y)$, deci nici rezistența la coliziuni nu se îmbunătățește.
+</Solution>
+
+Încearcă și variantele V1–V4 ale problemei 4 din setul de pe Moodle (nerezolvate aici). Teoria: [Proprietățile de securitate](/cryptography/hash-functions/hash-security-properties/).
+
+## Problema 5. Cele trei proprietăți de securitate
+
+Fie $h$ o funcție hash criptografică cu digest de $n$ biți. Trei situații independente: a) este dat un digest valid $d$ și se caută $M$ cu $h(M) = d$; b) este dat un fișier $M$ și se caută $M' \ne M$ cu $h(M') = h(M)$; c) se caută două fișiere distincte, ambele la libera alegere, cu același digest. Identifică proprietatea fiecărei situații și explică de ce b) și c) nu sunt echivalente.
+
+<Solution>
+a) **Rezistența la preimagini.** Digestul este fixat, mesajul este necunoscut. Pentru un hash ideal, o evaluare pe un mesaj nou reușește cu probabilitatea $2^{-n}$, deci sunt necesare în medie $2^n$ încercări.
+
+b) **Rezistența la a doua preimagine** (rezistență la coliziuni slabe). Mesajul inițial $M$ este fixat și ținta $h(M)$ nu poate fi aleasă. Efortul generic ideal este de ordinul $2^n$.
+
+c) **Rezistența la coliziuni** (coliziuni tari). Ambele mesaje se aleg liber. Pentru $q$ mesaje distincte există $q(q-1)/2$ perechi, fiecare cu probabilitatea $2^{-n}$ de a avea același digest. Când numărul perechilor ajunge la ordinul $2^n$, o coliziune devine probabilă, deci $q$ este de ordinul $2^{n/2}$.
+
+**De ce b) și c) diferă.** În b) un singur digest este acceptabil, cel al lui $M$. În c) orice digest comun este acceptabil. Estimările presupun o funcție ideală, un domeniu suficient de mare și atacuri generice clasice.
+</Solution>
+
+Încearcă și variantele V1–V4 ale problemei 5 din setul de pe Moodle (nerezolvate aici). Teoria: [Proprietățile de securitate](/cryptography/hash-functions/hash-security-properties/).
+
+## Problema 6. Integritatea unui fișier descărcat
+
+Un server publică fișierul $M$ și digestul $d = h(M)$, transmise pe același canal nesecurizat.
+
+a) Un bit din fișier se modifică accidental, dar $d$ rămâne neschimbat. Cum verifică studentul integritatea și ce rezultat așteaptă?
+
+b) Dacă un adversar poate înlocui și fișierul, și digestul, este suficientă rezistența la coliziuni a lui $h$?
+
+c) Propune două mecanisme de protecție a integrității: unul fără cheie secretă partajată și unul cu o asemenea cheie.
+
+<Solution>
+a) Studentul calculează $d' = h(M')$, unde $M'$ este fișierul primit, și compară cu $d$. Dacă $d' \ne d$, modificarea este detectată. Pentru o funcție ideală cu $n$ biți, probabilitatea unei coincidențe accidentale a două mesaje distincte este $2^{-n}$: egalitatea nu este o dovadă absolută că mesajele sunt identice.
+
+b) **Nu.** Adversarul înlocuiește perechea cu $(M', h(M'))$ și nu are de găsit nicio coliziune: verificarea $h(M') = h(M')$ reușește, deși fișierul original a fost înlocuit. Un MDC (cod de detectare a modificărilor), bazat doar pe hash fără cheie, nu autentifică sursa dacă digestul însuși nu este protejat.
+
+c) **Fără cheie partajată:** digestul autentic se obține pe un canal autentificat și protejat împotriva modificărilor, iar fișierul poate circula public. Destinatarul compară digestul recalculat cu cel autentic. **Cu cheie partajată $K$:** serverul trimite $M$ și $t = \mathrm{HMAC}_K(M)$, iar destinatarul recalculează și verifică eticheta cu aceeași cheie. Fără $K$, adversarul nu poate genera în mod fezabil o etichetă validă pentru mesajul modificat, presupunând un MAC sigur. Niciunul dintre mecanisme nu oferă implicit confidențialitate.
+</Solution>
+
+Încearcă și variantele V1–V4 ale problemei 6 din setul de pe Moodle (nerezolvate aici). Teoria: [Integritate și funcții hash](/cryptography/hash-functions/integrity-and-hashing/) și [MAC](/cryptography/hash-functions/mac/).
+
+## Problema 7. Efectul avalanșei
+
+Pentru două mesaje care diferă printr-un singur bit, se observă aceleași 16 poziții ale digesturilor: $d = \texttt{A53C}$ și $d' = \texttt{B6D0}$ (hexazecimal).
+
+a) Calculează $d \oplus d'$ în hexazecimal și distanța Hamming.
+
+b) Determină procentul biților modificați și compară-l cu media așteptată pentru un hash ideal.
+
+c) Un student susține că acest test demonstrează rezistența la coliziuni. Analizează afirmația.
+
+<Solution>
+a) XOR se face pe grupe de 4 biți:
+
+| | A | 5 | 3 | C |
+|---|---|---|---|---|
+| $d'$ | B | 6 | D | 0 |
+| $d \oplus d'$ | 1 | 3 | E | C |
+
+$\texttt{13EC} = 0001\ 0011\ 1110\ 1100$. Distanța Hamming este numărul biților de 1 din XOR:
+
+$$
+\mathrm{dist}_H(d, d') = 1 + 2 + 3 + 2 = \mathbf{8}.
+$$
+
+b) $8/16 \cdot 100\% = \mathbf{50\%}$. În modelul ideal fiecare bit al digestului se schimbă cu probabilitatea $1/2$, deci media pe 16 poziții este $16/2 = 8$ biți.
+
+c) Rezultatul este compatibil cu efectul avalanșei, dar nu îl demonstrează statistic: ar trebui testate multe mesaje și multe poziții ale bitului de intrare. Rezistența la coliziuni este o proprietate distinctă, despre dificultatea găsirii a două mesaje cu digesturi **complete** egale. Nici egalitatea cu media ideală într-un test, nici o avalanșă bună în general nu o garantează.
+</Solution>
+
+Încearcă și variantele V1–V4 ale problemei 7 din setul de pe Moodle (nerezolvate aici). Teoria: [Proprietățile de securitate](/cryptography/hash-functions/hash-security-properties/).
+
+## Problema 8. Padding ambiguu
+
+Blocurile au 8 biți, iar mesajele sunt $M_1 = 101$ și $M_2 = 1010$.
+
+a) Completează mesajele numai cu zerouri, până la un multiplu de 8, și compară rezultatele.
+
+b) Repetă cu regula $M \,\|\, 1 \,\|\, 0^k$, cu $k$ minim nenegativ astfel încât lungimea finală să fie multiplu de 8.
+
+c) Explică problema de securitate a unei funcții hash iterative care folosește prima regulă, fără să codifice lungimea originală.
+
+<Solution>
+a) $M_1$ are 3 biți și cere 5 zerouri; $M_2$ are 4 biți și cere 4 zerouri:
+
+$$
+P_0(M_1) = 101\,\|\,00000 = 10100000, \qquad P_0(M_2) = 1010\,\|\,0000 = 10100000.
+$$
+
+Mesaje distincte au **aceeași reprezentare** după completare.
+
+b) După separator, lungimile sunt 4 și 5 biți, deci se adaugă 4, respectiv 3 zerouri:
+
+$$
+P_1(M_1) = 101\,\|\,1\,\|\,0000 = 10110000, \qquad P_1(M_2) = 1010\,\|\,1\,\|\,000 = 10101000.
+$$
+
+Rezultatele sunt **distincte**. Ultimul 1 din șirul completat este separatorul: dacă îl elimini pe el și zerourile de după el, recuperezi exact mesajul.
+
+c) Cu prima regulă, dacă $f$ este funcția de compresie și $IV$ starea inițială fixată, atunci
+
+$$
+H(M_1) = f(IV, 10100000) = H(M_2), \qquad M_1 \ne M_2.
+$$
+
+Este o coliziune deterministă, introdusă de preprocesarea care nu este injectivă, nu de o slăbiciune a lui $f$. Separatorul sau o codificare neambiguă a lungimii elimină această cauză, dar nu garantează singure securitatea funcției hash.
+</Solution>
+
+Încearcă și variantele V1–V4 ale problemei 8 din setul de pe Moodle (nerezolvate aici). Teoria: [Merkle–Damgård](/cryptography/hash-functions/merkle-damgard/).
+
+## Problema 9. SHA-256: când apare un bloc suplimentar?
+
+Mesajele $M_1$ și $M_2$ au 55, respectiv 56 de octeți. SHA-256 folosește blocuri de 512 de biți, bitul 1, $k$ biți 0 și lungimea pe 64 de biți.
+
+a) Calculează pentru fiecare mesaj $\ell$ și $k$ minim.
+
+b) Determină numărul de blocuri și explică diferența.
+
+c) Este corect să codificăm lungimea de după completare? Care este valoarea de codificat pentru $M_2$?
+
+<Solution>
+a) Se impune $\ell + 1 + k \equiv 448 \pmod{512}$, cu $0 \le k < 512$. Pentru $M_1$: $\ell_1 = 55 \cdot 8 = 440$, iar $441 + k_1 = 448$, deci $k_1 = \mathbf{7}$. Pentru $M_2$: $\ell_2 = 56 \cdot 8 = 448$, iar $449 + k_2 = 960$, deci $k_2 = \mathbf{511}$.
+
+b) Cu $L = \ell + 1 + k + 64$ și $N = L / 512$:
+
+| | $\ell$ | $k$ | $\ell + 1 + k$ | $L$ | $N$ |
+|---|---|---|---|---|---|
+| $M_1$ | 440 | 7 | 448 | 512 | **1** |
+| $M_2$ | 448 | 511 | 960 | 1024 | **2** |
+
+La $M_1$ rămân după mesaj 72 de biți: 8 pentru separator și zerouri, plus 64 pentru lungime. La $M_2$ rămân doar 64 de biți, prea puțini pentru separator și lungime împreună, deci este nevoie de un bloc suplimentar.
+
+c) **Nu.** Câmpul conține lungimea mesajului **inițial** în biți, nu a celui completat. Pentru $M_2$ se codifică $448 = \texttt{0x00000000000001C0}$, big-endian: `00 00 00 00 00 00 01 C0`. Valoarea 1024 ar încălca specificația SHA-256.
+</Solution>
+
+Încearcă și variantele V1–V4 ale problemei 9 din setul de pe Moodle (nerezolvate aici). Teoria: [Merkle–Damgård](/cryptography/hash-functions/merkle-damgard/) și [SHA-2](/cryptography/hash-functions/sha-2/).
+
+## Problema 10. Aceiași octeți, cuvinte diferite
+
+Mesajul ASCII `ABCD` are octeții hexazecimali `41 42 43 44`. Este preprocesat pentru MD5 și SHA-1 (blocuri de 512 de biți, lungime pe 64 de biți).
+
+a) Scrie în hexazecimal primii și ultimii 8 octeți ai blocului completat, pentru fiecare algoritm.
+
+b) Determină primul cuvânt de 32 de biți: $X_0$ în MD5 (little-endian) și $W_0$ în SHA-1 (big-endian).
+
+c) Ce consecință are interpretarea cuvintelor MD5 în ordinea big-endian?
+
+<Solution>
+a) Lungimea inițială este $\ell = 4 \cdot 8 = 32 = \texttt{0x20}$ de biți, deci $k = 448 - 32 - 1 = 415$. După cei 4 octeți de mesaj vin octetul `80` și 51 de octeți `00`, apoi câmpul de lungime de 8 octeți: 64 de octeți în total. Primii opt octeți sunt identici, ultimii opt diferă:
+
+| | Primii 8 octeți | Ultimii 8 octeți |
+|---|---|---|
+| MD5 | `41 42 43 44 80 00 00 00` | `20 00 00 00 00 00 00 00` |
+| SHA-1 | `41 42 43 44 80 00 00 00` | `00 00 00 00 00 00 00 20` |
+
+b) Cu $b_0, b_1, b_2, b_3$ primii patru octeți, în ordinea din mesaj:
+
+$$
+X_0 = \sum_{j=0}^{3} b_j \, 2^{8j} = \texttt{0x44434241}, \qquad W_0 = \sum_{j=0}^{3} b_j \, 2^{8(3-j)} = \texttt{0x41424344}.
+$$
+
+c) Citirea big-endian în MD5 ar da $X_0 = \texttt{0x41424344}$ în loc de $\texttt{0x44434241}$. Cuvintele introduse în compresie ar fi, în general, altele decât cele prescrise, iar implementarea nu ar mai calcula digestul MD5 corect, chiar dacă completarea este corectă. Convenția privește **ordinea octeților**, nu inversarea biților din fiecare octet.
+</Solution>
+
+Încearcă și variantele V1–V4 ale problemei 10 din setul de pe Moodle (nerezolvate aici). Teoria: [MD4 și MD5](/cryptography/hash-functions/md4-and-md5/) și [SHA-1](/cryptography/hash-functions/sha-1/).
+
+## Problema 11. Funcție hash iterativă defectuoasă
+
+Pentru blocuri de 4 biți se definește $H_0 = 0110$ și $H_i = H_{i-1} \oplus M_i$. Mesajele se prelucrează direct pe blocuri, fără completare. Fie $M = (0011, 1010, 0101)$ și $M' = (1010, 0011, 0101)$.
+
+a) Calculează $H_1, H_2, H_3$ pentru $M$.
+
+b) Calculează digestul lui $M'$ și identifică proprietatea compromisă.
+
+c) Dispare coliziunea dacă se adaugă același bloc de lungime ambelor mesaje?
+
+<Solution>
+a) Aplici recurența bloc cu bloc:
+
+$$
+\begin{aligned}
+H_1 &= 0110 \oplus 0011 = 0101,\\
+H_2 &= 0101 \oplus 1010 = 1111,\\
+H_3 &= 1111 \oplus 0101 = \mathbf{1010}.
+\end{aligned}
+$$
+
+b) Pentru $M'$:
+
+$$
+\begin{aligned}
+H'_1 &= 0110 \oplus 1010 = 1100,\\
+H'_2 &= 1100 \oplus 0011 = 1111,\\
+H'_3 &= 1111 \oplus 0101 = \mathbf{1010}.
+\end{aligned}
+$$
+
+Mesajele diferă, dar digesturile coincid: **rezistența la coliziuni este compromisă**. Pentru orice mesaj cu două blocuri distincte, permutarea lor dă imediat o a doua preimagine. Cauza este că XOR este asociativ și comutativ:
+
+$$
+H_r = H_0 \oplus M_1 \oplus \dots \oplus M_r.
+$$
+
+c) Cele două mesaje au aceeași lungime, 12 biți. Dacă $L$ este blocul comun de lungime (de exemplu $1100$), ambele digesturi devin $1010 \oplus L = 0110$. Orice continuare identică aplicată celor două stări egale păstrează egalitatea. **Nu dispare:** MD-fortificarea nu repară o compresie defectuoasă.
+</Solution>
+
+Încearcă și variantele V1–V4 ale problemei 11 din setul de pe Moodle (nerezolvate aici). Teoria: [Merkle–Damgård](/cryptography/hash-functions/merkle-damgard/).
+
+## Problema 12. Funcțiile booleene Ch și Maj
+
+Fie cuvintele de 8 biți $x = 11001010$, $y = 10101100$, $z = 01110101$. Negarea se face pe exact 8 biți. Calculează: a) $\mathrm{Ch}(x, y, z) = (x \wedge y) \oplus (\neg x \wedge z)$; b) $\mathrm{Maj}(x, y, z) = (x \wedge y) \oplus (x \wedge z) \oplus (y \wedge z)$.
+
+<Solution>
+a) Negarea și cele două produse logice:
+
+$$
+\neg x = 00110101, \quad x \wedge y = 10001000, \quad \neg x \wedge z = 00110101.
+$$
+
+XOR:
+
+$$
+\begin{array}{r}
+10001000\\
+\oplus\ 00110101\\
+\hline
+10111101
+\end{array}
+\quad\Longrightarrow\quad \mathrm{Ch}(x, y, z) = \mathbf{10111101}.
+$$
+
+b) Cele trei produse logice:
+
+$$
+x \wedge y = 10001000, \quad x \wedge z = 01000000, \quad y \wedge z = 00100100.
+$$
+
+XOR-ul primelor două este $11001000$, iar cu al treilea dă $11101100$. Deci $\mathrm{Maj}(x, y, z) = \mathbf{11101100}$.
+
+**Verificare.** Pe fiecare poziție, $\mathrm{Ch}$ alege bitul din $y$ dacă bitul lui $x$ este 1, altfel pe cel din $z$. $\mathrm{Maj}$ întoarce bitul majoritar dintre cele trei intrări.
+</Solution>
+
+Încearcă și variantele V1–V4 ale problemei 12 din setul de pe Moodle (nerezolvate aici). Teoria: [SHA-2](/cryptography/hash-functions/sha-2/).
+
+## Exercițiile de pe slide-uri
+
+Slide-urile 151–161 ale Temei 6 au trei exerciții. Soluțiile lor sunt pe slide-uri; le refacem aici, cu datele profesorului.
+
+### Exercițiul 1. $h(x) = x \bmod 16$
+
+Intrările sunt $x \in \{1, \dots, 100\}$. Găsește două valori distincte cu digest egal și explică de ce funcția nu este sigură.
+
+<Solution>
+$17 \bmod 16 = 1$ și $33 \bmod 16 = 1$, deci $h(17) = h(33)$: o coliziune. Materialul teoretic (pp. 116–118) dă perechile $(17, 1)$ și $(33, 17)$. În general, $x_1$ și $x_2$ au același digest exact când $x_1 \equiv x_2 \pmod{16}$.
+
+Funcția nu este sigură din patru motive (pp. 119–120): are doar 16 valori, deci coliziunile sunt inevitabile pe 100 de intrări; hash-ul unei valori se ghicește imediat din rest; un atac prin încercări are doar 16 ținte; și adunarea unui multiplu de 16 la intrare nu schimbă nimic, deci nu există avalanșă. O funcție ca SHA-256 are $2^{256}$ de valori și avalanșă.
+</Solution>
+
+### Exercițiul 2. Suma codurilor ASCII
+
+$h(x) = \left(\sum_{c \in x} \text{ASCII}(c)\right) \bmod 256$. Explică de ce parole diferite pot avea aceeași valoare și descrie un atac prin enumerare.
+
+<Solution>
+Suma nu depinde de ordinea caracterelor: $h(\text{ab}) = h(\text{ba}) = (97 + 98) \bmod 256 = 195$ (slide-ul 155). Același lucru în materialul teoretic (p. 121): $h(\text{abc}) = (97 + 98 + 99) \bmod 256 = 38$ și $h(\text{cab}) = (99 + 97 + 98) \bmod 256 = 38$. Toate permutările acelorași litere dau același digest, iar funcția are doar 256 de valori.
+
+Atacul (p. 122): iei valoarea stocată pentru utilizator, apoi generezi toate combinațiile scurte de caractere ($\texttt{a}$, $\texttt{aa}$, $\texttt{aaa}$, …), calculezi $h$ pentru fiecare și te oprești la prima potrivire. Cu doar 256 de valori, ajungi la o potrivire după câteva încercări.
+
+**Metoda mai sigură** (slide-urile 156 și pp. 122–123): un salt unic pentru fiecare înregistrare și un algoritm specializat pentru parole, cu cost ajustabil, de exemplu Argon2id (sau PBKDF2, bcrypt). La autentificare derivi din nou valoarea din parola introdusă și saltul asociat. SHA-256 simplu, chiar cu salt, nu este singur o alegere bună pentru parole.
+</Solution>
+
+### Exercițiul 3. Completarea MD5 pentru 67 de octeți
+
+Este problema 2 de mai sus: $\ell = 536$, $k = 423$, $L = 1024$ de biți, 2 blocuri, câmpul de lungime `18 02 00 00 00 00 00 00`. Slide-ul 160 descrie apoi prima iterație: inițializezi registrele cu $IV$, extragi cele 16 cuvinte ale primului bloc, iar la $j = 0$ iei $F(B, C, D)$, $X[0]$ și $K[0]$ și calculezi $T = \mathrm{ROTL}(A + F(B, C, D) + X[0] + K[0], 7)$, apoi $B \leftarrow B + T$. Cursul nu dă valorile unui pas pe un mesaj anume: un pas urmărit pas cu pas este în [lecția MD4 și MD5](/cryptography/hash-functions/md4-and-md5/), iar primul pas pentru `abc` este livrabil al [laboratorului 5](/cryptography/hash-functions/lab-5/).
+
+## Subiectele de testare din materialul teoretic
+
+Paginile 114–128 ale materialului teoretic au subiecte pentru testare: nouă întrebări teoretice, apoi trei probleme. Problemele sunt rezolvate mai sus; întrebările teoretice se exersează ca în tabelul de mai jos.
+
+| Subiectul (pagina din materialul teoretic) | Unde îl exersezi |
+|---|---|
+| Problema 1, $h(x) = x \bmod 16$ (pp. 116–120) | exercițiul 1 de mai sus; [exercițiile](/cryptography/hash-functions/exercises/), „mod16-count” |
+| Problema 2, suma ASCII, `abc` și `cab` dau 38, parole cu salt (pp. 121–123) | exercițiul 2 de mai sus; [exercițiile](/cryptography/hash-functions/exercises/), „ascii-permutations” |
+| Problema 3, completarea MD5 pentru 67 de caractere (pp. 124–128), cu eroarea de la p. 125 | problema 2 și exercițiul 3 de mai sus |
+| 1. Integritate și autentificarea sursei; 9. hash pentru autentificarea mesajelor | [Integritate și funcții hash](/cryptography/hash-functions/integrity-and-hashing/), [MAC](/cryptography/hash-functions/mac/), problema 6 |
+| 2–4. Funcție hash criptografică, avalanșa, proprietăți | [Proprietățile de securitate](/cryptography/hash-functions/hash-security-properties/), problemele 3–5 și 7 |
+| 3. Hash criptografic față de hash necriptografic; 5. importanța lungimii digestului, două atacuri | [Proprietățile de securitate](/cryptography/hash-functions/hash-security-properties/), problema 4 |
+| 6–7. Funcție hash iterativă, MD-fortificare, funcție de compresie, completare | [Merkle–Damgård](/cryptography/hash-functions/merkle-damgard/), problemele 1, 8, 9 și 11 |
+| 8. MD5: descriere, aplicații, vulnerabilități | [MD4 și MD5](/cryptography/hash-functions/md4-and-md5/), problemele 2 și 10 |
+
+## Întrebările de la sfârșitul temei
+
+Slide-urile 148–150 au cincisprezece întrebări de evaluare, fără rezolvare. Nici aici nu le publicăm răspunsurile; iată unde găsești teoria și exerciții de același tip:
+
+| Întrebarea sau grupul | Unde îl exersezi |
+|---|---|
+| Definiția funcției hash, cele două proprietăți de bază, cele trei tipuri de rezistență, relațiile dintre ele (148) | [Proprietățile de securitate](/cryptography/hash-functions/hash-security-properties/), problemele 3–5 |
+| MDC și MAC, de ce un hash simplu nu autentifică expeditorul (148) | [MAC](/cryptography/hash-functions/mac/), problema 6 |
+| Rolul padding-ului și al MD-fortificării (148) | [Merkle–Damgård](/cryptography/hash-functions/merkle-damgard/), problemele 1, 8, 9 și 11 |
+| Funcția de compresie și schema Merkle–Damgård; funcții dedicate față de cele pe cifruri bloc (149) | [Merkle–Damgård](/cryptography/hash-functions/merkle-damgard/), [Hashing cu cifruri bloc](/cryptography/hash-functions/block-cipher-hashing/) |
+| Little-endian și big-endian (149) | problemele 2 și 10 |
+| MD4: funcții logice, constante, runde; ce schimbă MD5 (149) | [MD4 și MD5](/cryptography/hash-functions/md4-and-md5/) |
+| Extinderea blocului SHA-1, funcțiile de rundă și constantele (150) | [SHA-1](/cryptography/hash-functions/sha-1/) |
+| Ch, Maj, Σ și σ în SHA-2; SHA-256 față de SHA-512; SHA-224, SHA-384, SHA-512/256 (150) | [SHA-2](/cryptography/hash-functions/sha-2/), problema 12 |
+
+<Callout kind="note" title="Verificarea unui padding">
+În problemele cu padding, calculezi mereu $k$ din ținta $448 \bmod 512$ (sau $896 \bmod 1024$ la SHA-512), nu din 512. Verifică la sfârșit: $\ell + 1 + k + 64$ trebuie să fie multiplu de 512. La $\ell = 448$ ți-a ieșit $k = 511$ și 2 blocuri? Atunci ai făcut problema 9 corect.
+</Callout>
+
+Sarcinile pentru lucrul individual și întrebările de autoevaluare sunt pe pagina [Lucru individual: Tema 6](/cryptography/hash-functions/individual-6/). Laboratorul este [Laboratorul 5](/cryptography/hash-functions/lab-5/).
