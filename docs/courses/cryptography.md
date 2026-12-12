@@ -154,4 +154,4 @@ The module 5 task statements (the five rows from task 20 to task 19) are flagged
 | 4 | block-ciphers | done | #29, #61–#65 | #60, #82, #83, #84, #85, #86 |
 | 5 | public-key | done | #30, #88–#93 | #94 (scaffold), #95, #96, #98, #99, #100, #101 |
 | 6 | hash-functions | done | #31, #103–#108 | #109 (scaffold), #110, #111, #112, #113, #114, #115 |
-| 7 | user-authentication | split, not started | #32, #116–#119 | scaffold |
+| 7 | user-authentication | split, not started | #32, #116–#119 | #120 (scaffold) |
