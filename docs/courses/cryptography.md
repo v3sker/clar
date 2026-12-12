@@ -104,6 +104,8 @@ Visuals and instruments: protocol sequence diagrams (A ↔ B messages, with an a
 
 No Moodle Tema number; it is module 7 so the Moodle numbering of 1–6 stays intact. There is no lab.
 
+Sources checked (December 2026): two text PDFs, the slides *Protocoale de autentificare a utilizatorilor* (92 slides) and the problem set *Probleme practice la Autentificarea utilizatorilor* (11 solved problems with unsolved V1–V4). Every number and interleaving in the 11 problems, the Lamport indices and the Fiat–Shamir algebra were rechecked and are correct. Errors: the entropy table on slide 16 (n = 5: 25.9 and 32.9 should be 25.8 and 32.8), and the ISO protocol and its attack on slides 61–62, which look misprinted (see #118). The shared `ProtocolDiagram` (#36) is not built, so M7c builds a course-local sequence diagram that the problems page reuses. Split: #116 (M7a), #117 (M7b) and #118 (M7c) run in parallel; #119 (M7d, problems, quiz, exercises) comes last.
+
 ## Shared components requested
 
 Filed as `design` issues; course-specific instruments stay in `content/courses/cryptography/components/` with logic in `lib/`.
@@ -152,4 +154,4 @@ The module 5 task statements (the five rows from task 20 to task 19) are flagged
 | 4 | block-ciphers | done | #29, #61–#65 | #60, #82, #83, #84, #85, #86 |
 | 5 | public-key | done | #30, #88–#93 | #94 (scaffold), #95, #96, #98, #99, #100, #101 |
 | 6 | hash-functions | done | #31, #103–#108 | #109 (scaffold), #110, #111, #112, #113, #114, #115 |
-| 7 | user-authentication | skeleton | | |
+| 7 | user-authentication | split, not started | #32, #116–#119 | scaffold |
