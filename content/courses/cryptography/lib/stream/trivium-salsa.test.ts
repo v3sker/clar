@@ -143,6 +143,97 @@ describe("Trivium: solved problem 8 (initialization)", () => {
   });
 });
 
+/**
+ * eSTREAM test vectors for Trivium (profile H3, 80-bit key and IV, "vector# 0"
+ * of sets 1, 2, 3, 5 and 6), stream[0..63]. The eSTREAM site
+ * (ecrypt.eu.org/stream, submissions/trivium) answered 502 when this was
+ * written; the values are copied from the mirror of the eSTREAM test-vector
+ * file in avr-crypto-lib:
+ * https://raw.githubusercontent.com/cantora/avr-crypto-lib/master/testvectors/trivium-80.80.test-vectors
+ *
+ * eSTREAM writes keys, IVs and keystream as bytes whose bits are taken least
+ * significant first, and that 80-bit sequence runs from K80 down to K1 in the
+ * slides' numbering. So K1 is the top bit of the last hex byte, and each keystream byte
+ * packs z1…z8 starting from its least significant bit. Only this layout
+ * reproduces all five vectors; the cipher itself is the code above, unchanged.
+ */
+describe("Trivium: eSTREAM test vectors (sets 1, 2, 3, 5, 6, vector# 0)", () => {
+  /** eSTREAM hex (10 bytes) → the slides' K1…K80 (or IV1…IV80) as a 0/1 string. */
+  const slideBits = (hex: string): string => {
+    const lsbFirst = parseHexBytes(hex).flatMap((byte) => range(0, 7).map((j) => (byte >> j) & 1));
+    expect(lsbFirst).toHaveLength(80);
+    return lsbFirst.reverse().join("");
+  };
+  /** z1, z2, … packed into bytes, least significant bit first, as uppercase hex. */
+  const packStream = (z: Bit[]): string =>
+    range(0, z.length / 8 - 1)
+      .map((i) => range(0, 7).reduce((v, j) => v | (z[8 * i + j] << j), 0).toString(16).padStart(2, "0"))
+      .join("")
+      .toUpperCase();
+
+  const vectors = [
+    {
+      set: "Set 1, vector# 0",
+      key: "80000000000000000000",
+      iv: "00000000000000000000",
+      stream:
+        "38EB86FF730D7A9CAF8DF13A4420540D" +
+        "BB7B651464C87501552041C249F29A64" +
+        "D2FBF515610921EBE06C8F92CECF7F80" +
+        "98FF20CCCC6A62B97BE8EF7454FC80F9",
+    },
+    {
+      set: "Set 2, vector# 0",
+      key: "00000000000000000000",
+      iv: "00000000000000000000",
+      stream:
+        "FBE0BF265859051B517A2E4E239FC97F" +
+        "563203161907CF2DE7A8790FA1B2E9CD" +
+        "F75292030268B7382B4C1A759AA2599A" +
+        "285549986E74805903801A4CB5A5D4F2",
+    },
+    {
+      set: "Set 3, vector# 0",
+      key: "00010203040506070809",
+      iv: "00000000000000000000",
+      stream:
+        "D2A8740BBA6FD9067077F9AFC0C27D40" +
+        "32B6AEAE50C42ECEFF255C584C0143E7" +
+        "8CFA4E3EBE03074F23D762D0A7563521" +
+        "BE755B2166CD920EECBB5DB84737FA01",
+    },
+    {
+      set: "Set 5, vector# 0",
+      key: "00000000000000000000",
+      iv: "80000000000000000000",
+      stream:
+        "F8901736640549E3BA7D42EA2D07B9F4" +
+        "9233C18D773008BD755585B1A8CBAB86" +
+        "C1E9A9B91F1AD33483FD6EE3696D659C" +
+        "9374260456A36AAE11F033A519CBD5D7",
+    },
+    {
+      set: "Set 6, vector# 0",
+      key: "0053A6F94C9FF24598EB",
+      iv: "0D74DB42A91077DE45AC",
+      stream:
+        "F4CD954A717F26A7D6930830C4E7CF08" +
+        "19F80E03F25F342C64ADC66ABA7F8A8E" +
+        "6EAA49F23632AE3CD41A7BD290A0132F" +
+        "81C6D4043B6E397D7388F3A03B5FE358",
+    },
+  ];
+
+  it.each(vectors)("$set: stream[0..63]", ({ key, iv, stream }) => {
+    const { z } = triviumKeystream(triviumInit(slideBits(key), slideBits(iv)), 8 * 64);
+    expect(packStream(z)).toBe(stream);
+  });
+
+  it("the layout: eSTREAM key 80 00 … 00 is the single bit K73 in the slides' numbering", () => {
+    expect(onePositions(triviumLoad(slideBits("80000000000000000000"), zeros80))).toEqual([73, 286, 287, 288]);
+  });
+});
+
 describe("Salsa20: operations (slides 75, 78)", () => {
   it("adds mod 2^32 and rotates left", () => {
     expect(add(0xffffffff, 2)).toBe(1);
