@@ -1,0 +1,16 @@
+# Practice exam: draws questions tagged `exam` from each module's quiz and
+# exercises (PEDAGOGY §3.5–3.6). One question per lecture hour of the official
+# curriculum (fișa disciplinei F.03.O.24, 30 h of lectures), so the weighting is
+# the professor's: T1 2 h, T2 2 h, T3 3 h, T4–T6 8 h, T7–T10 9 h, T11–T12 6 h.
+# Module 7 (user-authentication) is not in the curriculum and is left out.
+# The curriculum gives no exam length, time limit or pass mark: untimed, and a
+# pass at 50 % (5 on the 10-point scale). See docs/courses/cryptography.md.
+title: "Examen de probă: criptografie și securitatea informației"
+passPercent: 50
+pools:
+  - { module: fundamentals, count: 2 }
+  - { module: classical-ciphers, count: 2 }
+  - { module: stream-ciphers, count: 3 }
+  - { module: block-ciphers, count: 8 }
+  - { module: public-key, count: 9 }
+  - { module: hash-functions, count: 6 }
