@@ -9,7 +9,11 @@
  */
 import type { ReactNode } from "react";
 import { Stepper, type StepData } from "@/components/mdx/Stepper";
-import { SCENARIOS, replay, type Acceptance, type Check, type ScenarioName } from "../lib/auth/protocols";
+import { SCENARIOS, replay, type Acceptance, type Check, type Scenario, type ScenarioName } from "../lib/auth/protocols";
+import { PROBLEM_SCENARIOS, type ProblemScenarioName } from "../lib/auth/problems";
+
+type AnyScenario = ScenarioName | ProblemScenarioName;
+const ALL: Record<AnyScenario, Scenario> = { ...SCENARIOS, ...PROBLEM_SCENARIOS };
 
 export type SequenceRow = {
   /** Session label ("I", "II"); leave out when there is only one. */
@@ -35,9 +39,11 @@ type DiagramProps = {
   current?: number;
 };
 
-/** "ID_B" → ID with a subscript B. */
+/** "ID_B" → ID with a subscript B; "r_B^(II)" adds the session as a superscript. */
 function Subs({ text }: { text: string }) {
-  return text.split(/_([A-Za-z0-9]+)/).map((part, i) => (i % 2 ? <sub key={i}>{part}</sub> : part));
+  return text.split(/(_[A-Za-z0-9]+|\^\([IV]+\))/).map((part, i) =>
+    i % 2 === 0 ? part : part.startsWith("_") ? <sub key={i}>{part.slice(1)}</sub> : <sup key={i}>{part.slice(1)}</sup>,
+  );
 }
 
 const columnOf = (who: string) => (who.startsWith("C") ? "C" : who);
@@ -163,8 +169,8 @@ function Verdict({ accepted, sessions }: { accepted: Acceptance[]; sessions: num
   );
 }
 
-function load(name: ScenarioName) {
-  const scenario = SCENARIOS[name];
+function load(name: AnyScenario) {
+  const scenario = ALL[name];
   const run = replay(scenario);
   const many = scenario.sessions.length > 1;
   const rows: SequenceRow[] = run.messages.map((m) => ({ ...m, s: many ? m.s : undefined }));
@@ -172,7 +178,7 @@ function load(name: ScenarioName) {
 }
 
 /** One protocol run or attack as a numbered sequence diagram. */
-export function AuthSequence({ scenario, title }: { scenario: ScenarioName; title?: string }) {
+export function AuthSequence({ scenario, title }: { scenario: AnyScenario; title?: string }) {
   const { scenario: s, rows, verdict } = load(scenario);
   return (
     <figure data-auth-sequence={scenario} className="not-prose my-7 rounded-[var(--radius-lg)] border border-separator bg-bg-elevated px-4 py-4 shadow-[var(--shadow-sm)] sm:px-6">
@@ -183,7 +189,7 @@ export function AuthSequence({ scenario, title }: { scenario: ScenarioName; titl
 }
 
 /** The same scenario walked message by message. */
-export function AuthSteps({ scenario, title }: { scenario: ScenarioName; title?: string }) {
+export function AuthSteps({ scenario, title }: { scenario: AnyScenario; title?: string }) {
   const { scenario: s, rows, verdict } = load(scenario);
   const steps: StepData[] = rows.map((m, i) => ({
     title: `${m.s ? `${m.s}.${m.step}` : `Mesajul ${m.step}`}: ${m.from} → ${m.to}`,

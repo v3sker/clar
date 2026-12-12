@@ -11,6 +11,8 @@
  * forwarded; C cannot change fields inside one without the key; anyone can
  * encrypt with a public key; C controls delivery and may run parallel sessions.
  * Private-key operations (signatures, D_X) are treated as readable by anyone.
+ * Public constants (role tags ℓ_I, ℓ_R, XOR masks d_1, d_2) are known to all,
+ * and C can XOR values it knows (Probleme practice, problems 6–7).
  *
  * Text uses `_X` for subscripts ("r_A", "ID_B"); the components render it.
  */
@@ -26,7 +28,11 @@ export type Term =
   | { t: "aenc"; to: string; body: Term }
   | { t: "sign"; by: string; body: Term }
   | { t: "mac"; key: string; body: Term }
-  | { t: "cert"; name: string };
+  | { t: "cert"; name: string }
+  /** A public constant: a role tag or an XOR mask. */
+  | { t: "tag"; name: string }
+  /** XOR of n-bit values, kept normalised: flat, sorted, equal pairs cancelled. */
+  | { t: "xor"; items: Term[] };
 
 const tuple = (items: Term[]): Term => (items.length === 1 ? items[0] : { t: "tuple", items });
 export const id = (name: string): Term => ({ t: "id", name });
@@ -40,6 +46,19 @@ export const mac = (a: string, b: string, ...items: Term[]): Term => ({ t: "mac"
 export const aenc = (to: string, ...items: Term[]): Term => ({ t: "aenc", to, body: tuple(items) });
 export const sign = (by: string, ...items: Term[]): Term => ({ t: "sign", by, body: tuple(items) });
 export const cert = (name: string): Term => ({ t: "cert", name });
+export const tag = (name: string): Term => ({ t: "tag", name });
+/** x ⊕ y ⊕ …: nested XORs are flattened and a value XORed twice disappears. */
+export function xor(...items: Term[]): Term {
+  const flat = items.flatMap((x) => (x.t === "xor" ? x.items : [x]));
+  const count = new Map<string, Term[]>();
+  for (const x of flat) {
+    const k = JSON.stringify(x);
+    count.set(k, [...(count.get(k) ?? []), x]);
+  }
+  const kept = [...count.entries()].filter(([, xs]) => xs.length % 2 === 1).sort(([a], [b]) => (a < b ? -1 : 1)).map(([, xs]) => xs[0]);
+  if (kept.length === 0) throw new RangeError("x ⊕ x = 0 is not used in these protocols");
+  return kept.length === 1 ? kept[0] : { t: "xor", items: kept };
+}
 
 export const sameTerm = (a: Term, b: Term): boolean => JSON.stringify(a) === JSON.stringify(b);
 
@@ -64,6 +83,10 @@ export function formatTerm(term: Term, signSymbol: "S" | "D" = "S"): string {
       return `h_k(${f(term.body)})`;
     case "cert":
       return `cert_${term.name}`;
+    case "tag":
+      return term.name;
+    case "xor":
+      return term.items.map(f).join(" ⊕ ");
   }
 }
 
@@ -84,7 +107,11 @@ export type Pattern =
   | { p: "aenc"; role: Role; body: Pattern }
   | { p: "sign"; role: Role; body: Pattern }
   | { p: "mac"; body: Pattern }
-  | { p: "cert"; role: Role };
+  | { p: "cert"; role: Role }
+  /** A public constant that must be there, unchanged. */
+  | { p: "tag"; name: string }
+  /** The nonce variable v, XORed with the public mask `mask`. */
+  | { p: "xor"; v: string; mask: string };
 
 const seq = (items: Pattern[]): Pattern => (items.length === 1 ? items[0] : { p: "tuple", items });
 const P = {
@@ -97,7 +124,11 @@ const P = {
   sign: (role: Role, ...items: Pattern[]): Pattern => ({ p: "sign", role, body: seq(items) }),
   mac: (...items: Pattern[]): Pattern => ({ p: "mac", body: seq(items) }),
   cert: (role: Role): Pattern => ({ p: "cert", role }),
+  tag: (name: string): Pattern => ({ p: "tag", name }),
+  xor: (v: string, mask: string): Pattern => ({ p: "xor", v, mask }),
 };
+/** Pattern builders, for protocols defined outside this file (lib/auth/problems.ts). */
+export const pattern = P;
 
 export type Protocol = {
   id: string;
@@ -111,7 +142,7 @@ export type Protocol = {
   replayCache?: boolean;
 };
 
-const proto = (name: string, messages: [Role, Pattern][], extra: Partial<Protocol> = {}): Protocol => ({
+export const proto = (name: string, messages: [Role, Pattern][], extra: Partial<Protocol> = {}): Protocol => ({
   id: name,
   auth: ["A", "B"],
   messages: messages.map(([from, body]) => ({ from, body })),
@@ -204,12 +235,15 @@ export type Message = {
 };
 
 export type Scenario = {
-  protocol: ProtocolName;
+  /** A protocol of this file, or one defined elsewhere (problems.ts). */
+  protocol: ProtocolName | Protocol;
   title: string;
   sessions: Session[];
   messages: Message[];
   /** Nonces C chose itself. */
   attackerNonces?: string[];
+  /** What C already holds before the first message, e.g. a ciphertext seen in an earlier run (problem 6). */
+  attackerKnows?: Term[];
 };
 
 export type Check = { text: string; ok: boolean };
@@ -253,7 +287,8 @@ function match(pat: Pattern, term: Term, c: Ctx): boolean {
     case "nonce": {
       const known = env.vars.get(pat.v);
       if (!known) {
-        if (term.t !== "nonce") return check(false, "formatul mesajului");
+        // A fresh challenge is any n-bit value: C may send an XOR of values it knows (problem 7).
+        if (term.t !== "nonce" && term.t !== "xor") return check(false, "formatul mesajului");
         env.vars.set(pat.v, term);
         return true;
       }
@@ -304,6 +339,16 @@ function match(pat: Pattern, term: Term, c: Ctx): boolean {
       env.ids[pat.role] ??= term.name;
       return check(!known || known === term.name, `certificatul cert_${term.name} este valid`, `certificatul nu este al lui ${known}`);
     }
+    case "tag": {
+      const ok = term.t === "tag" && term.name === pat.name;
+      return check(ok, `eticheta este ${pat.name}`, `așteaptă eticheta ${pat.name}, primește ${fmt(term)}`);
+    }
+    case "xor": {
+      const base = env.vars.get(pat.v);
+      if (!base) return check(false, "formatul mesajului");
+      const want = xor(base, tag(pat.mask));
+      return check(sameTerm(want, term), `valoarea ${fmt(want)} este cea așteptată`, `așteaptă ${fmt(want)}, primește ${fmt(term)}`);
+    }
   }
 }
 
@@ -315,6 +360,13 @@ function learn(term: Term, known: Term[]) {
   else if (term.t === "sign") learn(term.body, known);
 }
 
+/** Everything C knows after seeing these messages (and what it decrypts with its own keys). */
+export function attackerKnowledge(seen: Term[]): Term[] {
+  const known: Term[] = [];
+  seen.forEach((x) => learn(x, known));
+  return known;
+}
+
 /** Can C build this term from what it knows? */
 export function derivable(term: Term, known: Term[], ownNonces: string[] = []): boolean {
   if (known.some((k) => sameTerm(k, term))) return true;
@@ -322,7 +374,10 @@ export function derivable(term: Term, known: Term[], ownNonces: string[] = []): 
   switch (term.t) {
     case "id":
     case "time":
+    case "tag":
       return true;
+    case "xor":
+      return term.items.every(d);
     case "nonce":
       return ownNonces.includes(term.name);
     case "tuple":
@@ -340,9 +395,10 @@ export function derivable(term: Term, known: Term[], ownNonces: string[] = []): 
 }
 
 export function replay(scenario: Scenario): Run {
-  const protocol: Protocol = PROTOCOLS[scenario.protocol];
+  const protocol: Protocol = typeof scenario.protocol === "string" ? PROTOCOLS[scenario.protocol] : scenario.protocol;
   const fmt = (x: Term) => formatTerm(x, protocol.signSymbol);
   const known: Term[] = [];
+  scenario.attackerKnows?.forEach((x) => learn(x, known));
   const envs = new Map<string, Env>();
   const passed = new Map<string, number>();
   const stopped = new Set<string>();
