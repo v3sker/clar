@@ -1,10 +1,141 @@
 ---
 title: "Demonstrații cu dezvăluire zero: Fiat–Shamir"
-description: "Peștera lui Ali Baba și protocolul Fiat–Shamir."
+description: "Cum dovedești că știi un secret fără să-l arăți."
 overview:
-  - "Peștera lui Ali Baba și protocolul Fiat–Shamir."
-draft: true
-sources: ["Protocoale de autentificare a utilizatorilor", "Probleme practice la Autentificarea utilizatorilor"]
+  - "De ce o parolă trimisă sau o cheie comună dau verificatorului prea mult."
+  - "Peștera lui Ali Baba și cele trei proprietăți: completitudine, soliditate, dezvăluire zero."
+  - "Protocolul Fiat–Shamir: inițializare, o rundă în trei mesaje și verificarea."
+  - "Cum trișează un impostor, de ce trece o rundă cu probabilitate cel mult 1/2 și t runde cu cel mult 2⁻ᵗ."
+duration: 22
+draft: false
+sources:
+  - "Protocoale de autentificare a utilizatorilor, slide-urile 69–90"
 ---
 
-În pregătire.
+## Introducere
+
+Ca să intri într-un cont, trimiți parola: serverul o află. În multe protocoale interogare–răspuns, parola nu circulă, dar serverul ține cheia comună, deci se poate da drept tine (slide-ul 69). Există o a treia cale: îl convingi pe verificator că **știi** secretul, fără să-i dai nimic din care să-l afle sau cu care să te imite. Sună imposibil. Începem cu o peșteră.
+
+## Peștera lui Ali Baba
+
+Peștera are o intrare și două galerii, A și B, unite în fund de o ușă care se deschide numai cu un cuvânt secret.
+
+<Figure caption="Peștera: cine știe cuvântul poate trece dintr-o galerie în cealaltă." description="Desen văzut de sus. De la intrare, unde așteaptă Bob, un coridor urcă până la o bifurcație. Din ea pornesc galeria A, în stânga, și galeria B, în dreapta, care formează o buclă. Sus, unde se întâlnesc, este o ușă cu cuvânt secret.">
+  <CaveDrawing />
+</Figure>
+
+Alice spune că știe cuvântul, dar nu vrea să-l rostească în fața lui Bob (slide-urile 88–90):
+
+<Scene
+  title="O rundă în peșteră"
+  cast={["alice", "bob"]}
+  beats={[
+    { caption: "Bob stă afară. Alice intră și alege la întâmplare o galerie. Bob nu vede care.", say: { who: "alice", text: "Am intrat." } },
+    { caption: "Bob vine la bifurcație și strigă galeria pe care vrea să o vadă folosită la întoarcere.", send: { from: "bob", to: "alice", label: "ieși prin B" } },
+    { caption: "Dacă Alice a intrat prin A, deschide ușa cu cuvântul secret. Dacă a intrat prin B, se întoarce pur și simplu.", say: { who: "alice", text: "Ies prin B." } },
+    { caption: "Bob o vede ieșind din B. Cuvântul nu l-a auzit.", say: { who: "bob", text: "Runda trece." }, focus: ["bob"] },
+  ]}
+/>
+
+Un impostor, care nu știe cuvântul, poate ieși numai pe unde a intrat. Trece o rundă dacă a ghicit galeria, deci cu probabilitate $1/2$. Dacă Bob repetă jocul independent de $t$ ori, impostorul trece toate rundele cu probabilitate cel mult $(1/2)^t$.
+
+## Trei proprietăți
+
+Într-o **demonstrație interactivă** pretendentul $A$ susține că știe un secret, verificatorul $B$ pune provocări și decide; protocolul e probabilistic și are de obicei multe runde. Un răspuns memorat nu ajunge, pentru că răspunsurile depind de provocările alese de $B$ (slide-ul 70). O demonstrație a cunoașterii cu dezvăluire zero are trei proprietăți (slide-urile 71–73):
+
+| Proprietate | Ce cere | În peșteră |
+|---|---|---|
+| Completitudine (completeness) | cine știe secretul și urmează protocolul este acceptat (cu probabilitate foarte mare sau 1) | Alice iese mereu pe unde cere Bob |
+| Soliditate (soundness) | fără secret nu poți trece cu probabilitate semnificativă; dacă treci des, un extractor poate recupera secretul (martorul) din tine | impostorul trece $t$ runde cu cel mult $2^{-t}$ |
+| Dezvăluire zero (zero-knowledge) | un simulator fără secret poate produce transcripte care nu se disting de cele reale | un film cu runde reușite se poate și regiza: tai încercările ratate |
+
+Ultima idee e cea surprinzătoare: dacă cineva poate fabrica singur ceva identic cu ce a văzut Bob, atunci Bob n-a învățat nimic despre secret din ce a văzut.
+
+<Callout kind="def" title="Runda în trei pași (slide-urile 74–75)">
+$A$ are secretul $s$ și alege un $r$ aleator, nou la fiecare rundă. Trimite întâi **proba** (angajamentul) $x$, construită din $r$. Abia apoi $B$ alege **provocarea** $e$. La final $A$ trimite **răspunsul** $y$, iar $B$ verifică. Ordinea contează: $x$ e fixat înainte ca $A$ să știe $e$.
+</Callout>
+
+## Fiat–Shamir
+
+<Example title="O identitate mică, ca să poți calcula">
+Autoritatea alege $p = 17$, $q = 23$ și publică $n = pq = 391$; factorii rămân secreți. Alice alege $s = 29$, cu $\gcd(29, 391) = 1$, și publică $v = s^2 \bmod n = 841 \bmod 391 = 59$.
+
+O rundă: Alice alege $r = 47$ și trimite $x = r^2 \bmod n = 254$. Dacă Bob cere $e = 0$, ea răspunde $y = r = 47$. Dacă cere $e = 1$, răspunde $y = r s \bmod n = 47 \cdot 29 \bmod 391 = 190$. Pentru $e = 1$, Bob compară $y^2 \bmod n = 128$ cu $x v \bmod n = 254 \cdot 59 \bmod 391 = 128$.
+</Example>
+
+<Callout kind="def" title="Fiat–Shamir (slide-urile 76–81)">
+**Inițializare.** O autoritate de încredere alege prime mari $p, q$, publică $n = pq$ și păstrează factorii. $A$ alege $s \in \{1, \dots, n-1\}$ cu $\gcd(s, n) = 1$ și publică
+
+$$
+v = s^2 \bmod n.
+$$
+
+**O rundă** (se repetă de $t$ ori):
+1. $A \to B$: $x = r^2 \bmod n$, cu $r$ aleator și $\gcd(r, n) = 1$.
+2. $B \to A$: $e \in \{0, 1\}$, ales uniform.
+3. $A \to B$: $y = r s^e \bmod n$.
+
+$B$ respinge dacă $\gcd(x, n) \ne 1$ sau $\gcd(y, n) \ne 1$. Altfel acceptă runda numai dacă $y^2 \equiv x v^e \pmod n$. $A$ este acceptat doar dacă toate cele $t$ runde trec.
+</Callout>
+
+Securitatea se sprijină pe faptul că rădăcinile pătrate modulo un $n$ compus mare, cu factori necunoscuți, sunt greu de extras. Cu $n = 391$ se ghicește ușor; în practică $n$ are mii de biți.
+
+<Callout kind="key" title="De ce Alice trece mereu (slide-urile 82–83)">
+Dacă $e = 0$: $y^2 = r^2 = x = x v^0$. Dacă $e = 1$: $y^2 = r^2 s^2 = x v = x v^1$ (totul modulo $n$). Cine știe $s$ poate răspunde la **oricare** dintre cele două provocări.
+</Callout>
+
+## Cum trișează un impostor
+
+Eva nu știe $s$, dar poate **paria** pe $e$ înainte de a trimite $x$ (slide-urile 84–85):
+
+- Pariază $e = 0$: alege $z$, trimite $x = z^2$, iar la final răspunde $y = z$.
+- Pariază $e = 1$: trimite $x = z^2 v^{-1}$ și răspunde $y = z$. Atunci $x v = z^2 = y^2$.
+
+Încearcă. Alege cine dovedește, apoi provocarea lui Bob:
+
+<FiatShamirRound />
+
+Dacă Eva pierde pariul, îi lipsește tocmai rădăcina pe care n-o poate calcula. De aici soliditatea: cine ar putea răspunde la **ambele** provocări pentru același $x$ ar avea $y_0^2 = x$ și $y_1^2 = x v$, deci $(y_1 y_0^{-1})^2 = v$, adică o rădăcină pătrată a lui $v$. În exemplu: $190 \cdot 47^{-1} \bmod 391 = 29$. Aceasta este extragerea martorului.
+
+<Callout kind="def" title="Probabilitatea de impersonare (slide-ul 86)">
+Cine poate anticipa numai una dintre cele două provocări trece o rundă cu cel mult $1/2$, iar $t$ runde independente cu cel mult
+
+$$
+\Pr \le 2^{-t}.
+$$
+
+Pentru $t = 20$: $2^{-20} = 1/1\,048\,576 \approx 9{,}54 \times 10^{-7}$. Se presupune că provocările sunt independente și parametrii corecți.
+</Callout>
+
+<Callout kind="warn">
+Dacă Eva află $e$ înainte de a trimite $x$, trece de fiecare dată. Și nu refolosi $r$: două răspunsuri pentru același $x$, unul cu $e = 0$ și unul cu $e = 1$, îi dau ascultătorului rădăcina de mai sus.
+</Callout>
+
+## De ce nu află nimic Bob
+
+Pentru $e = 0$, răspunsul $y = r$ nu depinde de $s$. Pentru $e = 1$, $y = r s \bmod n$ este secretul mascat cu un $r$ proaspăt (slide-ul 87). Mai mult: oricine poate fabrica transcripte, mergând **invers**. Alege întâi $e$ și $y$, apoi calculează $x = y^2 v^{-e} \bmod n$. Aici $v^{-1} \bmod 391 = 338$.
+
+| Transcript $(x, e, y)$ | Cine l-a făcut | Verificare $y^2 \equiv x v^e$ |
+|---|---|---|
+| $(254, 1, 190)$ | Alice, cu $r = 47$ și $s$ | $128 = 128$ |
+| $(254, 1, 190)$ | simulator, pornind de la $e = 1$, $y = 190$ | $128 = 128$ |
+| $(35, 0, 101)$ | simulator | $35 = 35$ |
+| $(100, 1, 101)$ | simulator | $35 = 35$ |
+
+Primele două rânduri sunt identice. Nu e o coincidență: când $e$ și $r$ (sau $y$) sunt aleatoare, transcriptele simulate apar exact cu aceeași distribuție ca cele reale.
+
+<Solution title="Demonstrație: simulatorul și un verificator care alege e cum vrea">
+**Verificator cinstit** ($e$ uniform, independent de $x$). Pentru $e$ fixat, $r \mapsto y = r s^e$ este o bijecție pe resturile prime cu $n$. Deci a alege $r$ uniform și a calcula $(r^2, e, y)$ dă același lucru ca a alege $y$ uniform și a calcula $(y^2 v^{-e}, e, y)$.
+
+**Verificator care își alege $e$ în funcție de $x$** (dincolo de slide-uri; slide-ul 87 spune doar că argumentul complet cere definirea simulatorului). Simulatorul ghicește $e'$, construiește $x$ ca Eva, îl dă verificatorului și primește $e$. Dacă $e = e'$, păstrează runda; dacă nu, dă verificatorul înapoi și reîncearcă. Ghicește cu probabilitate $1/2$, deci are nevoie în medie de două încercări pe rundă, fără să știe $s$.
+</Solution>
+
+## Verifică-te
+
+<Check q="m7-quiz#fs-response" />
+
+<Check q="m7-quiz#fs-cheat" />
+
+## Resurse suplimentare
+
+- J.-J. Quisquater, L. Guillou și alții, „How to Explain Zero-Knowledge Protocols to Your Children” (CRYPTO 1989): povestea originală a peșterii.
