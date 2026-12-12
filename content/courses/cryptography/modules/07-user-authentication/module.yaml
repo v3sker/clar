@@ -15,4 +15,5 @@ items:
   - challenge-response-symmetric
   - challenge-response-public-key
   - zero-knowledge
+  - quiz
   - problems

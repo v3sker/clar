@@ -1,0 +1,23 @@
+# Module 7 quiz. Parallel workers append only under their own section marker,
+# at most 2 questions per lesson, so the file stays under the 25-question limit.
+# The problems + quiz worker (last) completes it, removes `draft`, and puts the
+# other questions in exercises.ro.yaml (PEDAGOGY §3.1).
+id: m7-quiz
+title: "Test: autentificarea utilizatorilor"
+description: Factori și parole, sare, parole de unică folosință, protocoale interogare–răspuns și demonstrații cu dezvăluire zero.
+draft: true
+questions:
+  # --- M7a: basics and passwords (lessons authentication-basics, passwords-and-salt) ---
+  - id: entropy-7-of-20
+    type: numeric
+    q: "O parolă are 7 caractere alese uniform și independent dintr-un alfabet de 20 de simboluri. Care este entropia ei, în biți, cu o zecimală?"
+    answer: 30.3
+    tolerance: 0.05
+    explain: "$H = n \\log_2 c = 7 \\log_2 20 \\approx 7 \\cdot 4{,}32 = 30{,}3$ biți. Răspunsul 140 înmulțește lungimea cu mărimea alfabetului: entropia crește cu logaritmul alfabetului, nu cu alfabetul."
+    tags: [exam]
+
+  # --- M7b: one-time passwords and zero knowledge (lessons one-time-passwords, zero-knowledge) ---
+
+  # --- M7c: challenge–response (lessons challenge-response-symmetric, challenge-response-public-key) ---
+
+  # --- M7d: test-paper questions (quiz + problems worker) ---
