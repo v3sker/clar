@@ -1,10 +1,179 @@
 ---
 title: "Interogare–răspuns cu cheie simetrică"
-description: "Nonce-uri, marcaje temporale, ISO/IEC 9798-2 și SKID3."
+description: "Dovedești că știi cheia fără s-o trimiți: nonce-uri, marcaje temporale, un atac prin reflectare, ISO/IEC 9798-2 și SKID."
 overview:
-  - "Nonce-uri, marcaje temporale, ISO/IEC 9798-2 și SKID3."
-draft: true
-sources: ["Protocoale de autentificare a utilizatorilor", "Probleme practice la Autentificarea utilizatorilor"]
+  - "De ce un răspuns legat de o interogare proaspătă nu poate fi refolosit."
+  - "Când alegi un nonce și când un marcaj temporal."
+  - "Cum combină un adversar două sesiuni ca să păcălească un protocol reciproc."
+  - "Variantele ISO/IEC 9798-2 și protocoalele SKID2 și SKID3, cu MAC în loc de criptare."
+duration: 20
+draft: false
+sources:
+  - "Protocoale de autentificare a utilizatorilor, slide-urile 37–53"
+  - "Probleme practice la Autentificarea utilizatorilor, p. 1 (notații și modelul adversarului)"
 ---
 
-În pregătire.
+## Introducere
+
+Vrei să-i dovedești unui server că știi cheia voastră comună. Dacă trimiți cheia pe fir, oricine ascultă o învață. Dacă trimiți mereu aceeași „dovadă” criptată, adversarul nu învață cheia, dar o poate retrimite oricând: serverul nu deosebește copia de original.
+
+Soluția: serverul îți pune de fiecare dată **o întrebare nouă**, iar răspunsul tău depinde de ea și de cheie. Acesta este protocolul **interogare–răspuns** (challenge–response).
+
+## Un răspuns care nu poate fi refolosit
+
+<Example title="C copiază un răspuns corect și îl retrimite">
+Verificatorul B trimite un număr aleator $r_B$. A îl criptează cu cheia comună $k$. Adversarul C ascultă, păstrează răspunsul și mai târziu se prezintă drept A, adică **C(A)**. Cele două rulări sunt sesiunile I și II.
+
+<AuthSequence scenario="uni-replay" />
+
+C nu poate schimba nimic din interiorul criptotextului, iar B așteaptă acum $r'_B$. Răspunsul vechi conține $r_B$, deci este respins.
+</Example>
+
+<Callout kind="def" title="Mecanismul de bază">
+$$
+\begin{aligned}
+B \to A:&\ r_B \\
+A \to B:&\ f_k(r_B)
+\end{aligned}
+$$
+
+1. B generează o interogare proaspătă $r_B$.
+2. A calculează un răspuns care depinde de $r_B$ și de secretul său.
+3. B verifică răspunsul. Secretul nu trece pe fir.
+</Callout>
+
+Notațiile de mai jos presupun că A și B au deja aceeași cheie secretă $k$. $E_k(X)$ este criptarea lui $X$, $r_A, r_B$ sunt valori aleatoare, $t_A, t_B$ sunt marcaje temporale, $\mathrm{ID}_A, \mathrm{ID}_B$ sunt identificatorii, iar câmpurile marcate cu $*$ sunt opționale. Într-o rețea mare, distribuirea cheilor cere de regulă o autoritate de încredere; un exemplu este Kerberos.
+
+<Callout kind="warn">
+Toată siguranța de aici stă în prospețime: dacă B trimite de două ori același $r_B$, răspunsul vechi trece din nou. O interogare se folosește o singură dată.
+</Callout>
+
+## Nonce sau marcaj temporal
+
+Un **nonce** (number used once) este o valoare nouă la fiecare sesiune: B o trimite, apoi o așteaptă înapoi. Un **marcaj temporal** (timestamp) spune când a fost creat mesajul, așa că A poate trimite direct un singur mesaj.
+
+<Example title="Un singur mesaj, dar și o fereastră">
+Să zicem că B acceptă marcaje care diferă cu cel mult 60 de secunde de ceasul său (valoarea ferestrei este aleasă de noi). A trimite $t_A = 1000$, iar B primește mesajul la 1010. C îl retrimite la 1040.
+
+<AuthSequence scenario="uni-time-replay" title="Fereastra singură acceptă copia" />
+
+Cu $|1040 - 1000| = 40 \le 60$, mesajul este încă valabil. B trebuie să țină minte ce a acceptat în fereastra curentă:
+
+<AuthSequence scenario="uni-time-cache" title="Cu memorie de duplicate, copia este respinsă" />
+</Example>
+
+<Callout kind="def" title="Cele două variante unilaterale (B îl autentifică pe A)">
+**Cu nonce:** $B \to A: r_B$, apoi $A \to B: E_k(r_B, \mathrm{ID}_B^*)$. B decriptează, verifică nonce-ul emis de el și, opțional, identificatorul.
+
+**Cu marcaj temporal:** $A \to B: E_k(t_A, \mathrm{ID}_B^*)$. B decriptează, verifică dacă $t_A$ este în fereastră și, dacă există, identificatorul.
+</Callout>
+
+| | Nonce $r_B$ | Marcaj temporal $t_A$ |
+|---|---|---|
+| Mesaje | două | unul |
+| Ceasuri sincronizate | nu | da, rezonabil |
+| Ce ține minte B | nonce-ul emis, până la verificare | mesajele acceptate în fereastră |
+
+<Callout kind="warn">
+Un marcaj temporal **nu** oprește singur reluarea. Fără reguli pentru duplicate, orice copie trimisă în fereastră este acceptată.
+</Callout>
+
+## Autentificarea reciprocă și atacul prin reflectare
+
+Acum vrei ca fiecare parte să o verifice pe cealaltă. O idee care pare bună: fiecare trimite o interogare și primește înapoi criptarea ei.
+
+$$
+\begin{aligned}
+A \to B:&\ \mathrm{ID}_A, r_A \\
+B \to A:&\ r_B, E_k(r_A) \\
+A \to B:&\ E_k(r_B)
+\end{aligned}
+$$
+
+<Example title="C face ca B să-și răspundă singur">
+C nu știe $k$. La mesajul 3 are nevoie de $E_k(r_B)$. Deschide o **a doua sesiune** cu B și îi trimite chiar $r_B$ ca interogare. Parcurge atacul mesaj cu mesaj:
+
+<AuthSteps scenario="naive-attack" />
+
+Aceasta este o **reflectare**, un caz de **intercalare** (interleaving): adversarul combină mesaje din sesiuni paralele. Nimeni nu a spart cifrul.
+</Example>
+
+Cauza: ambele răspunsuri au aceeași formă, așa că un răspuns produs de B se potrivește în locul unui răspuns de la A. Îmbunătățirea din slide-uri pune identificatorii în criptări:
+
+$$
+\begin{aligned}
+A \to B:&\ \mathrm{ID}_A, r_A \\
+B \to A:&\ r_B, E_k(\mathrm{ID}_B, r_A) \\
+A \to B:&\ E_k(\mathrm{ID}_A, r_B)
+\end{aligned}
+$$
+
+<AuthSequence scenario="naive-attack-fixed" />
+
+<Callout kind="key">
+Pune în interiorul criptării datele care spun **pentru cine** și **în ce rol** a fost creat mesajul. O modificare mică schimbă radical securitatea.
+</Callout>
+
+<Callout kind="warn">
+Corecția oprește intercalarea de mai sus. Nu este o demonstrație că protocolul rezistă la orice altă intercalare: verifică mereu și ce se întâmplă când un participant joacă celălalt rol.
+</Callout>
+
+## Reciproc, cu două nonce-uri
+
+Aici începe verificatorul:
+
+<AuthSequence scenario="two-nonce" />
+
+B verifică $r_B$ și identitatea destinației. A verifică în mesajul 3 cele două valori, **în ordinea inversă** $(r_B, r_A)$.
+
+<Callout kind="warn">
+Inversarea ordinii nu este un detaliu de stil: ajută ca răspunsul din pasul 2 să nu poată fi trimis înapoi drept răspuns din pasul 3.
+</Callout>
+
+## Variantele ISO/IEC 9798-2
+
+Standardul ISO/IEC 9798-2 fixează forme ale acestor protocoale. $M_1, \dots, M_5$ sunt câmpuri auxiliare de transfer, pe care le poți ignora când analizezi autentificarea.
+
+| Variantă | Mesaje |
+|---|---|
+| Unilateral, doi pași | $B \to A: r_B, M_1$ <br/> $A \to B: M_3, E_k(r_B, \mathrm{ID}_B, M_2)$ |
+| Reciproc, doi pași | $A \to B: M_2, E_k(t_A \Vert r_A, \mathrm{ID}_B, M_1)$ <br/> $B \to A: M_4, E_k(t_B \Vert r_B, \mathrm{ID}_A, M_3)$ |
+| Reciproc, trei pași | $B \to A: r_B, M_1$ <br/> $A \to B: M_3, E_k(r_A, r_B, \mathrm{ID}_B, M_2)$ <br/> $B \to A: M_5, E_k(r_B, r_A, M_4)$ |
+
+La varianta în doi pași, prospețimea vine din $t_A$ și $t_B$, iar cele două mesaje nu se referă unul la altul. La varianta în trei pași, ea vine din cele două nonce-uri, legate între ele în mesajele 2 și 3. $\Vert$ înseamnă concatenare.
+
+## MAC în loc de criptare: SKID
+
+Operația $E_k$ poate fi înlocuită cu un [MAC](/cryptography/hash-functions/mac/). Verificatorul nu mai decriptează: **recalculează** MAC-ul peste datele primite și compară. Variantele sunt descrise în familia ISO/IEC 9798-4.
+
+<Example title="SKID3: trei mesaje, două MAC-uri">
+$h_k$ este o funcție MAC. Nonce-urile circulă în clar, ca ambele părți să poată recalcula valorile.
+
+<AuthSequence scenario="skid3" />
+
+B îl autentifică pe A după mesajul 2, A îl autentifică pe B după mesajul 3.
+</Example>
+
+<Callout kind="def" title="SKID2 și SKID3 (Secret Key IDentification)">
+**SKID3:** $B \to A: r_B$; $A \to B: r_A, h_k(r_A, r_B, \mathrm{ID}_B)$; $B \to A: h_k(r_B, r_A, \mathrm{ID}_A)$.
+
+**SKID2:** aceleași primele două mesaje, fără al treilea. Autentificarea rămâne doar unilaterală: B îl verifică pe A.
+</Callout>
+
+<Callout kind="warn">
+Cu SKID2, A nu află nimic despre B: oricine poate trimite un $r_B$ și primi un răspuns. Dacă și A trebuie să-l verifice pe B, ai nevoie de mesajul al treilea.
+</Callout>
+
+## Verifică-te
+
+<Check q="m7-quiz#timestamp-window" />
+
+<Check q="m7-quiz#reflection-order" />
+
+## Sarcină
+
+Atacurile prin intercalare pe variante ale acestor protocoale sunt în [problemele modulului](/cryptography/user-authentication/problems/), problemele 4–7.
+
+## Resurse suplimentare
+
+- Menezes, van Oorschot, Vanstone, [*Handbook of Applied Cryptography*, capitolul 10](https://cacr.uwaterloo.ca/hac/about/chap10.pdf): interogare–răspuns, ISO/IEC 9798 și tipurile de atacuri.

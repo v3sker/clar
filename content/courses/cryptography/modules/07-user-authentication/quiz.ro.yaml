@@ -19,5 +19,48 @@ questions:
   # --- M7b: one-time passwords and zero knowledge (lessons one-time-passwords, zero-knowledge) ---
 
   # --- M7c: challenge–response (lessons challenge-response-symmetric, challenge-response-public-key) ---
+  - id: timestamp-window
+    type: numeric
+    q: "B acceptă un marcaj temporal dacă diferă cu cel mult 90 de secunde de ceasul său. Un mesaj are $t_A = 5000$ (secunde). Care este cea mai mare citire a ceasului lui B, în secunde, la care mesajul mai trece testul ferestrei?"
+    answer: 5090
+    explain: "Condiția este $|\\text{ceas} - t_A| \\le 90$, deci cel mult $5000 + 90 = 5090$. Răspunsul 5045 împarte fereastra la două, deși abaterea permisă este de 90 de secunde în fiecare parte."
+
+  - id: reflection-order
+    type: order
+    q: "Protocolul naiv este: $\\mathrm{ID}_A, r_A$; apoi $r_B, E_k(r_A)$; apoi $E_k(r_B)$. Pune în ordine mesajele atacului prin reflectare."
+    options:
+      - 'B → C(A), sesiunea I: $r_B, E_k(r_A)$'
+      - 'C(A) → B, sesiunea I: $E_k(r_B)$'
+      - 'C(A) → B, sesiunea I: $\mathrm{ID}_A, r_A$'
+      - 'B → C(A), sesiunea II: $r''_B, E_k(r_B)$'
+      - 'C(A) → B, sesiunea II: $\mathrm{ID}_A, r_B$'
+    answer: [2, 0, 4, 3, 1]
+    explain: "C primește întâi $r_B$, îl trimite ca interogare într-o a doua sesiune, obține $E_k(r_B)$ și abia apoi încheie sesiunea I. Mesajul $E_k(r_B)$ nu poate fi trimis înainte: C nu are cheia."
+    tags: [exam]
+
+  - id: lowe-order
+    type: order
+    q: "Pune în ordine mesajele atacului lui Lowe asupra protocolului Needham–Schroeder (sesiunea I: C(A) cu B; sesiunea II: A cu C)."
+    options:
+      - 'C → A, sesiunea II: $E_A(r_A, r_B)$'
+      - 'C(A) → B, sesiunea I: $E_B(r_B)$'
+      - 'A → C, sesiunea II: $E_C(r_A, \mathrm{ID}_A)$'
+      - 'B → C(A), sesiunea I: $E_A(r_A, r_B)$'
+      - 'A → C, sesiunea II: $E_C(r_B)$'
+      - 'C(A) → B, sesiunea I: $E_B(r_A, \mathrm{ID}_A)$'
+    answer: [2, 5, 3, 0, 4, 1]
+    explain: "A începe cu C; C retransmite către B; răspunsul lui B pentru A trece prin C la A, care decriptează și întoarce $r_B$ criptat pentru C. Abia atunci C poate încheia sesiunea cu B."
+    tags: [exam]
+
+  - id: signature-wrong-recipient
+    type: single
+    q: "C a primit de la A, într-o sesiune legitimă, $(\\mathrm{cert}_A, t_A, \\mathrm{ID}_C, S_A(t_A, \\mathrm{ID}_C))$ și îl retrimite imediat lui B. Care dintre verificările lui B eșuează?"
+    options:
+      - "Semnătura nu se verifică cu cheia publică a lui A"
+      - "Certificatul nu este autentic"
+      - "Identificatorul nu este al lui B"
+      - "Marcajul temporal este în afara ferestrei"
+    answer: 2
+    explain: "Mesajul este autentic și recent, dar a fost semnat pentru C. Semnătura și certificatul sunt corecte, așa că numai verificarea identificatorului îl oprește."
 
   # --- M7d: test-paper questions (quiz + problems worker) ---
