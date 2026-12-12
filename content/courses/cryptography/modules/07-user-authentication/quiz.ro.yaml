@@ -16,7 +16,64 @@ questions:
     explain: "$H = n \\log_2 c = 7 \\log_2 20 \\approx 7 \\cdot 4{,}32 = 30{,}3$ biți. Răspunsul 140 înmulțește lungimea cu mărimea alfabetului: entropia crește cu logaritmul alfabetului, nu cu alfabetul."
     tags: [exam]
 
+  - id: two-factors
+    type: single
+    q: "Care combinație este autentificare multifactorială?"
+    options:
+      - "O parolă și un PIN"
+      - "Un card inteligent și PIN-ul lui"
+      - "O amprentă și o scanare a irisului"
+      - "Două parole diferite, una după alta"
+    answer: 1
+    explain: "Cardul este „ce deții”, PIN-ul este „ce știi”: categorii diferite. Parolă cu PIN, două parole sau două măsurători biometrice rămân în aceeași categorie."
+
+  - id: frr-at-threshold
+    type: numeric
+    q: "Titularul unui cont încearcă de 8 ori și primește scorurile 93, 87, 80, 74, 66, 59, 53, 48. Sistemul acceptă scorurile de cel puțin 60. Care este FRR, în procente, cu o zecimală?"
+    answer: 37.5
+    tolerance: 0.05
+    explain: "Sunt respinse scorurile 59, 53 și 48, deci FRR = 3/8 = 37,5 %. Răspunsul 62,5 % numără încercările acceptate în locul celor respinse."
+
+  - id: salted-dictionary-cost
+    type: numeric
+    q: "Un tabel furat are 8 conturi și 5 săruri distincte. Câte evaluări hash ajung ca un dicționar de 40 000 de cuvinte să fie testat complet pe toate conturile, refolosind calculele unde se poate?"
+    answer: 200000
+    explain: "Fiecare cuvânt se calculează o dată pentru fiecare sare distinctă: 5 · 40 000 = 200 000. Răspunsul 320 000 numără conturile în loc de săruri, iar 40 000 uită sărurile."
+    tags: [exam]
+
   # --- M7b: one-time passwords and zero knowledge (lessons one-time-passwords, zero-knowledge) ---
+  - id: lamport-hash-count
+    type: numeric
+    q: "Protocolul Lamport cu $n_{max} = 500$. La sesiunea $i = 37$, de câte ori aplică solicitantul funcția $h$ asupra lui $p \\,\\|\\, r$ ca să obțină parola de trimis?"
+    answer: 463
+    explain: "$p_i = h^n(p \\,\\|\\, r)$ cu $n = n_{max} - i = 500 - 37 = 463$. Răspunsul 464 este exponentul valorii $H$ pe care o păstrează verificatorul, iar 37 numără pe lanț din capătul greșit."
+    tags: [exam]
+  - id: lamport-accept
+    type: single
+    q: "$n_{max} = 20$. Verificatorul păstrează $(i, n, H) = (4, 16, w_{17})$, unde $w_j = h^j(p \\,\\|\\, r)$. Ce mesaj $(i, p_i)$ acceptă?"
+    options:
+      - "$(3, w_{17})$"
+      - "$(4, w_{16})$"
+      - "$(4, w_{15})$"
+      - "$(5, w_{16})$"
+    answer: 1
+    explain: "Trebuie $i = 4$ și $h(p_i) = H = w_{17}$, deci $p_i = w_{16}$. $(3, w_{17})$ reia sesiunea trecută, iar $w_{15}$ sare o verigă: $h(w_{15}) = w_{16} \\ne w_{17}$."
+    tags: [exam]
+  - id: fs-response
+    type: numeric
+    q: "Fiat–Shamir cu $n = 437$, secretul $s = 52$. La o rundă, pretendentul alege $r = 83$ și primește $e = 1$. Ce răspuns $y$ trimite?"
+    answer: 383
+    explain: "$y = r s \\bmod n = 83 \\cdot 52 = 4316$, iar $4316 - 9 \\cdot 437 = 383$. Răspunsul 83 este cel pentru $e = 0$."
+  - id: fs-cheat
+    type: single
+    q: "Eva nu știe $s$ și pariază că verificatorul va cere $e = 1$. Ce probă $x$ trimite, având un $z$ aleator, ca apoi să răspundă $y = z$?"
+    options:
+      - "$x = z^2 \\bmod n$"
+      - "$x = z^2 v \\bmod n$"
+      - "$x = z^2 v^{-1} \\bmod n$"
+      - "$x = z v^{-1} \\bmod n$"
+    answer: 2
+    explain: "Verificarea este $y^2 \\equiv x v$, deci $x = z^2 v^{-1}$. $x = z^2$ este pregătirea pentru $e = 0$, iar $z^2 v$ înmulțește cu $v$ în loc să-l anuleze."
 
   # --- M7c: challenge–response (lessons challenge-response-symmetric, challenge-response-public-key) ---
   - id: timestamp-window

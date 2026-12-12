@@ -1,10 +1,170 @@
 ---
 title: "Ce este autentificarea"
-description: "Factori de autentificare, autorizare, auditare și cerințele unui protocol."
+description: "Solicitant și verificator, factori de autentificare, biometrie și cerințele unui protocol."
 overview:
-  - "Factori de autentificare, autorizare, auditare și cerințele unui protocol."
-draft: true
-sources: ["Protocoale de autentificare a utilizatorilor", "Probleme practice la Autentificarea utilizatorilor"]
+  - "Ce deosebește autentificarea utilizatorului de autentificarea mesajelor."
+  - "Autentificare, autorizare, control al accesului și auditare."
+  - "Cei trei factori de autentificare și ce înseamnă multifactorială."
+  - "Cum schimbă pragul de decizie erorile unui sistem biometric."
+  - "Ce cerințe are un protocol de identificare și în ce clase se împart protocoalele."
+duration: 20
+draft: false
+sources:
+  - "Protocoale de autentificare a utilizatorilor, slide-urile 2–9 și 34–36"
 ---
 
-În pregătire.
+## Introducere
+
+Într-un laborator găsești un calculator cu ecranul de conectare deschis. Scrii numele și parola, apare „parolă greșită”, ecranul se reîncarcă și a doua oară intri fără probleme. Totul pare normal. Dar primul ecran putea fi un program lăsat de altcineva, care ți-a notat parola și apoi s-a închis.
+
+Sistemul te-a verificat pe tine, dar tu nu ai verificat sistemul. Lecția stabilește cine dovedește ce, în fața cui, și ce trebuie să reziste.
+
+## Solicitant și verificator
+
+<Example title="Intrarea în contul universitar">
+Alice scrie în pagină numele ei de utilizator: aceasta este **identitatea anunțată**. Apoi scrie parola: aceasta este **dovada**. Serverul verifică dovada și răspunde „acceptat” sau „respins”. La acceptare, Alice poate deschide în aceeași sesiune cursurile, notele și mesajele.
+</Example>
+
+<Scene
+  title="Modelul de autentificare"
+  names={{ bob: "Serverul" }}
+  cast={["alice", "bob"]}
+  beats={[
+    { caption: "Solicitantul anunță o identitate și trimite o dovadă.", send: { from: "alice", to: "bob", label: "eu sunt Alice + dovada" } },
+    { caption: "Verificatorul decide dacă dovada corespunde identității anunțate.", say: { who: "bob", text: "Verific dovada pentru Alice." }, focus: ["bob"] },
+    { caption: "La succes se acordă acces; la eșec protocolul se întrerupe.", send: { from: "bob", to: "alice", label: "acceptat" } },
+  ]}
+/>
+
+<Callout kind="def" title="Autentificarea utilizatorului">
+**Solicitantul** (claimant) $A$ afirmă o identitate, iar **verificatorul** (verifier) $B$ decide dacă identitatea demonstrată coincide cu cea anunțată. Procedura se numește și **identificare**.
+</Callout>
+
+<Callout kind="warn" title="Sesiunea și mesajul sunt lucruri diferite">
+**Autentificarea utilizatorului** confirmă cine este solicitantul în momentul sesiunii și cere participarea lui activă. **Autentificarea mesajului** confirmă originea sau integritatea unui mesaj concret, fără să dovedească faptul că expeditorul este activ în momentul verificării. După ce Alice s-a conectat, conținutul mesajelor ei următoare nu este certificat automat.
+</Callout>
+
+## Autentificare, autorizare, auditare
+
+<Example title="Studentul Ion pe platforma de cursuri">
+1. Ion se conectează cu contul lui. Platforma stabilește că este Ion.
+2. Ion deschide o temă și o trimite, dar nu poate schimba nota.
+3. Regula „notele le modifică doar profesorul” se aplică la fiecare încercare.
+4. Jurnalul păstrează ora la care Ion a trimis tema și încercările de conectare eșuate.
+</Example>
+
+Fiecare pas are un nume:
+
+| Noțiune | Întrebarea la care răspunde |
+| --- | --- |
+| **Autentificare** | Cine cere acces? |
+| **Autorizare** | Ce operații îi sunt permise (citire, scriere, actualizare)? |
+| **Controlul accesului** | Cum se aplică drepturile și restricțiile asupra resurselor? |
+| **Auditare** (audit) | Ce s-a întâmplat? Acțiunile se înregistrează pentru detectarea incidentelor și analiza ulterioară. |
+
+<Callout kind="warn" title="Și terminalul trebuie autentificat">
+Autentificarea privește și dispozitivele și serviciile. Un **terminal fals** poate colecta datele tale chiar dacă intenționai să te autentifici legitim, ca în laboratorul din introducere.
+</Callout>
+
+## Factorii de autentificare
+
+<Example title="Bancomatul">
+Introduci cardul și apoi PIN-ul. Un hoț care îți fură cardul nu știe PIN-ul. Unul care vede PIN-ul peste umăr nu are cardul. Atacatorul trebuie să obțină **amândouă**, pe căi diferite.
+</Example>
+
+<Figure caption="Cele trei categorii de factori." description="Trei casete: ce știi, adică parolă, PIN sau secret criptografic; ce deții, adică card inteligent, token sau telefon; ce ești, adică amprentă, iris, geometria mâinii, voce sau trăsături ale feței.">
+  <AuthFactors />
+</Figure>
+
+<Callout kind="def" title="Autentificare multifactorială">
+Combină factori din **categorii diferite**: ceva ce știi, ceva ce deții (card inteligent, token, dispozitiv sau aplicație de autentificare), ceva ce ești.
+</Callout>
+
+<Callout kind="warn" title="Două parole nu sunt doi factori">
+Parola și PIN-ul sunt ambele „ce știi”. Cine îți urmărește tastatura le poate afla pe amândouă în același fel, deci nu sunt independente.
+</Callout>
+
+## Biometrie și pragul de decizie
+
+Factorul „ce ești” folosește **biometrie statică** (amprentă, geometria mâinii, retină, iris, structura feței) sau **dinamică** (voce, dinamica semnăturii, trăsături comportamentale). La proiectare contează costul senzorilor, durata capturării, cât de acceptabilă e metoda pentru oameni și cât greșește.
+
+Un senzor nu răspunde „da” sau „nu”, ci dă un **scor** de potrivire. Sistemul compară scorul cu un prag.
+
+<Example title="Același senzor, trei praguri">
+Titularul încearcă de zece ori și primește scorurile 91, 88, 84, 82, 79, 76, 72, 68, 63, 55. Zece impostori primesc 71, 64, 58, 52, 47, 41, 36, 30, 24, 18. Scorurile sunt inventate pentru exemplu; ratele sunt calculate în `lib/auth/passwords.ts`.
+
+| Prag | Impostori acceptați | Titular respins | FAR | FRR |
+| --- | --- | --- | --- | --- |
+| 50 | 4 din 10 | 0 din 10 | 40 % | 0 % |
+| 60 | 2 din 10 | 1 din 10 | 20 % | 10 % |
+| 80 | 0 din 10 | 6 din 10 | 0 % | 60 % |
+</Example>
+
+<ErrorRatesDemo />
+
+<Callout kind="def" title="FAR și FRR">
+**FAR** (false acceptance rate) este rata acceptărilor false: câte încercări ale impostorilor trec. **FRR** (false rejection rate) este rata respingerilor false: câte încercări ale titularului sunt refuzate. Pragul de decizie face compromisul dintre ele.
+</Callout>
+
+<Callout kind="warn" title="O amprentă nu se schimbă">
+O parolă compromisă se înlocuiește. Dacă un șablon biometric este compromis, caracteristica fizică nu poate fi pur și simplu schimbată. De aceea biometria se combină cu un factor independent, iar șabloanele trebuie protejate.
+</Callout>
+
+Prezentarea citează un studiu din **2000**. Cifrele sunt istorice și depind de dispozitivele și metodele de testare de atunci; nu descriu performanța sistemelor biometrice de azi.
+
+| Procedeu | Rata raportată (2000) |
+| --- | --- |
+| Voce (analiză Alpha) | 3 % |
+| Voce (analiză ECCO) | 2 % |
+| Semnătură olografă | 2 % |
+| Scanarea retinei | 0,4 % |
+| Geometria mâinii | 0,1 % |
+| Amprente | 9 % respingere falsă, 0 % acceptare falsă |
+
+Același studiu compară calitativ metodele. Geometria mâinii iese cel mai bine la autentificarea utilizatorului și la respingerea falsă; retina este cel mai greu de imitat, dar cea mai scumpă; vocea este cea mai ieftină, dar slabă la autentificare și la acceptarea falsă.
+
+## Ce cere un protocol de identificare
+
+Cel mai simplu protocol: Alice trimite serverului lui Bob parola, necriptată. Îl verificăm pe patru cerințe.
+
+<Example title="Parola trimisă în clar">
+| Cerința | Este îndeplinită? |
+| --- | --- |
+| Alice, care urmează protocolul, este acceptată | Da. |
+| Altcineva nu se poate da drept Alice | Nu: Eva ascultă linia, reține parola și o trimite ea. |
+| Bob nu poate folosi datele primite ca să se dea drept Alice în fața lui Carol | Nu: Bob are chiar parola. Dacă Alice o folosește și la Carol, Bob intră acolo. |
+| Protecția rezistă chiar dacă adversarul vede multe sesiuni | Nu: ajunge o singură sesiune. |
+</Example>
+
+<Callout kind="def" title="Cerințele de securitate">
+1. **Completitudine practică:** utilizatorii legitimi care urmează corect protocolul sunt autentificați.
+2. **Neimpersonare:** o entitate $C \ne A$ nu poate convinge, cu probabilitate semnificativă, verificatorul $B$ că este $A$.
+3. **Netransferabilitatea dovezii:** datele unei sesiuni $A$–$B$ nu îi permit lui $B$ să se prezinte drept $A$ în fața lui $C$.
+4. **Rezistență după observări repetate:** cerințele se păstrează și dacă adversarul vede numeroase sesiuni.
+</Callout>
+
+Pe lângă securitate, un protocol se judecă și după proprietățile operaționale:
+
+- autentificare **unilaterală** sau **reciprocă** (mutuală);
+- eficiență de calcul: un număr fezabil de operații;
+- eficiență de comunicare: puține mesaje și scurte;
+- dacă are nevoie de o **terță parte de încredere** (trusted third party), de exemplu pentru chei sau certificate;
+- cum protejează secretele: unde, cum și cât timp sunt stocate.
+
+## Trei clase de protocoale
+
+| Clasa | Cum dovedești | Lecția |
+| --- | --- | --- |
+| Bazate pe parole | Transmiți sau verifici un secret memorat. În variantele simple, autentificare slabă. | [Parole, hash și sare](/cryptography/user-authentication/passwords-and-salt/) |
+| Interogare–răspuns (challenge–response) | Primești o interogare nouă și răspunzi cu un calcul care folosește secretul. De regulă mai robuste. | [Interogare–răspuns cu chei simetrice](/cryptography/user-authentication/challenge-response-symmetric/) |
+| Demonstrare a cunoașterii | Runde de probă, interogare și răspuns; unele oferă dezvăluire zero. | [Dezvăluire zero](/cryptography/user-authentication/zero-knowledge/) |
+
+<Callout kind="warn" title="Numărul de pași nu măsoară securitatea">
+Un protocol cu mai multe mesaje nu este automat mai sigur. Contează modelul de amenințare și construcția concretă.
+</Callout>
+
+## Verifică-te
+
+<Check q="m7-quiz#two-factors" />
+
+<Check q="m7-quiz#frr-at-threshold" />

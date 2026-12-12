@@ -40,3 +40,7 @@ export { IntegrityFlow, ToyHash, BirthdayCalculator, CollisionSearch } from "./H
 export { HashVectors, RoundTable, SineConstants, LengthField, PaddedWords, Md5StepDiagram, Md5Steps } from "./Md4Md5";
 // Module 7c (user-authentication: challenge–response): logic in ../lib/auth/protocols.
 export { SequenceDiagram, AuthSequence, AuthSteps } from "./ProtocolDiagrams";
+// Module 7b (user-authentication: one-time passwords, zero knowledge): logic in ../lib/auth.
+export { LamportSteps, CaveDrawing, FiatShamirRound } from "./AuthProofs";
+// Module 7a (user-authentication: basics, passwords and salt): logic in ../lib/auth/passwords.
+export { AuthFactors, ErrorRatesDemo, PasswordSpaceCalculator, SaltedVerifierDiagram, DictionaryAttackScene } from "./Passwords";
