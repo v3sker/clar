@@ -16,6 +16,31 @@ questions:
     explain: "$H = n \\log_2 c = 7 \\log_2 20 \\approx 7 \\cdot 4{,}32 = 30{,}3$ biți. Răspunsul 140 înmulțește lungimea cu mărimea alfabetului: entropia crește cu logaritmul alfabetului, nu cu alfabetul."
     tags: [exam]
 
+  - id: two-factors
+    type: single
+    q: "Care combinație este autentificare multifactorială?"
+    options:
+      - "O parolă și un PIN"
+      - "Un card inteligent și PIN-ul lui"
+      - "O amprentă și o scanare a irisului"
+      - "Două parole diferite, una după alta"
+    answer: 1
+    explain: "Cardul este „ce deții”, PIN-ul este „ce știi”: categorii diferite. Parolă cu PIN, două parole sau două măsurători biometrice rămân în aceeași categorie."
+
+  - id: frr-at-threshold
+    type: numeric
+    q: "Titularul unui cont încearcă de 8 ori și primește scorurile 93, 87, 80, 74, 66, 59, 53, 48. Sistemul acceptă scorurile de cel puțin 60. Care este FRR, în procente, cu o zecimală?"
+    answer: 37.5
+    tolerance: 0.05
+    explain: "Sunt respinse scorurile 59, 53 și 48, deci FRR = 3/8 = 37,5 %. Răspunsul 62,5 % numără încercările acceptate în locul celor respinse."
+
+  - id: salted-dictionary-cost
+    type: numeric
+    q: "Un tabel furat are 8 conturi și 5 săruri distincte. Câte evaluări hash ajung ca un dicționar de 40 000 de cuvinte să fie testat complet pe toate conturile, refolosind calculele unde se poate?"
+    answer: 200000
+    explain: "Fiecare cuvânt se calculează o dată pentru fiecare sare distinctă: 5 · 40 000 = 200 000. Răspunsul 320 000 numără conturile în loc de săruri, iar 40 000 uită sărurile."
+    tags: [exam]
+
   # --- M7b: one-time passwords and zero knowledge (lessons one-time-passwords, zero-knowledge) ---
   - id: lamport-hash-count
     type: numeric
