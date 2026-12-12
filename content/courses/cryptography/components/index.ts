@@ -38,3 +38,5 @@ export { PaddingCalculator, ToyChainSteps, IvCollisionTable, LengthExtensionDemo
 export { IntegrityFlow, ToyHash, BirthdayCalculator, CollisionSearch } from "./HashProperties";
 // Module 6c (hash-functions: MD4 and MD5): logic in ../lib/hash/md4 and ../lib/hash/md5.
 export { HashVectors, RoundTable, SineConstants, LengthField, PaddedWords, Md5StepDiagram, Md5Steps } from "./Md4Md5";
+// Module 7b (user-authentication: one-time passwords, zero knowledge): logic in ../lib/auth.
+export { LamportSteps, CaveDrawing, FiatShamirRound } from "./AuthProofs";

@@ -17,6 +17,38 @@ questions:
     tags: [exam]
 
   # --- M7b: one-time passwords and zero knowledge (lessons one-time-passwords, zero-knowledge) ---
+  - id: lamport-hash-count
+    type: numeric
+    q: "Protocolul Lamport cu $n_{max} = 500$. La sesiunea $i = 37$, de câte ori aplică solicitantul funcția $h$ asupra lui $p \\,\\|\\, r$ ca să obțină parola de trimis?"
+    answer: 463
+    explain: "$p_i = h^n(p \\,\\|\\, r)$ cu $n = n_{max} - i = 500 - 37 = 463$. Răspunsul 464 este exponentul valorii $H$ pe care o păstrează verificatorul, iar 37 numără pe lanț din capătul greșit."
+    tags: [exam]
+  - id: lamport-accept
+    type: single
+    q: "$n_{max} = 20$. Verificatorul păstrează $(i, n, H) = (4, 16, w_{17})$, unde $w_j = h^j(p \\,\\|\\, r)$. Ce mesaj $(i, p_i)$ acceptă?"
+    options:
+      - "$(3, w_{17})$"
+      - "$(4, w_{16})$"
+      - "$(4, w_{15})$"
+      - "$(5, w_{16})$"
+    answer: 1
+    explain: "Trebuie $i = 4$ și $h(p_i) = H = w_{17}$, deci $p_i = w_{16}$. $(3, w_{17})$ reia sesiunea trecută, iar $w_{15}$ sare o verigă: $h(w_{15}) = w_{16} \\ne w_{17}$."
+    tags: [exam]
+  - id: fs-response
+    type: numeric
+    q: "Fiat–Shamir cu $n = 437$, secretul $s = 52$. La o rundă, pretendentul alege $r = 83$ și primește $e = 1$. Ce răspuns $y$ trimite?"
+    answer: 383
+    explain: "$y = r s \\bmod n = 83 \\cdot 52 = 4316$, iar $4316 - 9 \\cdot 437 = 383$. Răspunsul 83 este cel pentru $e = 0$."
+  - id: fs-cheat
+    type: single
+    q: "Eva nu știe $s$ și pariază că verificatorul va cere $e = 1$. Ce probă $x$ trimite, având un $z$ aleator, ca apoi să răspundă $y = z$?"
+    options:
+      - "$x = z^2 \\bmod n$"
+      - "$x = z^2 v \\bmod n$"
+      - "$x = z^2 v^{-1} \\bmod n$"
+      - "$x = z v^{-1} \\bmod n$"
+    answer: 2
+    explain: "Verificarea este $y^2 \\equiv x v$, deci $x = z^2 v^{-1}$. $x = z^2$ este pregătirea pentru $e = 0$, iar $z^2 v$ înmulțește cu $v$ în loc să-l anuleze."
 
   # --- M7c: challenge–response (lessons challenge-response-symmetric, challenge-response-public-key) ---
 
