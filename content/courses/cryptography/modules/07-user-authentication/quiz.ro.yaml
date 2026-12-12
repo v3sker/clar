@@ -1,11 +1,10 @@
-# Module 7 quiz. Parallel workers append only under their own section marker,
-# at most 2 questions per lesson, so the file stays under the 25-question limit.
-# The problems + quiz worker (last) completes it, removes `draft`, and puts the
-# other questions in exercises.ro.yaml (PEDAGOGY §3.1).
+# Module 7 quiz: 12 lesson questions (M7a–M7c) and 13 problem-type questions
+# (M7d), 25 in all. The other problem-type questions are in exercises.ro.yaml.
+# Every key is checked in lib/auth/module7.test.ts. The professor's unsolved
+# variants V1–V4 get no answer keys and their numbers and protocols are not reused.
 id: m7-quiz
 title: "Test: autentificarea utilizatorilor"
 description: Factori și parole, sare, parole de unică folosință, protocoale interogare–răspuns și demonstrații cu dezvăluire zero.
-draft: true
 questions:
   # --- M7a: basics and passwords (lessons authentication-basics, passwords-and-salt) ---
   - id: entropy-7-of-20
@@ -121,3 +120,142 @@ questions:
     explain: "Mesajul este autentic și recent, dar a fost semnat pentru C. Semnătura și certificatul sunt corecte, așa că numai verificarea identificatorului îl oprește."
 
   # --- M7d: test-paper questions (quiz + problems worker) ---
+  - id: pw-space-18-5
+    type: numeric
+    q: "Parole de exact 5 caractere dintr-un alfabet de 12 litere și 6 cifre, cu cel puțin o literă și cel puțin o cifră; repetarea este permisă. Câte parole respectă regula?"
+    answer: 1632960
+    explain: "Din toate cele $18^5 = 1\\,889\\,568$ de șiruri scoți pe cele numai din litere ($12^5 = 248\\,832$) și pe cele numai din cifre ($6^5 = 7\\,776$): rămân 1 632 960. Răspunsul 1 881 792 scoate doar șirurile fără litere."
+    tags: [exam]
+
+  - id: pw-online-limit
+    type: single
+    q: "Sistemul cu parolele de mai sus blochează contul după 3 încercări greșite. Ce se schimbă?"
+    options:
+      - "Entropia parolei scade cu $\\log_2 3$ biți"
+      - "Și un atac offline pe un digest furat se oprește după 3 încercări"
+      - "Spațiul scade la $N - 3$ parole posibile"
+      - "Un atac online reușește cu probabilitatea de cel mult $3/N$, iar entropia rămâne aceeași"
+    answer: 3
+    explain: "Limita taie numărul de încercări online, nu numărul de parole posibile sau distribuția lor, deci entropia rămâne $\\log_2 N$. Cine a furat digestul verifică offline, unde limita nu i se aplică."
+    tags: [exam]
+
+  - id: salt-cost-four-salts
+    type: numeric
+    q: "Un tabel furat are 7 conturi, cu sărurile $u, u, v, w, w, w, z$ (patru valori distincte). Câte evaluări hash ajung ca un dicționar de 30 000 de cuvinte să fie testat complet pe toate conturile, refolosind calculele la sărurile egale?"
+    answer: 120000
+    explain: "Fiecare cuvânt se calculează o dată pentru fiecare sare distinctă: $4 \\cdot 30\\,000 = 120\\,000$. Răspunsul 210 000 calculează separat pentru fiecare cont, iar 30 000 este costul fără sare."
+    tags: [exam]
+
+  - id: salted-equal-digests
+    type: single
+    q: "Un tabel cu sare conține $(\\mathrm{ID}_X, u, h(p_X \\,\\|\\, u))$ și $(\\mathrm{ID}_Y, v, h(p_Y \\,\\|\\, v))$, cu $u \\ne v$, iar cele două digesturi diferă. Ce afli despre $p_X$ și $p_Y$ din această comparație?"
+    options:
+      - "Parolele sunt diferite"
+      - "Nimic: cu săruri diferite, digesturile diferă și pentru aceeași parolă"
+      - "Parolele au lungimi diferite"
+    answer: 1
+    explain: "Cu sărurile $u \\ne v$, chiar $p_X = p_Y$ dă digesturi diferite, deci inegalitatea nu spune nimic. Concluzia „parolele sunt diferite” e valabilă doar fără sare (sau cu aceeași sare)."
+    tags: [exam]
+
+  - id: lamport-trace-9
+    type: numeric
+    q: "Lamport cu $n_{max} = 9$ și regulile din problema 3: starea inițială este $(i, n, H) = (1, 8, w_9)$. Verificatorul primește, în ordine, $(1, w_8)$, $(2, w_8)$, $(2, w_6)$, $(3, w_7)$, $(2, w_7)$. Cât este $n$ (autentificări rămase) la final?"
+    answer: 6
+    explain: "Se acceptă doar $(1, w_8)$ și $(2, w_7)$, deci starea ajunge la $(3, 6, w_7)$. $(2, w_8)$ reia parola consumată, $(2, w_6)$ sare o verigă, $(3, w_7)$ are sesiunea greșită. Răspunsul 4 scade $n$ și la cele două respingeri cu sesiunea corectă."
+    tags: [exam]
+
+  - id: role-switch-mac-order
+    type: order
+    q: "Varianta cu MAC a protocolului din problema 4: $\\mathrm{ID}_U$; $r_V$; $r_U, h_k(r_V)$; $h_k(r_U)$. Sesiunea I: C(A) cu B verificator. Sesiunea II: B, ca solicitant, către „A”, adică C. După I.1, I.2 și II.1, pune în ordine restul atacului."
+    options:
+      - 'C(A) → B, I.3: $r_B^{(II)}, h_k(r_B^{(I)})$'
+      - 'C(A) → B, II.2: $r_B^{(I)}$'
+      - 'B → C(A), I.4: $h_k(r_B^{(II)})$'
+      - 'C(A) → B, II.4: $h_k(r_B^{(II)})$'
+      - 'B → C(A), II.3: $r_B^{(II)}, h_k(r_B^{(I)})$'
+    answer: [1, 4, 0, 2, 3]
+    explain: "C dă interogarea $r_B^{(I)}$ lui B-solicitantul, copiază răspunsul lui în I.3, iar răspunsul lui B-verificatorul din I.4 devine II.4. MAC-ul nu schimbă nimic: aceeași funcție de răspuns servește ambele roluri."
+    tags: [exam]
+
+  - id: common-id-order
+    type: order
+    q: "Protocolul: $\\mathrm{ID}_A, r_A$; $r_B, E_k(\\mathrm{ID}_A, r_A)$; $E_k(\\mathrm{ID}_A, r_B)$. B acceptă sesiuni paralele. Pune în ordine mesajele atacului prin care C se autentifică drept A, fără A."
+    options:
+      - 'B → C(A), sesiunea I: $r_B^{(I)}, E_k(\mathrm{ID}_A, r_C)$'
+      - 'C(A) → B, sesiunea I: $E_k(\mathrm{ID}_A, r_B^{(I)})$'
+      - 'C(A) → B, sesiunea II: $\mathrm{ID}_A, r_B^{(I)}$'
+      - 'C(A) → B, sesiunea I: $\mathrm{ID}_A, r_C$'
+      - 'B → C(A), sesiunea II: $r_B^{(II)}, E_k(\mathrm{ID}_A, r_B^{(I)})$'
+    answer: [3, 0, 2, 4, 1]
+    explain: "Ca în problema 5: răspunsul lui B din sesiunea II are exact forma mesajului 3 cerut în sesiunea I. Mesajul $E_k(\\mathrm{ID}_A, r_B^{(I)})$ nu poate veni înainte de II.2: C nu are cheia."
+    tags: [exam]
+
+  - id: oracle-when-learns
+    type: single
+    q: "Varianta problemei 6 în care mesajul 3 este $\\mathrm{ID}_A, r_B$. C are $T = E_k(r_{ant})$ și face atacul cu două sesiuni. După care mesaj cunoaște C pentru prima dată $r_B^{(I)}$?"
+    options:
+      - "I.2"
+      - "II.1"
+      - "II.2"
+      - "Niciodată: ar trebui să decripteze singur $E_k(r_B^{(I)})$"
+    answer: 2
+    explain: "În II.1, C trimite $E_k(r_B^{(I)})$ ca interogare, iar B îl decriptează și pune $r_B^{(I)}$ în clar în II.2. I.2 îi dă doar $r_{ant}$; identificatorul din mesajul 3 nu schimbă nimic."
+    tags: [exam]
+
+  - id: xor-compensating-07
+    type: text
+    format: hex
+    q: "Nonce-uri de 8 biți, protocolul din problema 7 cu $d_1 = \\texttt{5A}$ și $d_2 = \\texttt{C3}$. În sesiunea I, B trimite $r_B^{(I)} = \\texttt{9E}$. Ce interogare $r_C^{(II)}$ trimite C în sesiunea II? Un octet (2 cifre hex)."
+    answer: "07"
+    explain: "$r_C^{(II)} = r_B^{(I)} \\oplus d_2 \\oplus d_1 = \\texttt{9E} \\oplus \\texttt{C3} \\oplus \\texttt{5A} = \\texttt{07}$; B va cripta $\\texttt{07} \\oplus \\texttt{5A} = \\texttt{5D} = r_B^{(I)} \\oplus d_2$. Răspunsul 5D uită să compenseze masca $d_1$."
+    tags: [exam]
+
+  - id: ends-order
+    type: order
+    q: "Varianta: $E_B(\\mathrm{ID}_A, r_A)$; $E_A(r_B, r_A)$; $E_B(\\mathrm{ID}_A, r_B)$. A pornește legitim o sesiune cu C (sesiunea I); C se dă drept A față de B (sesiunea II). Pune în ordine mesajele atacului."
+    options:
+      - 'C → A, I: $E_A(r_B, r_A)$'
+      - 'A → C, I: $E_C(\mathrm{ID}_A, r_A)$'
+      - 'C(A) → B, II: $E_B(\mathrm{ID}_A, r_B)$'
+      - 'B → C(A), II: $E_A(r_B, r_A)$'
+      - 'A → C, I: $E_C(\mathrm{ID}_A, r_B)$'
+      - 'C(A) → B, II: $E_B(\mathrm{ID}_A, r_A)$'
+    answer: [1, 5, 3, 0, 4, 2]
+    explain: "C află $r_A$ din mesajul lui A, îl recriptează pentru B, copiază răspunsul opac al lui B la A și află $r_B$ abia din I.3. Identitatea din mesajele 1 și 3 nu ajută: C le recriptează."
+    tags: [exam]
+
+  - id: clear-id-what-changes
+    type: single
+    q: "Varianta: $E_B(r_A, \\mathrm{ID}_A)$; $E_A(r_B, r_A), \\mathrm{ID}_B$ (identificatorul în clar, după criptotext); $E_B(r_B)$. A verifică identificatorul din clar și $r_A$. A pornește o sesiune cu C. Ce face C cu mesajul 2 al lui B înainte să-l dea lui A?"
+    options:
+      - "Îl trimite neschimbat"
+      - "Copiază criptotextul și înlocuiește $\\mathrm{ID}_B$ cu $\\mathrm{ID}_C$"
+      - "Construiește un criptotext nou $E_A(r_B, r_A)$"
+      - "Decriptează criptotextul și îl recriptează pentru A"
+    answer: 1
+    explain: "Identificatorul din clar nu e legat de criptotext, deci C îl schimbă liber. Nu poate construi $E_A(r_B, r_A)$, pentru că încă nu știe $r_B$, și nu poate decripta un mesaj pentru A; netrimis schimbat, A ar vedea $\\mathrm{ID}_B$ și ar respinge."
+    tags: [exam]
+
+  - id: separate-fields-which
+    type: single
+    q: "Varianta: mesajul 2 este $E_A(r_B), E_A(\\mathrm{ID}_B, r_A)$; A verifică identitatea și $r_A$ în a doua componentă și ia $r_B$ din prima. A pornește o sesiune cu C. Ce trimite C lui A ca mesaj 2?"
+    options:
+      - "$E_A(r_B), E_A(\\mathrm{ID}_B, r_A)$, ambele copiate"
+      - "$E_A(r_C), E_A(\\mathrm{ID}_C, r_A)$, ambele construite"
+      - "$E_C(r_B), E_A(\\mathrm{ID}_C, r_A)$"
+      - "$E_A(r_B)$ copiat și $E_A(\\mathrm{ID}_C, r_A)$ construit"
+    answer: 3
+    explain: "C știe $r_A$ și poate cripta pentru A, deci construiește partea cu identitatea, iar $E_A(r_B)$ îl copiază. Cu ambele copiate A respinge $\\mathrm{ID}_B$; cu $r_C$ în locul lui $r_B$, A i-ar returna lui C propria valoare, nu $r_B$."
+    tags: [exam]
+
+  - id: late-confirm-built
+    type: single
+    q: "Varianta problemei 11 cu mesajul 4 $E_A(r_B, r_A, \\mathrm{ID}_B)$; A verifică identitatea verificatorului abia acolo. În intercalare, ce mesaje ale sesiunii I (cu A) construiește C singur, în loc să le copieze?"
+    options:
+      - "Doar I.2"
+      - "Doar I.4"
+      - "I.2 și I.4"
+      - "Niciunul: le copiază din sesiunea II"
+    answer: 1
+    explain: "I.2 este răspunsul opac al lui B, copiat. I.4 trebuie construit, $E_A(r_B, r_A, \\mathrm{ID}_C)$, după ce C a aflat $r_B$ din I.3; copia lui II.4 are $\\mathrm{ID}_B$ și ar fi respinsă."
+    tags: [exam]

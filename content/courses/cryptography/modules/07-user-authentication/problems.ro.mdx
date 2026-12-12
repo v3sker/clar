@@ -1,9 +1,436 @@
 ---
 title: "Probleme rezolvate"
-description: "Problemele practice la autentificarea utilizatorilor, rezolvate."
+description: "Cele 11 probleme din setul de evaluare la autentificarea utilizatorilor, rezolvate: spațiul parolelor, sarea, starea Lamport și opt atacuri prin intercalare, fiecare redat mesaj cu mesaj."
 kind: problems
-draft: true
-sources: ["Protocoale de autentificare a utilizatorilor", "Probleme practice la Autentificarea utilizatorilor"]
+duration: 75
+draft: false
+sources:
+  - "Probleme practice la Autentificarea utilizatorilor, p. 1 (convenții) și problemele 1–11"
+  - "Protocoale de autentificare a utilizatorilor, slide-urile 91–92"
 ---
 
-În pregătire.
+Problemele 1–11 sunt cele din setul profesorului, în aceeași ordine. Fiecare are pe Moodle și patru variante de evaluare, V1–V4, fără rezolvare: încearcă-le singur, după ce ai înțeles soluția de aici. Pentru exersare cu răspuns verificat, [exercițiile modulului](/cryptography/user-authentication/exercises/) și [testul](/cryptography/user-authentication/quiz/) au aceleași tipuri de probleme, cu date și protocoale noi.
+
+Încearcă fiecare problemă înainte să deschizi soluția. Valorile din problemele 1–3 sunt calculate în `lib/auth/` al cursului. Fiecare atac din problemele 4–11 este redat în modelul simbolic din lecțiile cu [cheie simetrică](/cryptography/user-authentication/challenge-response-symmetric/) și [cheie publică](/cryptography/user-authentication/challenge-response-public-key/): diagramele de mai jos arată ce verifică fiecare participant onest și dacă trece.
+
+<Callout kind="note" title="Convențiile setului (p. 1), valabile în toate problemele">
+**Participanți.** A și B sunt onești, C este adversarul, iar C(A) este C care pretinde că este A. $\mathrm{ID}_X$ este identitatea lui X. $E_k$ și $D_k$ sunt criptarea și decriptarea cu cheia simetrică $k$; $E_X$ este criptarea cu cheia publică autentică a lui X, iar numai X are cheia privată.
+
+**Nonce-uri și sesiuni.** $r_A$, $r_B$ (sau $r_U$, $r_V$ pentru roluri generice) sunt nonce-urile generate într-o execuție legitimă. În intercalări, indicele arată cine a generat efectiv valoarea, nu identitatea pretinsă; $r_C$ este o valoare aleasă de C. I și II sunt sesiuni distincte, iar $r_X^{(I)}$, $r_X^{(II)}$ deosebesc valorile generate de același X în cele două. O valoare retransmisă își păstrează numele. $r_{ant}$ este o valoare mai veche, cu generator nespecificat. Nonce-urile participanților onești sunt proaspete și imprevizibile.
+
+**Modelul abstract.** Criptotextele sunt opace: pot fi retransmise, dar câmpurile unui tuplu criptat nu pot fi schimbate util fără datele necesare, iar tuplurile au codificare neambiguă. Oricine poate cripta un text cunoscut cu o cheie publică. La schemele simetrice, integritatea criptotextelor este protejată. C controlează livrarea mesajelor și poate deschide sesiuni paralele. Participanții aplică numai verificările specificate, pe textul decriptat.
+
+**Ce arată o corecție.** Corecțiile opresc intercalarea descrisă; nu sunt demonstrații generale de securitate.
+</Callout>
+
+## Problema 1. Spațiul parolelor și limitarea încercărilor
+
+Un sistem generează uniform parole după una din două reguli, cu repetare permisă:
+
+- **I:** exact 5 cifre zecimale (zerourile inițiale sunt permise), dintre care cel puțin una nenulă;
+- **II:** exact 4 caractere dintr-un alfabet de 16 litere și 10 cifre, cu cel puțin o cifră și cel puțin o literă.
+
+a) Calculează cardinalul și entropia fiecărui spațiu. Care regulă este mai avantajoasă?
+
+b) Pentru fiecare regulă, calculează probabilitatea de succes în 500 de încercări distincte. Câte încercări distincte trebuie pentru o probabilitate de cel puțin 50 %?
+
+c) Dacă sistemul permite doar 5 încercări distincte pe cont, care este probabilitatea de succes pentru regula II? De ce limita nu schimbă entropia parolei?
+
+<Solution>
+a) La regula I, din cele $10^5$ șiruri scoți doar șirul de zerouri. La regula II, din toate șirurile scoți pe cele numai din litere și pe cele numai din cifre; cele două mulțimi excluse sunt disjuncte:
+
+$$
+N_I = 10^5 - 1 = \mathbf{99\,999}, \qquad N_{II} = 26^4 - 16^4 - 10^4 = 456\,976 - 65\,536 - 10\,000 = \mathbf{381\,440}.
+$$
+
+Alegerea uniformă dă fiecărei parole probabilitatea $1/N$, deci entropia este $H = \log_2 N$ (aici coincide cu min-entropia): $H_I \approx \mathbf{16{,}61}$ biți și $H_{II} \approx \mathbf{18{,}54}$ biți. Regula II are spațiul mai mare.
+
+b) Pentru $q$ încercări distincte ($0 \le q \le N$), reușitele pe parole diferite sunt evenimente disjuncte, deci $P_q = q/N$:
+
+$$
+P_{500,I} = \frac{500}{99\,999} \approx \mathbf{0{,}5000\,\%}, \qquad P_{500,II} = \frac{500}{381\,440} \approx \mathbf{0{,}1311\,\%}.
+$$
+
+Din $q/N \ge 1/2$ rezultă $q_{min} = \lceil N/2 \rceil$: **50 000** pentru I și **190 720** pentru II. Formula este pentru încercări distincte, nu pentru alegeri cu repetare.
+
+c) $P_{5,II} = 5/381\,440 \approx \mathbf{0{,}001311\,\%}$. Limita reduce câte parole pot fi încercate online; nu schimbă nici câte parole există, nici distribuția lor. Dacă adversarul poate verifica parolele offline (de exemplu, a furat tabelul de digesturi), limita online nu i se aplică.
+</Solution>
+
+Încearcă și variantele V1–V4 ale problemei 1 din setul de pe Moodle (nerezolvate aici). Teoria: [Parole, hash și sare](/cryptography/user-authentication/passwords-and-salt/).
+
+## Problema 2. Autentificarea cu parole și salt
+
+Trei utilizatori A, B, C au parolele $p_A = p_B = p$ și $p_C = q \ne p$. Verificatorul folosește $h(p \,\|\, r)$, cu salturile publice $r_A = r_C = u$ și $r_B = v \ne u$. Valorile distincte cunoscute sunt $h(p) = D_0$, $h(q) = D_1$, $h(p \,\|\, u) = D_2$, $h(p \,\|\, v) = D_3$, $h(q \,\|\, u) = D_4$, $h(q \,\|\, v) = D_5$. Concatenarea are codificare neambiguă.
+
+a) Scrie înregistrările celor trei conturi fără salt și cu salt. Reușește autentificarea lui B cu $q$? Dar a lui C cu $q$?
+
+b) Un adversar fură baza de date și testează toate cele $N$ parole dintr-un dicționar comun, fără precalcul. Câte evaluări hash ajung pentru toate conturile fără salt, cu salturile date și cu trei salturi distincte? Nu număra comparațiile.
+
+c) Protejează saltul împotriva reutilizării unei parole interceptate în clar? Propune o măsură pentru stocare și una pentru transmisie.
+
+<Solution>
+a) Înregistrările:
+
+| Cont | Fără salt | Cu salt |
+|---|---|---|
+| A | $(\mathrm{ID}_A, D_0)$ | $(\mathrm{ID}_A, u, D_2)$ |
+| B | $(\mathrm{ID}_B, D_0)$ | $(\mathrm{ID}_B, v, D_3)$ |
+| C | $(\mathrm{ID}_C, D_1)$ | $(\mathrm{ID}_C, u, D_4)$ |
+
+Pentru B, verificatorul citește $v$ și $D_3$ și calculează $h(q \,\|\, v) = D_5 \ne D_3$: **respinge**. Pentru C citește $u$ și $D_4$ și calculează $h(q \,\|\, u) = D_4$: **acceptă**.
+
+Fără salt, parole egale dau digesturi egale: aici, digesturile egale ale lui A și B corespund parolelor egale (în general trebuie luată în calcul și o coliziune). Cu salturi diferite, digesturile lui A și B diferă, iar egalitatea sau inegalitatea a două digesturi cu salturi diferite nu mai permite un astfel de test direct.
+
+b) **Fără salt:** calculezi $h(w)$ o dată pentru fiecare candidat $w$ și compari cu toate digesturile: $\mathbf{N}$ evaluări. **Cu salturile date** calculezi $h(w \,\|\, u)$ și $h(w \,\|\, v)$; prima valoare servește și pentru A, și pentru C: $\mathbf{2N}$ evaluări. **Cu trei salturi distincte:** $\mathbf{3N}$. Sunt costurile unei parcurgeri complete a dicționarului, cu reutilizare la salturi egale; nu sunt costuri minime garantate pentru găsirea tuturor parolelor. Saltul nu mărește spațiul parolelor unui cont și nu este secret.
+
+c) **Nu.** Cine află $p$ în clar îl prezintă direct verificatorului, care aplică saltul contului ca de obicei. Pentru stocare: o funcție dedicată derivării parolelor, de exemplu Argon2id, cu salt aleator distinct și parametri de cost potriviți. Pentru transmisie: un canal protejat și autentificat, de exemplu TLS cu verificarea identității serverului.
+</Solution>
+
+Încearcă și variantele V1–V4 ale problemei 2 din setul de pe Moodle (nerezolvate aici). Teoria: [Parole, hash și sare](/cryptography/user-authentication/passwords-and-salt/).
+
+## Problema 3. Protocolul Lamport: starea și parolele de unică folosință
+
+Fie $w_0 = p \,\|\, r$ și $w_j = h(w_{j-1})$ pentru $j \ge 1$, cu $n_{max} = 6$. Valorile distincte ale lanțului sunt $w_1 = \texttt{11}$, $w_2 = \texttt{24}$, $w_3 = \texttt{38}$, $w_4 = \texttt{4B}$, $w_5 = \texttt{5D}$, $w_6 = \texttt{6F}$. Verificatorul păstrează $(\mathrm{ID}_A, i, n, H)$: $i$ este numărul sesiunii următoare, $n$ numărul de autentificări rămase și $H = w_{n+1}$. Inițial $i = 1$ și $n = 5$. O sesiune este acceptată numai dacă $n \ge 1$, numărul $i$ este corect și $h(v) = H$. După acceptare, starea se actualizează atomic: $(i, n, H) \leftarrow (i + 1, n - 1, v)$; după respingere rămâne neschimbată.
+
+a) Scrie starea inițială și parola pentru prima sesiune.
+
+b) Verificatorul primește, în ordine, perechile $(i', v)$: $(1, \texttt{5D})$, $(2, \texttt{5D})$, $(3, \texttt{38})$, $(2, \texttt{4B})$, $(3, \texttt{38})$. Decide pentru fiecare și scrie starea rezultată.
+
+c) Câte autentificări legitime mai sunt posibile? De ce interceptarea ultimei parole acceptate nu dă, în condiții normale, parola următoare? De ce trebuie actualizarea să fie atomică?
+
+<Solution>
+a) Starea inițială este $(\mathrm{ID}_A, 1, 5, \texttt{6F})$. Pentru prima sesiune, solicitantul trimite $w_5 = \texttt{5D}$, pentru că $h(w_5) = w_6$.
+
+b) Identitatea este presupusă corectă. Tabelul arată componenta $(i, n, H)$ după fiecare încercare:
+
+| Mesaj | Decizie | Motiv | Starea rezultată |
+|---|---|---|---|
+| $(1, \texttt{5D})$ | acceptă | $h(w_5) = w_6$ | $(2, 4, w_5)$ |
+| $(2, \texttt{5D})$ | respinge | $h(w_5) = w_6 \ne w_5$ | $(2, 4, w_5)$ |
+| $(3, \texttt{38})$ | respinge | $3 \ne 2$ | $(2, 4, w_5)$ |
+| $(2, \texttt{4B})$ | acceptă | $h(w_4) = w_5$ | $(3, 3, w_4)$ |
+| $(3, \texttt{38})$ | acceptă | $h(w_3) = w_4$ | $(4, 2, w_3)$ |
+
+A doua încercare este o reluare a parolei deja consumate: hash-ul ei este $w_6$, iar verificatorul păstrează acum $w_5$. A treia sare o sesiune.
+
+c) Mai sunt posibile **două** autentificări: sesiunea 4 cu $w_2$ și sesiunea 5 cu $w_1$. După ultima, starea este $(6, 0, w_1)$ și lanțul este epuizat după regula dată; $w_0$ nu se trimite.
+
+Cine a interceptat $w_3$ poate calcula $w_4$, $w_5$, $w_6$, dar acestea nu mai folosesc la nimic. Pentru sesiunea 4 îi trebuie o preimagine a lui $w_3$, diferită de valorile deja consumate. Rezistența la preimagine, împreună cu un secret inițial greu de ghicit, face pasul dificil. Saltul public nu împiedică singur ghicirea offline a unei parole slabe.
+
+Verificarea și actualizarea trebuie făcute atomic: altfel două cereri concurente cu același răspuns pot trece amândouă testul pe aceeași stare veche. Atomicitatea nu oprește însă un adversar care trimite, înaintea solicitantului, un răspuns încă neconsumat.
+</Solution>
+
+Încearcă și variantele V1–V4 ale problemei 3 din setul de pe Moodle (nerezolvate aici). Teoria: [Parole de unică folosință și protocolul Lamport](/cryptography/user-authentication/one-time-passwords/).
+
+## Problema 4. Schimbarea rolurilor
+
+A și B partajează cheia $k$. U este solicitantul, V verificatorul:
+
+1. $U \to V: \mathrm{ID}_U$
+2. $V \to U: r_V$
+3. $U \to V: r_U, E_k(r_V)$
+4. $V \to U: E_k(r_U)$
+
+V alege $r_V$, U alege $r_U$. V autentifică U după ce verifică $E_k(r_V)$, iar U autentifică V după $E_k(r_U)$. Aceeași cheie servește oricine ar iniția. C vrea ca B să-l accepte drept A. În plus, B inițiază independent o sesiune către A, ale cărei mesaje C le poate intercepta.
+
+a) Construiește cele două sesiuni intercalate. Ce rol are B în fiecare?
+
+b) Ce răspuns obține C fără să știe cheia?
+
+c) Propune o modificare care blochează intercalarea.
+
+<Solution>
+**Ideea.** În sesiunea I, B este verificator. În sesiunea II, B este solicitant și criptează interogarea primită înainte să-și fi autentificat partenerul. C se prezintă ca A în ambele sesiuni.
+
+<AuthSteps scenario="p4-attack" />
+
+În I.2, B generează $r_B^{(I)}$; în II.3, același B, ca solicitant, generează $r_B^{(II)}$. C nu produce nicio criptare: copiază II.3 în I.3 și I.4 în II.4.
+
+**Sesiunea I.** Ca verificator, B decriptează I.3 și găsește $r_B^{(I)}$, valoarea trimisă în I.2. Îl acceptă greșit pe C drept A și răspunde cu $E_k(r_B^{(II)})$.
+
+**Sesiunea II.** Ca solicitant, B decriptează II.4 și găsește $r_B^{(II)}$, generat de el în II.3. Îl acceptă din nou pe C drept A. Nicio sesiune nu îl implică pe A.
+
+**Corecție.** Mesajul 3 devine $E_k(\mathrm{ID}_U, \mathrm{ID}_V, r_V)$, iar mesajul 4 devine $E_k(\mathrm{ID}_V, \mathrm{ID}_U, r_U)$; fiecare destinatar verifică identitățile în ordinea emitent, destinatar și propriul nonce. În II.3, B emite $E_k(\mathrm{ID}_B, \mathrm{ID}_A, r_B^{(I)})$, dar în I.3 așteaptă $E_k(\mathrm{ID}_A, \mathrm{ID}_B, r_B^{(I)})$. Copia este respinsă:
+
+<AuthSequence scenario="p4-fixed" />
+
+Etichetele „solicitant” și „verificator” singure nu ar ajunge aici: II.3 și I.3 au același rol de mesaj. Răspunsul trebuie legat de identitatea emitentului efectiv.
+</Solution>
+
+Încearcă și variantele V1–V4 ale problemei 4 din setul de pe Moodle (nerezolvate aici). Teoria: [Interogare–răspuns cu cheie simetrică](/cryptography/user-authentication/challenge-response-symmetric/).
+
+## Problema 5. Identificatorii comuni
+
+A și B au cheia comună $k$. În ambele criptări, identificatorii sunt în ordinea solicitant, verificator:
+
+1. $A \to B: \mathrm{ID}_A, r_A$
+2. $B \to A: r_B, E_k(\mathrm{ID}_A, \mathrm{ID}_B, r_A)$
+3. $A \to B: E_k(\mathrm{ID}_A, \mathrm{ID}_B, r_B)$
+
+A verifică în mesajul 2 ambii identificatori și propriul nonce $r_A$; B verifică în mesajul 3 ambii identificatori și propriul nonce $r_B$. C nu știe $k$, iar B acceptă sesiuni simultane pentru același solicitant.
+
+a) Construiește un atac cu două sesiuni, fără participarea lui A.
+
+b) Ce verificări ale lui B trec și de ce nu ajută prezența ambelor identități?
+
+c) Modifică cele două răspunsuri ca să fie legate de rolul emitentului.
+
+<Solution>
+C alege un nonce propriu $r_C$ și declară identitatea A. În sesiunea I, B răspunde cu nonce-ul proaspăt $r_B^{(I)}$. În sesiunea II, C folosește $r_B^{(I)}$ ca interogare inițială.
+
+<AuthSequence scenario="p5-attack" />
+
+$r_B^{(II)}$ este nonce-ul proaspăt al lui B din sesiunea II. C ia partea criptată din II.2 și o trimite în I.3, fără să o decripteze. Sesiunea II poate rămâne neterminată: atacul nu are nevoie ca ea să fie acceptată.
+
+În I.3, B așteaptă tuplul $(\mathrm{ID}_A, \mathrm{ID}_B, r_B^{(I)})$, iar decriptarea dă exact acest tuplu:
+
+$$
+D_k\big(E_k(\mathrm{ID}_A, \mathrm{ID}_B, r_B^{(I)})\big) = (\mathrm{ID}_A, \mathrm{ID}_B, r_B^{(I)}).
+$$
+
+Toate verificările trec. Identificatorii sunt corecți, dar nu spun cine a produs răspunsul: ambele direcții folosesc aceeași ordine a perechii.
+
+**Corecție.** Fiecare răspuns protejează ordinea emitent, destinatar: mesajul 2 devine $r_B, E_k(\mathrm{ID}_B, \mathrm{ID}_A, r_A)$, iar mesajul 3 rămâne $E_k(\mathrm{ID}_A, \mathrm{ID}_B, r_B)$. În sesiunea II, B răspunde cu $(\mathrm{ID}_B, \mathrm{ID}_A, r_B^{(I)})$, iar în I așteaptă $(\mathrm{ID}_A, \mathrm{ID}_B, r_B^{(I)})$. Tuplurile diferă, deci răspunsul este respins:
+
+<AuthSequence scenario="p5-fixed" />
+
+Aceeași idee se poate realiza cu etichete de rol diferite, protejate și verificate, pentru că protocolul are roluri fixe.
+</Solution>
+
+Încearcă și variantele V1–V4 ale problemei 5 din setul de pe Moodle (nerezolvate aici). Teoria: [Interogare–răspuns cu cheie simetrică](/cryptography/user-authentication/challenge-response-symmetric/).
+
+## Problema 6. Interogări criptate
+
+O variantă dovedește cunoașterea cheii prin decriptare, nu prin criptare:
+
+1. $A \to B: \mathrm{ID}_A, E_k(r_A)$
+2. $B \to A: r_A, E_k(r_B)$
+3. $A \to B: r_B$
+
+A verifică $r_A$ și decriptează interogarea $E_k(r_B)$; B verifică propriul nonce $r_B$. La pasul 1, B verifică formatul și identitatea declarată, dar nu istoricul criptotextelor. C are un criptotext $T = E_k(r_{ant})$ interceptat dintr-o execuție anterioară, fără să știe $r_{ant}$.
+
+a) Construiește două sesiuni prin care C obține nonce-ul cu care se autentifică drept A.
+
+b) Când află C valorile $r_{ant}$ și $r_B^{(I)}$? Ce mesaje doar copiază?
+
+c) Propune o legare criptografică de direcția interogării și arată unde se oprește atacul.
+
+<Solution>
+C nu trebuie să decripteze $T$ înainte de sesiunea I: B însuși va scoate $r_{ant}$ și îl va trimite în clar.
+
+<AuthSequence scenario="p6-attack" />
+
+După I.2, C cunoaște $r_{ant}$, dar încă nu $r_B^{(I)}$. Copiază criptotextul $E_k(r_B^{(I)})$ în II.1, unde B îl ia drept interogarea solicitantului. După II.2, C cunoaște și $r_B^{(I)}$. Valoarea $r_B^{(II)}$ îi rămâne necunoscută în acest transcript.
+
+În I.3, B compară valoarea primită $r_B^{(I)}$ cu nonce-ul său din I.2: coincid. Acceptă identitatea lui A, deși A nu a participat. C nu a decriptat nimic: a folosit serviciul oferit de verificator în sesiunea II.
+
+**Corecție.** Interogările solicitantului și ale verificatorului se deosebesc prin etichete protejate $\ell_I \ne \ell_R$:
+
+1. $A \to B: \mathrm{ID}_A, E_k(\ell_I, r_A)$
+2. $B \to A: r_A, E_k(\ell_R, r_B)$
+3. $A \to B: r_B$
+
+B verifică eticheta $\ell_I$ înainte să publice valoarea decriptată; A verifică $\ell_R$ înainte să răspundă. Chiar dacă C are un criptotext inițial valid, în II.1 criptotextul reflectat conține $\ell_R$, nu $\ell_I$, iar B îl respinge fără să dezvăluie $r_B^{(I)}$:
+
+<AuthSequence scenario="p6-fixed" />
+
+Blocarea reluărilor poate opri refolosirea lui $T$, dar nu înlocuiește separarea tipurilor de interogări.
+</Solution>
+
+Încearcă și variantele V1–V4 ale problemei 6 din setul de pe Moodle (nerezolvate aici). Teoria: [Interogare–răspuns cu cheie simetrică](/cryptography/user-authentication/challenge-response-symmetric/) și [cu cheie publică](/cryptography/user-authentication/challenge-response-public-key/) (decriptarea ca dovadă).
+
+## Problema 7. Transformări ale nonce-urilor
+
+Nonce-urile au aceeași lungime $n$. Fie $d_1 \ne d_2$ două măști binare publice de $n$ biți. Se propune:
+
+1. $A \to B: \mathrm{ID}_A, r_A$
+2. $B \to A: r_B, E_k(r_A \oplus d_1)$
+3. $A \to B: E_k(r_B \oplus d_2)$
+
+Participanții decriptează răspunsul și verifică valoarea transformată a nonce-ului propriu. C nu știe $k$, iar B acceptă interogări arbitrare de $n$ biți și sesiuni paralele.
+
+a) Ce nonce trebuie să trimită C în a doua sesiune ca să obțină răspunsul dorit în prima? Răspunde simbolic.
+
+b) Construiește schimbul complet de mesaje și justifică egalitatea verificată de B.
+
+c) De ce măștile diferite nu separă rolurile? Propune o alternativă cu etichete distincte.
+
+<Solution>
+a) În I.3, B așteaptă un criptotext care se decriptează în $r_B^{(I)} \oplus d_2$. În II.2, B criptează $r_C^{(II)} \oplus d_1$, unde $r_C^{(II)}$ este nonce-ul trimis de C în II.1. Condiția este
+
+$$
+r_C^{(II)} \oplus d_1 = r_B^{(I)} \oplus d_2 \quad\Longrightarrow\quad r_C^{(II)} = r_B^{(I)} \oplus d_2 \oplus d_1 .
+$$
+
+C poate calcula $r_C^{(II)}$: $r_B^{(I)}$ a circulat în clar, iar $d_1$, $d_2$ sunt publice.
+
+b) În sesiunea I, C alege $r_C^{(I)}$; în sesiunea II, B generează un nonce nou $r_B^{(II)}$. Diagrama scrie $r_C^{(II)}$ direct ca $r_B^{(I)} \oplus d_1 \oplus d_2$ (ordinea termenilor dintr-un XOR nu contează):
+
+<AuthSequence scenario="p7-attack" />
+
+La decriptarea lui I.3, B obține
+
+$$
+r_C^{(II)} \oplus d_1 = (r_B^{(I)} \oplus d_2 \oplus d_1) \oplus d_1 = r_B^{(I)} \oplus d_2 ,
+$$
+
+deci verificarea trece. Atacul nu cere o criptare deterministă: C retransmite criptotextul emis efectiv de B în II.2, iar verificarea se face pe textul decriptat.
+
+c) **Cauza.** Ambele transformări $v \mapsto v \oplus d_i$ sunt bijecții pe aceeași mulțime de șiruri de $n$ biți. Orice valoare așteptată într-un rol se obține în celălalt, cu interogarea potrivită.
+
+**Corecție.** Tupluri cu etichete distincte, $E_k(\ell_R, r_A)$ în mesajul 2 și $E_k(\ell_I, r_B)$ în mesajul 3, cu $\ell_I \ne \ell_R$, codificare neambiguă și verificarea etichetei la decriptare. Nicio alegere a lui $r_C^{(II)}$ nu poate schimba eticheta $\ell_R$ din II.2 în $\ell_I$; diagrama arată chiar cea mai bună încercare, cu $r_C^{(II)} = r_B^{(I)}$:
+
+<AuthSequence scenario="p7-fixed" />
+</Solution>
+
+Încearcă și variantele V1–V4 ale problemei 7 din setul de pe Moodle (nerezolvate aici). Teoria: [Interogare–răspuns cu cheie simetrică](/cryptography/user-authentication/challenge-response-symmetric/).
+
+## Problema 8. Identități la extremități
+
+O variantă a protocolului Needham–Schroeder adaugă identități în primul și în ultimul mesaj:
+
+1. $A \to B: E_B(r_A, \mathrm{ID}_A, \mathrm{ID}_B)$
+2. $B \to A: E_A(r_A, r_B, \mathrm{ID}_A)$
+3. $A \to B: E_B(r_B, \mathrm{ID}_A, \mathrm{ID}_B)$
+
+Fiecare destinatar verifică toate identitățile din textul decriptat și propriul nonce, dacă apare. A inițiază legitim o sesiune cu C, care are propria pereche de chei. C vrea ca B să accepte că partenerul său este A.
+
+a) Construiește intercalarea celor două sesiuni.
+
+b) Cum trec toate verificările de identitate, deși A nu a inițiat o sesiune cu B?
+
+c) Modifică un singur mesaj ca să oprești atacul.
+
+<Solution>
+Sesiunea I: A vrea să comunice cu C. Sesiunea II: C se prezintă lui B ca A. C are propria cheie privată, dar nu pe ale lui A și B.
+
+<AuthSteps scenario="p8-attack" />
+
+După I.1, C decriptează și află $r_A$, apoi construiește II.1 cu cheia publică a lui B. II.2 este opac pentru C și îl copiază ca I.2. După I.3, C decriptează, află $r_B$ și poate construi II.3.
+
+**La A.** I.2 conține nonce-ul $r_A$ și identitatea proprie $\mathrm{ID}_A$: ambele sunt corecte. Nu conține identitatea verificatorului, așa că A crede că răspunsul vine de la C, cu care a pornit sesiunea.
+
+**La B.** II.1 și II.3 au identitățile așteptate $\mathrm{ID}_A$, $\mathrm{ID}_B$, iar ultimul mesaj conține $r_B$. B îl acceptă pe A, deși A nu a pornit nicio sesiune cu B. Identitățile din mesajele 1 și 3 nu ajută: C le recriptează după ce decriptează mesajele destinate lui.
+
+**Corecție.** Mesajul 2 devine $E_A(r_A, r_B, \mathrm{ID}_A, \mathrm{ID}_B)$, iar solicitantul verifică și identitatea verificatorului. În I.2, A primește $\mathrm{ID}_B$ în loc de $\mathrm{ID}_C$, deci nu mai trimite I.3. C nu poate construi un tuplu nou cu $r_B$, pentru că încă nu îl cunoaște.
+
+<AuthSequence scenario="p8-fixed" />
+</Solution>
+
+Încearcă și variantele V1–V4 ale problemei 8 din setul de pe Moodle (nerezolvate aici). Teoria: [Interogare–răspuns cu cheie publică](/cryptography/user-authentication/challenge-response-public-key/) (atacul lui Lowe).
+
+## Problema 9. Identitatea în clar
+
+1. $A \to B: E_B(r_A, \mathrm{ID}_A)$
+2. $B \to A: \mathrm{ID}_B, E_A(r_A, r_B)$
+3. $A \to B: E_B(r_B)$
+
+A verifică întâi că identitatea primită în clar este cea a verificatorului ales, apoi verifică $r_A$ decriptat. B verifică $r_B$ în ultimul mesaj. A inițiază legitim o sesiune cu C.
+
+a) Construiește atacul de tip Lowe. Ce schimbă C în al doilea mesaj și ce nu poate schimba?
+
+b) De ce trece verificarea identității în clar și când află C nonce-ul lui B?
+
+c) Propune o modificare care leagă identitatea verificatorului de răspunsul său.
+
+<Solution>
+Identitatea verificatorului circulă separat, în clar. C poate schimba acest câmp fără să atingă criptotextul destinat lui A.
+
+<AuthSequence scenario="p9-attack" />
+
+C află $r_A$ decriptând I.1 și construiește II.1. În II.2 nu poate decripta $E_A(r_A, r_B)$, dar înlocuiește $\mathrm{ID}_B$ cu $\mathrm{ID}_C$. După I.3, află $r_B$ cu propria cheie privată și îl criptează pentru B.
+
+În I.2, A compară identitatea din clar cu partenerul ales, $\mathrm{ID}_C$, și decriptează restul. Găsește propriul nonce $r_A$, deci acceptă răspunsul și criptează $r_B$ pentru C. În II.3, B își regăsește nonce-ul $r_B$ și acceptă identitatea A.
+
+**Cauza.** Un test de identitate nu ajută dacă valoarea testată poate fi schimbată independent de dovada că emitentul cunoaște nonce-ul.
+
+**Corecție.** Al doilea mesaj folosește $E_A(r_A, r_B, \mathrm{ID}_B)$, iar A verifică identitatea din interiorul tuplului înainte de mesajul 3. Dacă C retransmite criptotextul corectat din II.2, A găsește $\mathrm{ID}_B \ne \mathrm{ID}_C$; dacă C încearcă să construiască un criptotext nou, nu știe încă $r_B$.
+
+<AuthSequence scenario="p9-fixed" />
+</Solution>
+
+Încearcă și variantele V1–V4 ale problemei 9 din setul de pe Moodle (nerezolvate aici). Teoria: [Interogare–răspuns cu cheie publică](/cryptography/user-authentication/challenge-response-public-key/).
+
+## Problema 10. Criptarea separată a câmpurilor
+
+1. $A \to B: E_B(r_A, \mathrm{ID}_A)$
+2. $B \to A: E_A(r_A, \mathrm{ID}_B), E_A(r_B)$
+3. $A \to B: E_B(r_B)$
+
+A decriptează independent cele două componente ale mesajului 2. Din prima verifică $r_A$ și identitatea verificatorului ales; din a doua extrage $r_B$. B verifică $r_B$ în mesajul 3. A inițiază legitim o sesiune cu C.
+
+a) Construiește atacul. Ce componentă a mesajului 2 trebuie înlocuită și cum o construiește C?
+
+b) De ce nu ajunge că ambele componente sunt criptate cu cheia publică a lui A?
+
+c) Reorganizează mesajul 2 astfel încât substituția să nu mai permită atacul.
+
+<Solution>
+După I.1, C cunoaște $r_A$. După II.2, are două criptotexte separate, dar nu cunoaște $r_B$. Poate cripta singur $(r_A, \mathrm{ID}_C)$, pentru că cheia publică a lui A este la îndemâna oricui.
+
+<AuthSequence scenario="p10-attack" />
+
+În I.2, prima componentă, $E_A(r_A, \mathrm{ID}_C)$, este **construită** de C; a doua, $E_A(r_B)$, este **copiată** din II.2. A verifică separat $(r_A, \mathrm{ID}_C)$, apoi extrage $r_B$ din a doua componentă. După I.3, C află $r_B$ și construiește ultimul mesaj pentru B.
+
+**De ce reușește.** Primul criptotext din I.2 este perfect valid: oricine îl poate construi, cheia de criptare fiind publică. Al doilea vine, în această execuție, de la B, dar nu este legat de primul, iar A nu are nicio verificare care să observe combinația. B primește în II.3 propriul nonce $r_B$ și acceptă A.
+
+**Corecție.** Cele trei câmpuri intră într-un singur tuplu criptat, $E_A(r_A, r_B, \mathrm{ID}_B)$, decriptat și verificat integral înainte de mesajul 3. Ca să înlocuiască $\mathrm{ID}_B$ cu $\mathrm{ID}_C$, C ar avea nevoie de $r_B$, care încă nu i-a fost dezvăluit. Copierea mesajului întreg duce la respingere, din cauza identității:
+
+<AuthSequence scenario="p10-fixed" />
+
+În modelul adoptat, câmpurile unui criptotext nu pot fi modificate util fără textul necesar; simpla alăturare a unor criptotexte independente nu oferă această legătură.
+</Solution>
+
+Încearcă și variantele V1–V4 ale problemei 10 din setul de pe Moodle (nerezolvate aici). Teoria: [Interogare–răspuns cu cheie publică](/cryptography/user-authentication/challenge-response-public-key/).
+
+## Problema 11. Confirmarea tardivă
+
+1. $A \to B: E_B(r_A, \mathrm{ID}_A)$
+2. $B \to A: E_A(r_A, r_B)$
+3. $A \to B: E_B(r_B, \mathrm{ID}_A)$
+4. $B \to A: E_A(r_A, r_B, \mathrm{ID}_B)$
+
+A verifică $r_A$ la pasul 2, dar autentifică verificatorul abia după pasul 4, când verifică $r_A$, $r_B$ și identitatea așteptată. B autentifică solicitantul la pasul 3, verificând $r_B$ și $\mathrm{ID}_A$, apoi trimite mesajul 4. A inițiază legitim o sesiune cu C.
+
+a) Construiește intercalarea astfel încât ambele sesiuni să se încheie.
+
+b) De ce nu repară vulnerabilitatea verificarea completă din mesajul 4?
+
+c) Ce verificare trebuie mutată înaintea mesajului 3?
+
+<Solution>
+În sesiunea I, A îl alege pe C ca partener; în sesiunea II, B crede că partenerul său este A. C intercalează primele trei mesaje ca în atacul lui Lowe, apoi produce o confirmare nouă.
+
+<AuthSteps scenario="p11-attack" />
+
+II.4 este interceptat, nu retransmis. I.4 este construit de C cu cheia publică a lui A, după ce a aflat $r_A$ din I.1 și $r_B$ din I.3.
+
+**La B.** În II.3 verifică $r_B$ și $\mathrm{ID}_A$, acceptă și trimite II.4. **La A.** În I.4, decriptarea dă $(r_A, r_B, \mathrm{ID}_C)$, exact valorile așteptate. Sesiunea pornită legitim cu C se încheie, iar în paralel B crede greșit că a vorbit cu A.
+
+**Cauza.** A verifică identitatea verificatorului după ce a trimis deja $r_B$ sub cheia publică a lui C. Din acel moment, C poate construi și confirmarea finală. Criptarea cu cheie publică nu este o semnătură.
+
+**Corecție.** $\mathrm{ID}_B$ intră în mesajul 2: $E_A(r_A, r_B, \mathrm{ID}_B)$, iar solicitantul îl compară cu partenerul ales înainte de mesajul 3. În sesiunea I, $\mathrm{ID}_B$ nu coincide cu $\mathrm{ID}_C$, deci A oprește execuția și nu dezvăluie $r_B$:
+
+<AuthSequence scenario="p11-fixed" />
+
+Mesajul 4 poate rămâne, dacă e nevoie de o confirmare a finalizării, dar singur nu repară intercalarea.
+</Solution>
+
+Încearcă și variantele V1–V4 ale problemei 11 din setul de pe Moodle (nerezolvate aici). Teoria: [Interogare–răspuns cu cheie publică](/cryptography/user-authentication/challenge-response-public-key/).
+
+## Recapitularea de pe slide-uri
+
+Slide-urile 91–92 încheie tema cu o comparație a protocoalelor și cinci idei finale, fără întrebări de evaluare. Iată unde găsești fiecare temă în curs și ce probleme o exersează:
+
+| Tema (slide-ul) | Lecția | Problemele |
+|---|---|---|
+| Parolă fixă: verificatorul stocat și canalul (91); hash cu salt unic și algoritmi pentru parole (92, ideea 2) | [Parole, hash și sare](/cryptography/user-authentication/passwords-and-salt/), [Ce este autentificarea](/cryptography/user-authentication/authentication-basics/) | 1, 2 |
+| Parolă de unică folosință, lanțul Lamport (91; 92, ideea 3) | [Parole de unică folosință](/cryptography/user-authentication/one-time-passwords/) | 3 |
+| Interogare–răspuns simetric: nonce unic, cheie comună (91); replay, reflectare, intercalare (92, ideea 4) | [Interogare–răspuns cu cheie simetrică](/cryptography/user-authentication/challenge-response-symmetric/) | 4–7 |
+| Cheie publică și semnături: identități și certificate validate (91) | [Interogare–răspuns cu cheie publică](/cryptography/user-authentication/challenge-response-public-key/) | 8–11 |
+| Dezvăluire zero: probă, provocare, răspuns (91; 92, ideea 5) | [Demonstrații cu dezvăluire zero: Fiat–Shamir](/cryptography/user-authentication/zero-knowledge/) | fără problemă în set |
+| Identitate, prospețime și contextul sesiunii (92, ideea 1) | [Ce este autentificarea](/cryptography/user-authentication/authentication-basics/) | toate, mai ales 4–11 |
+
+<Callout kind="note" title="Cum citești un atac prin intercalare">
+Întreabă de fiecare mesaj trimis de C: l-a **copiat** (criptotext opac, primit în altă sesiune) sau l-a **construit** (din valori pe care le știe deja)? Un mesaj construit cere ca toate câmpurile să fie cunoscute în acel moment. Apoi caută verificarea care ar fi trebuit să-l oprească: aproape mereu lipsește o identitate sau o etichetă din interiorul criptotextului.
+</Callout>

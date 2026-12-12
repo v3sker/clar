@@ -1,0 +1,173 @@
+# Module 7 exercises: every problem type of "Probleme practice la
+# Autentificarea utilizatorilor" (problems 1–11) with our own numbers and our
+# own protocol variants, after the 13 problem-type questions of m7-quiz.
+# Every key is checked in lib/auth/module7.test.ts; every protocol variant is
+# replayed in lib/auth/problems.ts. The professor's unsolved V1–V4 get no
+# answer keys, and their numbers and protocols are not reused.
+id: m7-exercises
+title: "Exerciții: autentificarea utilizatorilor"
+description: "Problemele din setul de evaluare, cu date și protocoale noi: spațiul parolelor, sarea, starea Lamport și atacuri prin intercalare."
+questions:
+  # --- problem 1: password spaces. Also m7-quiz#pw-space-18-5, #pw-online-limit, #entropy-7-of-20 ---
+  - id: pw-entropy-18-5
+    type: numeric
+    q: "Parolele de 5 caractere din 12 litere și 6 cifre, cu cel puțin o literă și cel puțin o cifră, sunt 1 632 960 și se aleg uniform. Care este entropia, în biți, cu două zecimale?"
+    answer: 20.64
+    tolerance: 0.005
+    explain: "Alegerea este uniformă pe $N = 1\\,632\\,960$ de parole, deci $H = \\log_2 N \\approx 20{,}64$ biți. Răspunsul 20,85 este $5 \\log_2 18$: ignoră regula și numără și șirurile excluse."
+    tags: [exam]
+
+  - id: pw-half-tries-18-5
+    type: numeric
+    q: "Pentru aceleași $N = 1\\,632\\,960$ parole, câte încercări distincte trebuie, cel puțin, pentru o probabilitate de succes de minimum 50 %?"
+    answer: 816480
+    explain: "Cu $q$ încercări distincte, $P = q/N$, deci $q_{min} = \\lceil N/2 \\rceil = 816\\,480$. Răspunsul 1 632 960 este numărul încercărilor pentru certitudine."
+    tags: [exam]
+
+  - id: pw-prob-1000
+    type: numeric
+    q: "Pentru aceleași $N = 1\\,632\\,960$ parole, care este probabilitatea de succes după 1000 de încercări distincte, în procente, cu patru zecimale?"
+    answer: 0.0612
+    tolerance: 0.00005
+    explain: "$P = 1000 / 1\\,632\\,960 \\approx 0{,}000612 = 0{,}0612\\,\\%$. Răspunsul 0,000612 este aceeași valoare, dar ca fracție, nu în procente."
+    tags: [exam]
+
+  - id: pw-seven-digits-half
+    type: numeric
+    q: "Parole de exact 7 cifre zecimale (zerourile inițiale sunt permise), cu cel puțin o cifră nenulă, alese uniform. Câte încercări distincte trebuie, cel puțin, pentru o probabilitate de succes de minimum 50 %?"
+    answer: 5000000
+    explain: "$N = 10^7 - 1 = 9\\,999\\,999$, iar $\\lceil N/2 \\rceil = 5\\,000\\,000$. Rotunjirea în jos, 4 999 999, dă doar $49{,}999995\\,\\%$."
+    tags: [exam]
+
+  # --- problem 2: salt and offline cost. Also m7-quiz#salt-cost-four-salts, #salted-equal-digests, #salted-dictionary-cost ---
+  - id: salt-cleartext
+    type: single
+    q: "Un adversar interceptează parola lui B în clar, pe un canal neprotejat. Contul lui B are sare unică și Argon2id. Ce îl oprește să se autentifice ca B?"
+    options:
+      - "Sarea, pe care adversarul nu o cunoaște"
+      - "Costul Argon2id, care îl obligă să calculeze multe hash-uri"
+      - "Nimic din stocare: trimite parola, iar verificatorul aplică singur sarea și costul"
+      - "Faptul că digestul nu se poate inversa"
+    answer: 2
+    explain: "Sarea și costul protejează tabelul stocat, nu o parolă deja aflată: verificatorul face el calculul pentru oricine trimite parola corectă. Împotriva interceptării ajută canalul protejat (TLS cu verificarea serverului)."
+    tags: [exam]
+
+  # --- problem 3: Lamport state. Also m7-quiz#lamport-trace-9, #lamport-hash-count, #lamport-accept ---
+  - id: lamport-trace-9-next
+    type: single
+    q: "Continuarea întrebării cu $n_{max} = 9$: după mesajele $(1, w_8)$, $(2, w_8)$, $(2, w_6)$, $(3, w_7)$, $(2, w_7)$, starea este $(3, 6, w_7)$. Ce pereche $(i, v)$ acceptă verificatorul acum?"
+    options:
+      - "$(4, w_6)$"
+      - "$(3, w_5)$"
+      - "$(2, w_6)$"
+      - "$(3, w_6)$"
+    answer: 3
+    explain: "Trebuie sesiunea $i = 3$ și $h(v) = H = w_7$, deci $v = w_6$. $(4, w_6)$ presupune că și $(3, w_7)$, respinsă, a consumat o sesiune, iar $w_5$ sare o verigă."
+    tags: [exam]
+
+  # --- problem 4: role switching. Also m7-quiz#role-switch-mac-order ---
+  - id: role-switch-peer-id
+    type: single
+    q: "Varianta problemei 4: mesajul 3 este $r_U, E_k(r_V, \\mathrm{ID}_V)$, mesajul 4 este $E_k(r_U, \\mathrm{ID}_U)$; fiecare destinatar își verifică nonce-ul și propria identitate. C repetă intercalarea din problema 4. Ce se întâmplă în I.3?"
+    options:
+      - "B acceptă: criptotextul conține $r_B^{(I)}$"
+      - "B respinge: găsește $\\mathrm{ID}_A$ unde așteaptă $\\mathrm{ID}_B$"
+      - "B respinge: $r_B^{(II)}$ nu este nonce-ul lui din sesiunea I"
+      - "C nu poate trimite I.3, pentru că nu are cheia"
+    answer: 1
+    explain: "În II.3, B vorbește cu „A”, deci criptează $(r_B^{(I)}, \\mathrm{ID}_A)$; în I.3, ca verificator, cere $\\mathrm{ID}_B$. C poate copia mesajul, dar nu-i poate schimba câmpurile; $r_U$ nu se verifică la pasul 3."
+    tags: [exam]
+
+  # --- problem 5: common identifiers. Also m7-quiz#common-id-order ---
+  - id: sender-id-fix
+    type: single
+    q: "Protocolul $\\mathrm{ID}_A, r_A$; $r_B, E_k(\\mathrm{ID}_A, r_A)$; $E_k(\\mathrm{ID}_A, r_B)$ cade la atacul cu două sesiuni. Ce modificare oprește copierea răspunsului lui B în mesajul 3?"
+    options:
+      - "Fiecare criptare poartă identitatea emitentului: $E_k(\\mathrm{ID}_B, r_A)$ în mesajul 2, $E_k(\\mathrm{ID}_A, r_B)$ în mesajul 3"
+      - "Ambele criptări poartă $(\\mathrm{ID}_A, \\mathrm{ID}_B)$, în această ordine"
+      - "A retrimite $r_A$ în clar, lângă mesajul 3"
+      - "B alege nonce-uri de 128 de biți în loc de 64"
+    answer: 0
+    explain: "Răspunsul lui B poartă acum $\\mathrm{ID}_B$, iar în mesajul 3 B cere $\\mathrm{ID}_A$, deci copia e respinsă. Perechea comună $(\\mathrm{ID}_A, \\mathrm{ID}_B)$ este chiar protocolul din problema 5, tot vulnerabil; nonce-urile mai lungi nu ajută, C nu ghicește nimic."
+    tags: [exam]
+
+  # --- problem 6: encrypted challenges. Also m7-quiz#oracle-when-learns ---
+  - id: oracle-challenge-id
+    type: single
+    q: "Varianta problemei 6 în care B trimite interogarea ca $E_k(r_B, \\mathrm{ID}_B)$ (mesajul 1 rămâne $\\mathrm{ID}_A, E_k(r_A)$). C are $T = E_k(r_{ant})$ și încearcă atacul cu două sesiuni. Unde se oprește?"
+    options:
+      - "La II.1: decriptarea dă $(r_B^{(I)}, \\mathrm{ID}_B)$, nu un singur nonce, deci formatul nu se potrivește"
+      - "Nu se oprește: în II.2 B dezvăluie $r_B^{(I)}$"
+      - "La I.1: B recunoaște că $T$ este vechi"
+      - "La I.3: valoarea trimisă nu coincide cu $r_B^{(I)}$"
+    answer: 0
+    explain: "Codificarea este neambiguă, deci un tuplu nu trece drept nonce, iar B nu decriptează pentru C. B nu ține evidența criptotextelor primite, așa că $T$ trece la I.1; separarea vine din formatul diferit al celor două interogări."
+    tags: [exam]
+
+  # --- problem 7: nonce transformations. Also m7-quiz#xor-compensating-07 ---
+  - id: rotation-compensating
+    type: text
+    format: hex
+    q: "Octeți. Mesajul 2 este $r_B, E_k(\\mathrm{rotl}_1(r_A))$ (rotire la stânga cu un bit), mesajul 3 este $E_k(\\overline{r_B})$ (complementul bit cu bit). B acceptă orice octet ca interogare. Pentru $r_B^{(I)} = \\texttt{9E}$, ce interogare $r_C^{(II)}$ trimite C în a doua sesiune? Un octet (2 cifre hex)."
+    answer: "B0"
+    explain: "B va cripta $\\mathrm{rotl}_1(r_C^{(II)})$, care trebuie să fie $\\overline{\\texttt{9E}} = \\texttt{61}$; rotind înapoi spre dreapta, $r_C^{(II)} = \\texttt{B0}$. Răspunsul 61 uită rotirea, iar C2 rotește în sensul greșit."
+    tags: [exam]
+
+  - id: xor-why
+    type: single
+    q: "De ce nu separă rolurile două măști XOR publice diferite, $d_1 \\ne d_2$, ca în problema 7?"
+    options:
+      - "Pentru că XOR-ul nu este o criptare sigură"
+      - "Pentru că B criptează determinist, deci C poate recalcula criptotextul"
+      - "Pentru că $v \\mapsto v \\oplus d_1$ și $v \\mapsto v \\oplus d_2$ sunt bijecții pe aceleași șiruri: orice valoare cerută într-un rol se obține în celălalt cu o interogare potrivită"
+      - "Pentru că nonce-urile sunt prea scurte"
+    answer: 2
+    explain: "C alege interogarea astfel încât transformarea dintr-un rol să dea valoarea cerută în celălalt. Atacul nu cere criptare deterministă: C copiază criptotextul emis de B; lungimea nonce-urilor nu contează."
+    tags: [exam]
+
+  # --- problem 8: identities at the ends. Also m7-quiz#ends-order ---
+  - id: ends-fix
+    type: single
+    q: "Varianta $E_B(\\mathrm{ID}_A, r_A)$; $E_A(r_B, r_A)$; $E_B(\\mathrm{ID}_A, r_B)$ cade la atacul lui Lowe. Ce schimbare a unui singur mesaj îl oprește?"
+    options:
+      - "Mesajul 2 devine $E_A(r_B, r_A, \\mathrm{ID}_A)$"
+      - "Mesajul 3 devine $E_B(\\mathrm{ID}_A, \\mathrm{ID}_B, r_B)$"
+      - "Mesajul 1 devine $E_B(\\mathrm{ID}_A, \\mathrm{ID}_B, r_A)$"
+      - "Mesajul 2 devine $E_A(r_B, r_A, \\mathrm{ID}_B)$, iar A verifică identitatea"
+    answer: 3
+    explain: "Lui A îi lipsește identitatea verificatorului în mesajul 2: cu $\\mathrm{ID}_B$ acolo, A vede că nu vorbește cu C și nu dezvăluie $r_B$. $\\mathrm{ID}_A$ în mesajul 2 este greșeala din problema 8, iar identitățile din mesajele 1 și 3 C le recriptează."
+    tags: [exam]
+
+  # --- problem 9: identity in clear. Also m7-quiz#clear-id-what-changes ---
+  - id: clear-claimant-id
+    type: single
+    q: "Varianta: $\\mathrm{ID}_A, E_B(r_A)$; $E_A(r_A, r_B, \\mathrm{ID}_B)$; $E_B(r_B)$. Identitatea solicitantului circulă în clar, iar a verificatorului în criptotext. A pornește o sesiune cu C. Unde se oprește atacul de tip Lowe?"
+    options:
+      - "La II.1: B observă că $\\mathrm{ID}_A$ nu este criptat"
+      - "La I.2: A găsește $\\mathrm{ID}_B$ în criptotext, unde așteaptă $\\mathrm{ID}_C$"
+      - "Nu se oprește: C schimbă identitatea din clar"
+      - "La II.3: B nu-și găsește nonce-ul"
+    answer: 1
+    explain: "În clar e doar identitatea solicitantului, pe care C o poate declara oricum; cea care contează, a verificatorului, e în tuplu, deci A respinge. B nu verifică dacă identitatea este criptată."
+    tags: [exam]
+
+  # --- problem 10: separately encrypted fields. Also m7-quiz#separate-fields-which ---
+  - id: separate-fields-count
+    type: numeric
+    q: "Varianta: mesajul 2 este $E_A(r_A), E_A(\\mathrm{ID}_B), E_A(r_B)$, iar A verifică fiecare componentă separat. În atacul de tip Lowe, câte dintre cele trei componente ale mesajului 2 către A trebuie să le construiască C singur (cel mai mic număr)?"
+    answer: 1
+    explain: "Doar $E_A(\\mathrm{ID}_C)$; $E_A(r_A)$ și $E_A(r_B)$ se copiază din răspunsul lui B. Răspunsul 2 construiește inutil și $E_A(r_A)$, iar 0 ar lăsa $\\mathrm{ID}_B$, pe care A îl respinge."
+    tags: [exam]
+
+  # --- problem 11: late confirmation. Also m7-quiz#late-confirm-built ---
+  - id: late-confirm-earliest
+    type: single
+    q: "Varianta problemei 11 cu mesajul 4 $E_A(r_A, \\mathrm{ID}_B)$; A verifică identitatea verificatorului doar la pasul 4. După care mesaj al sesiunii I are C tot ce îi trebuie ca să construiască $E_A(r_A, \\mathrm{ID}_C)$?"
+    options:
+      - "I.1"
+      - "I.3"
+      - "II.4"
+      - "Niciodată: nu are cheia privată a lui A"
+    answer: 0
+    explain: "Confirmarea nu mai conține $r_B$, iar $r_A$ îl află din I.1, decriptat cu propria cheie; criptarea pentru A o poate face oricine. I.3 ar fi momentul pentru confirmarea din problema 11, care cere și $r_B$."
+    tags: [exam]
