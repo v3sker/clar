@@ -1,10 +1,236 @@
 ---
 title: "Interogare–răspuns cu cheie publică și semnături"
-description: "Needham–Schroeder, atacul lui Lowe și autentificarea prin semnături."
+description: "Decriptare sau semnătură ca dovadă, Needham–Schroeder și atacul lui Lowe, un protocol ISO defect și autentificarea cu certificate."
 overview:
-  - "Needham–Schroeder, atacul lui Lowe și autentificarea prin semnături."
-draft: true
-sources: ["Protocoale de autentificare a utilizatorilor", "Probleme practice la Autentificarea utilizatorilor"]
+  - "Cum dovedești că ai cheia privată: prin decriptare sau prin semnătură."
+  - "Cum păcălește Lowe protocolul Needham–Schroeder și ce identificator îl repară."
+  - "De ce un protocol cu semnături se rupe dacă mesajele nu sunt înlănțuite."
+  - "Ce verifică destinatarul unui certificat, al unui marcaj temporal și al unei semnături."
+duration: 25
+draft: false
+sources:
+  - "Protocoale de autentificare a utilizatorilor, slide-urile 54–68 și 91"
+  - "Diffie, van Oorschot, Wiener, Authentication and authenticated key exchanges (1992), §6"
+  - "Menezes, van Oorschot, Vanstone, Handbook of Applied Cryptography, §10.3.3 și §10.5"
 ---
 
-În pregătire.
+## Introducere
+
+În [lecția precedentă](/cryptography/user-authentication/challenge-response-symmetric/), A și B aveau aceeași cheie secretă. Cu cheie publică nu mai e nevoie: A are perechea $(pk_A, sk_A)$, iar oricine poate cunoaște $pk_A$. Cum dovedește A că are $sk_A$, fără s-o arate?
+
+Sunt două căi:
+
+- **Decriptare:** B criptează o interogare pentru A; numai deținătorul cheii private o recuperează.
+- **Semnătură:** A semnează interogarea; B verifică semnătura cu cheia publică.
+
+B trebuie să știe sau să poată valida că $pk_A$ chiar este cheia lui A.
+
+## Dovada prin decriptare
+
+<Example title="A decriptează un nonce">
+$E_A$ este criptarea sub cheia publică a lui A. B trimite un nonce ascuns, A îl întoarce.
+
+<AuthSequence scenario="pk-uni" />
+
+Numai A putea afla $r_B$, deci răspunsul dovedește că A are cheia privată și că este activ acum.
+</Example>
+
+<Callout kind="def" title="Unilateral cu decriptare">
+$$
+\begin{aligned}
+B \to A:&\ E_A(\mathrm{ID}_B, r_B) \\
+A \to B:&\ r_B
+\end{aligned}
+$$
+
+A verifică identificatorul înainte să răspundă; B verifică nonce-ul.
+</Callout>
+
+<Callout kind="warn">
+Cine decriptează orice și întoarce rezultatul devine un **oracol de decriptare**: adversarul îi poate da un criptotext interceptat din altă parte și primește textul în clar. De aceea contează ce verifică A înainte să răspundă.
+</Callout>
+
+Pentru autentificare reciprocă, fiecare parte criptează un nonce sub cheia celeilalte:
+
+<AuthSequence scenario="pk-mutual" />
+
+## Needham–Schroeder
+
+Protocolul **Needham–Schroeder cu cheie publică** are aceeași idee, în trei mesaje. $E_B$ este criptarea sub cheia publică a lui B.
+
+<Example title="Rulare corectă">
+<AuthSequence scenario="ns-honest" />
+
+A trimite $r_A$; B îl întoarce împreună cu $r_B$; A întoarce $r_B$. Fiecare parte arată că poate recupera nonce-ul trimis de cealaltă, fără să-și divulge cheia privată.
+</Example>
+
+<Callout kind="def" title="Needham–Schroeder (forma originală)">
+$$
+\begin{aligned}
+A \to B:&\ E_B(r_A, \mathrm{ID}_A) \\
+B \to A:&\ E_A(r_A, r_B) \\
+A \to B:&\ E_B(r_B)
+\end{aligned}
+$$
+</Callout>
+
+Mesajul 2 nu spune **cine** l-a creat. Aici este problema.
+
+## Atacul lui Lowe
+
+<Example title="C vorbește cu A și, în același timp, se dă drept A față de B">
+A începe, perfect corect, o sesiune cu C (un participant cu propria pereche de chei). C folosește ce primește ca să deschidă o sesiune cu B în numele lui A. Parcurge cele șase mesaje:
+
+<AuthSteps scenario="lowe" />
+
+La final, B crede că vorbește cu A. A crede că vorbește cu C, ceea ce este adevărat. C nu a avut niciodată nevoie de $sk_A$ și nu a spart nimic: A a decriptat pentru el.
+</Example>
+
+Corecția lui Lowe adaugă identificatorul lui B în mesajul 2:
+
+$$
+\begin{aligned}
+A \to B:&\ E_B(r_A, \mathrm{ID}_A) \\
+B \to A:&\ E_A(r_A, r_B, \mathrm{ID}_B) \\
+A \to B:&\ E_B(r_B)
+\end{aligned}
+$$
+
+<AuthSequence scenario="lowe-fixed" />
+
+<Callout kind="key">
+Datele care dau contextul (rol, identitate, sesiune) trebuie legate criptografic de mesaj. A compară identitatea din mesaj cu partenerul **ales de el**, înainte să trimită $r_B$.
+</Callout>
+
+<Callout kind="warn">
+Criptarea ascunde nonce-ul, dar nu spune de la cine vine mesajul: oricine poate cripta cu cheia publică a lui A.
+</Callout>
+
+## Un protocol ISO cu operații cu cheia privată
+
+Slide-urile prezintă și un protocol în care $D_X$ este operația cu cheia privată a lui X (matematic, o semnătură: oricine are cheia publică o poate verifica și citi).
+
+<Callout kind="slide-erratum">
+Slide-ul 61 dă mesajul 3 ca $r'_A, \mathrm{ID}_B, D_A(r_A, r'_A, \mathrm{ID}_B)$; valoarea corectă este $r'_A, \mathrm{ID}_B, D_A(r'_A, r_B, \mathrm{ID}_B)$, cu nonce-ul lui B în interior. Slide-ul 62 dă ca ultim mesaj $D_A(r_A, r'_C, \mathrm{ID}_B)$, pe care nimeni nu-l poate produce; mesajul corect este cel semnat de A în a doua sesiune, $D_A(r_A, r_B, \mathrm{ID}_B)$, iar în mesajul al patrulea apare $\mathrm{ID}_B$, nu $\mathrm{ID}_A$ (lib/auth/protocols.ts; forma corectă urmează Diffie, van Oorschot și Wiener, 1992, §6).
+</Callout>
+
+<Example title="De ce forma de pe slide nu merge">
+Dacă mesajul 3 nu conține nimic de la B, B nu are ce verifica. C retrimite mesajele 1 și 3 dintr-o sesiune veche, fără nicio cheie:
+
+<AuthSequence scenario="iso-printed-replay" />
+</Example>
+
+Forma corectă este o versiune preliminară a standardului ISO:
+
+$$
+\begin{aligned}
+A \to B:&\ \mathrm{ID}_A, r_A \\
+B \to A:&\ r_B, \mathrm{ID}_A, D_B(r_B, r_A, \mathrm{ID}_A) \\
+A \to B:&\ r'_A, \mathrm{ID}_B, D_A(r'_A, r_B, \mathrm{ID}_B)
+\end{aligned}
+$$
+
+Acum reluarea nu mai merge: B caută $r_B$. Dar în mesajul 3, A pune un nonce **nou**, $r'_A$, în locul lui $r_A$. Aici intră intercalarea:
+
+<Example title="A semnează, fără să știe, răspunsul pe care îl cere B">
+<AuthSteps scenario="iso-attack" />
+
+Mesajul al doilea al lui A (ca respondent) are exact forma mesajului 3. Chiar și identificatorii din semnături sunt corecți.
+</Example>
+
+<Callout kind="def" title="Forma finală: mesajul 3 semnează ambele nonce-uri">
+$$
+\begin{aligned}
+A \to B:&\ \mathrm{ID}_B, D_A(r_A, r_B, \mathrm{ID}_B)
+\end{aligned}
+$$
+
+B cere ca prima valoare să fie chiar $r_A$ din mesajul 1, iar a doua $r_B$ din mesajul 2. Așa procedează mecanismul reciproc din ISO/IEC 9798-3.
+</Callout>
+
+<AuthSequence scenario="iso-attack-fixed" />
+
+<Callout kind="warn">
+Fragmente autentice nu înseamnă automat acord asupra identității și sesiunii. Mesajele unei rulări trebuie **înlănțuite**: fiecare se referă la valorile celor dinainte.
+</Callout>
+
+## Semnături, certificate și marcaj temporal
+
+B are nevoie de cheia publică autentică a lui A. Un **certificat** leagă identificatorul de cheie, cu semnătura unei autorități de certificare de încredere T:
+
+$$
+\begin{aligned}
+\mathrm{cert}_A = (pk_A, \mathrm{ID}_A, S_T(pk_A, \mathrm{ID}_A))
+\end{aligned}
+$$
+
+<Example title="Un singur mesaj semnat">
+<AuthSequence scenario="sign-time" />
+</Example>
+
+<Callout kind="def" title="Semnătură cu marcaj temporal">
+$$
+\begin{aligned}
+A \to B:&\ (\mathrm{cert}_A, t_A, \mathrm{ID}_B, \\
+&\ \phantom{(} S_A(t_A, \mathrm{ID}_B))
+\end{aligned}
+$$
+
+B verifică patru lucruri:
+
+1. marcajul $t_A$ este încă valabil;
+2. $\mathrm{ID}_B$ este identificatorul său;
+3. certificatul $\mathrm{cert}_A$ este autentic;
+4. semnătura $S_A(t_A, \mathrm{ID}_B)$ se verifică cu cheia publică a lui A.
+</Callout>
+
+<Callout kind="warn">
+O semnătură validă nu ajunge. Dacă B sare peste identificator, un mesaj pe care A l-a semnat pentru C poate fi retrimis la B. Ca la orice marcaj temporal, B trebuie să respingă și duplicatele.
+</Callout>
+
+## Semnături și nonce-uri
+
+Fără ceasuri sincronizate, B trimite un nonce și A îl semnează.
+
+<Example title="Unilateral, apoi reciproc">
+<AuthSequence scenario="sign-nonce" />
+
+Pentru autentificare reciprocă, A trimite și un nonce al său, iar B răspunde cu a doua semnătură:
+
+<AuthSequence scenario="sign-mutual" />
+</Example>
+
+<Callout kind="def" title="Autentificare cu semnături">
+**Unilateral:** $B \to A: r_B$; $A \to B: (\mathrm{cert}_A, \mathrm{ID}_B, S_A(r_B, \mathrm{ID}_B))$. B verifică nonce-ul, identificatorul, certificatul și semnătura.
+
+**Reciproc:** $B \to A: r_B$; $A \to B: (\mathrm{cert}_A, r_A, \mathrm{ID}_B, S_A(r_B, \mathrm{ID}_B))$; $B \to A: (\mathrm{cert}_B, \mathrm{ID}_A, S_B(r_A, \mathrm{ID}_A))$.
+</Callout>
+
+<Callout kind="note" title="Dincolo de slide-uri">
+Aici A semnează doar valori alese de B (nonce-ul și identificatorul). Varianta din ISO/IEC 9798-3 redată în *Handbook of Applied Cryptography* pune în semnătură și nonce-ul propriu al semnatarului, ca să nu semneze un șir dictat integral de celălalt.
+</Callout>
+
+## Ce protejează fiecare
+
+| Familie | Cum autentifică | Ce trebuie protejat |
+|---|---|---|
+| Parolă fixă | compară secretul sau verificatorul | stocarea și canalul |
+| Parolă de unică folosință | valoare acceptată o singură dată | sincronizarea, invalidarea, frauda de sesiune |
+| Interogare–răspuns simetric | criptare sau MAC al provocării | nonce unic și cheia comună |
+| Cheie publică sau semnătură | decriptare sau semnare cu cheia privată | identitățile și certificatele validate |
+| Demonstrație cu dezvăluire zero | probă, provocare, răspuns | completitudine, soliditate, simulabilitate |
+
+## Verifică-te
+
+<Check q="m7-quiz#lowe-order" />
+
+<Check q="m7-quiz#signature-wrong-recipient" />
+
+## Sarcină
+
+În [problemele modulului](/cryptography/user-authentication/problems/), problemele 8–11 lucrează atacuri de tip Lowe pe variante ale lui Needham–Schroeder.
+
+## Resurse suplimentare
+
+- Diffie, van Oorschot, Wiener, [*Authentication and authenticated key exchanges*](https://people.scs.carleton.ca/~paulv/papers/sts-final.pdf): atacul asupra versiunii preliminare ISO (§6) și principii de proiectare (§7).
+- [*Handbook of Applied Cryptography*, capitolul 10](https://cacr.uwaterloo.ca/hac/about/chap10.pdf): mecanismele cu semnături din ISO/IEC 9798-3.
