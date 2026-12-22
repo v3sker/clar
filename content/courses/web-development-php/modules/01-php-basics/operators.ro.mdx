@@ -1,0 +1,194 @@
+---
+title: "Operatori"
+description: "Calcule, comparații și condiții logice, cu diferența care contează cel mai mult: =, == și ===."
+overview:
+  - "Operatorii aritmetici, inclusiv restul `%` și puterea `**`."
+  - "Formele scurte `+=`, `-=`, `++` și `--`."
+  - "Diferența dintre `=`, `==` și `===`."
+  - "Operatorii logici și ordinea operațiilor."
+duration: 18
+draft: false
+sources:
+  - "Tema 1, slide-urile 41–49"
+---
+
+## Introducere
+
+Adaugi la coș două produse de 20 lei și unul de 100. Casierul spune 140. Programul tău spune 240. Amândoi au adunat și au înmulțit aceleași numere, dar în altă ordine.
+
+<PhpSandbox title="140 sau 240?">
+
+```php index.php
+<?php
+echo 100 + 20 * 2, "\n";
+echo (100 + 20) * 2;
+```
+
+```text output
+140
+240
+```
+
+</PhpSandbox>
+
+Înmulțirea se face înaintea adunării, ca la matematică. Parantezele schimbă ordinea. Când ai dubii, pune-le: ajută și pe cel care citește.
+
+## Aritmetică
+
+| Operator | Operație | Exemplu | Rezultat |
+| --- | --- | --- | --- |
+| `+` | adunare | `10 + 3` | 13 |
+| `-` | scădere | `10 - 3` | 7 |
+| `*` | înmulțire | `10 * 3` | 30 |
+| `/` | împărțire | `10 / 4` | 2.5 |
+| `%` | restul împărțirii întregi | `10 % 3` | 1 |
+| `**` | ridicare la putere | `2 ** 3` | 8 |
+
+Restul pare exotic până îl folosești. Ai 50 de caiete și cutii de câte 12:
+
+<PhpSandbox title="Cutii și rest">
+
+```php index.php {4}
+<?php
+$caiete = 50;
+$peCutie = 12;
+$rest = $caiete % $peCutie;
+$cutii = ($caiete - $rest) / $peCutie;
+echo "$cutii cutii și $rest caiete în plus";
+```
+
+```text output
+4 cutii și 2 caiete în plus
+```
+
+</PhpSandbox>
+
+## Actualizare pe scurt
+
+`$total += 20` înseamnă `$total = $total + 20`. La fel funcționează `-=`, `*=` și `/=`. Pentru plus sau minus 1 există `$cantitate++` și `$cantitate--`.
+
+<PhpSandbox title="Coșul se schimbă">
+
+```php index.php
+<?php
+$total = 100;
+$total += 20;
+$total -= 10;
+echo "Total: $total\n";
+
+$cantitate = 2;
+$cantitate++;
+echo "Cantitate: $cantitate\n";
+$cantitate--;
+echo "Cantitate: $cantitate";
+```
+
+```text output
+Total: 110
+Cantitate: 3
+Cantitate: 2
+```
+
+</PhpSandbox>
+
+## Trei semne care seamănă
+
+| Scriere | Ce face |
+| --- | --- |
+| `$pret = 120` | **atribuie** valoarea 120 |
+| `$pret == "120"` | compară valorile și poate converti tipurile |
+| `$pret === "120"` | compară valoarea **și** tipul |
+
+<PhpSandbox title="Comparații">
+
+```php index.php {3-4}
+<?php
+$pret = 120;
+var_dump($pret == "120");
+var_dump($pret === "120");
+var_dump($pret !== "120");
+var_dump($pret > 100);
+```
+
+```text output
+bool(true)
+bool(false)
+bool(true)
+bool(true)
+```
+
+</PhpSandbox>
+
+<Callout kind="key">
+Folosește `===` și `!==` din reflex. Alege `==` doar când chiar vrei conversia.
+</Callout>
+
+## Condiții combinate
+
+| Operator | Adevărat când |
+| --- | --- |
+| `&&` | ambele condiții sunt adevărate |
+| `\|\|` | cel puțin una este adevărată |
+| `!` | condiția este falsă |
+
+<PhpSandbox title="Se poate vinde?">
+
+```php index.php
+<?php
+$stoc = 5;
+$activ = true;
+var_dump($stoc > 0 && $activ);
+var_dump($stoc > 100 || $activ);
+var_dump(!$activ);
+```
+
+```text output
+bool(true)
+bool(true)
+bool(false)
+```
+
+</PhpSandbox>
+
+La text combinat cu un calcul, pune calculul în paranteze: `"Total: " . (100 + 20)` dă `Total: 120`.
+
+## Exersează
+
+<PhpExercise title="Minute în ore">
+
+`date.php` definește `$minute`. Afișează durata sub forma `2 h 15 min`. Folosește `%`.
+
+```php index.php
+<?php
+require "date.php";
+
+echo "$minute min";
+```
+
+```php date.php
+<?php
+$minute = 135;
+```
+
+```php solution:index.php
+<?php
+require "date.php";
+
+$rest = $minute % 60;
+$ore = ($minute - $rest) / 60;
+echo "$ore h $rest min";
+```
+
+```yaml tests
+- { name: "135 de minute", output: "2 h 15 min" }
+- { name: "60 de minute", files: { date.php: "<?php $minute = 60;" }, output: "1 h 0 min" }
+- { name: "45 de minute", files: { date.php: "<?php $minute = 45;" }, output: "0 h 45 min" }
+```
+
+</PhpExercise>
+
+## Verifică-te
+
+<Check q="m1-quiz#precedence-output" />
+
+<Check q="m1-quiz#strict-compare" />

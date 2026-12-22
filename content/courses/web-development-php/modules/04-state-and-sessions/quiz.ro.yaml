@@ -1,0 +1,301 @@
+id: m4-quiz
+title: "Test: sesiuni, cookie-uri și conturi"
+description: "Starea între cereri, parole, fișiere, CSRF și pagini protejate. Ultimele întrebări cer cod."
+questions:
+  - id: where-to-keep
+    type: single
+    tags: [exam]
+    q: "Unde păstrezi informația că utilizatorul curent este administrator?"
+    options:
+      - "Într-un cookie `role=admin`, cu `HttpOnly`."
+      - "Într-un câmp ascuns din fiecare formular."
+      - "În sesiune, pusă de server după verificarea parolei."
+      - "În URL, ca parametru `role`."
+    answer: 2
+    explain: "Cookie-ul, câmpul ascuns și URL-ul pot fi modificate de utilizator. `HttpOnly` oprește citirea din JavaScript, nu editarea de către proprietarul browserului."
+  - id: variable-between-requests
+    type: single
+    tags: [exam]
+    q: "`a.php` conține `$nume = \"Ana\";`. Utilizatorul deschide apoi `b.php`, care afișează `$nume`. Ce se întâmplă?"
+    options:
+      - "Apare „Ana”, pentru că variabila este globală."
+      - "Variabila nu există în `b.php`."
+      - "Apare „Ana” dacă ambele fișiere sunt în același folder."
+      - "Apare „Ana” doar până la închiderea browserului."
+    answer: 1
+    explain: "Fiecare cerere pornește o execuție nouă, iar variabilele dispar la finalul ei. „Global” înseamnă vizibil în tot scriptul curent, nu între cereri."
+  - id: session-travels
+    type: single
+    tags: [exam]
+    q: "Ce trimite browserul la fiecare cerere când folosești o sesiune PHP obișnuită?"
+    options:
+      - "Doar identificatorul sesiunii, într-un cookie."
+      - "Tot tabloul `$_SESSION`, criptat."
+      - "Numele și parola utilizatorului."
+      - "Nimic; serverul recunoaște calculatorul."
+    answer: 0
+    explain: "Datele rămân pe server. Identificatorul le găsește, exact ca un număr de garderobă."
+  - id: session-start-place
+    type: single
+    q: "De ce `session_start()` trebuie apelat înainte de orice HTML?"
+    options:
+      - "Pentru că HTML-ul nu poate conține variabile de sesiune."
+      - "Pentru că altfel sesiunea se golește."
+      - "Pentru că este mai rapid."
+      - "Pentru că poate trimite un cookie, iar antetele pleacă înaintea corpului."
+    answer: 3
+    explain: "Odată ce a plecat o parte din corp, antetele nu mai pot fi adăugate și apare „headers already sent”."
+  - id: destroy-array
+    type: single
+    tags: [output, exam]
+    q: "Ce afișează codul?"
+    code: |
+      session_start();
+      $_SESSION["nume"] = "Ana";
+      session_destroy();
+      echo $_SESSION["nume"] ?? "nimeni";
+    options: ["`nimeni`", "`Ana`", "`NULL`", "`false`"]
+    answer: 1
+    explain: "`session_destroy()` distruge datele de pe server, dar nu golește tabloul din scriptul curent. La cererea următoare ar apărea „nimeni”."
+  - id: timeout-seconds
+    type: numeric
+    q: "Limita de inactivitate este `20 * 60`. Ultima accesare a fost la secunda 5000. Care este ultima valoare a lui `$now` la care sesiunea este încă validă, dacă expiră când `$now - $last > $limit`?"
+    answer: 6200
+    explain: "Limita este 1200 de secunde. La 6200, diferența este exact 1200, iar 1200 > 1200 este fals. La 6201 expiră."
+  - id: cookie-next-request
+    type: single
+    tags: [exam]
+    q: "Browserul nu are cookie-ul `theme`. Ce afișează pagina la prima deschidere?"
+    code: |
+      setcookie("theme", "dark", ["path" => "/"]);
+      echo $_COOKIE["theme"] ?? "light";
+    options: ["`dark`", "O eroare", "`light`", "`darklight`"]
+    answer: 2
+    explain: "`$_COOKIE` conține ce a trimis browserul cu cererea curentă. Valoarea nouă pleacă în răspuns și revine abia la cererea următoare."
+  - id: cookie-delete-path
+    type: single
+    q: "Un cookie creat cu `path => \"/\"` trebuie șters. Ce faci?"
+    options:
+      - "`unset($_COOKIE[\"theme\"])`"
+      - "`session_destroy()`"
+      - "`setcookie(\"theme\", \"\", [\"path\" => \"/cont\"])`"
+      - "`setcookie(\"theme\", \"\", [\"expires\" => time() - 3600, \"path\" => \"/\"])`"
+    answer: 3
+    explain: "Trimiți același cookie, cu aceeași cale, expirat. `unset` schimbă doar tabloul din scriptul curent, iar altă cale înseamnă, pentru browser, alt cookie."
+  - id: cookie-flags
+    type: multiple
+    q: "Care afirmații despre atributele unui cookie sunt corecte?"
+    options:
+      - "`Secure` face ca browserul să îl trimită doar prin HTTPS."
+      - "`HttpOnly` îl face imposibil de modificat de către utilizator."
+      - "`SameSite` influențează trimiterea lui în cererile pornite de pe alte site-uri."
+      - "`HttpOnly` îl ascunde de codul JavaScript obișnuit."
+    answer: [0, 2, 3]
+    explain: "Utilizatorul își controlează browserul, deci poate edita orice cookie. `HttpOnly` îl apără de scripturile din pagină, nu de proprietar."
+  - id: flash-unset
+    type: single
+    q: "Mesajul flash apare la fiecare încărcare a paginii, nu doar o dată. Ce lipsește?"
+    options:
+      - "`unset($_SESSION[\"flash\"])` după citire."
+      - "`exit` după redirecționare."
+      - "`session_start()` pe pagina rezultatului."
+      - "Codul 303."
+    answer: 0
+    explain: "Dacă `session_start()` ar lipsi, mesajul nu ar apărea deloc. El rămâne în sesiune până îl ștergi tu."
+  - id: page-order
+    type: order
+    tags: [exam]
+    q: "Pune în ordine părțile unei pagini care prelucrează un formular."
+    options:
+      - "Pornirea sesiunii."
+      - "Verificarea cererii și a datelor."
+      - "Modificarea datelor."
+      - "Redirecționarea, dacă modificarea a reușit."
+      - "Afișarea HTML-ului."
+    answer: [0, 1, 2, 3, 4]
+    explain: "Sesiunea și redirecționarea folosesc antete, deci trebuie să preceadă orice HTML."
+  - id: hash-compare
+    type: single
+    tags: [exam]
+    q: "Un coleg verifică parola așa. De ce nu se conectează nimeni?"
+    code: |
+      if (password_hash($introdusa, PASSWORD_DEFAULT) === $hashSalvat) {
+          echo "Bun venit!";
+      }
+    options:
+      - "`password_hash()` cere parola criptată."
+      - "Fiecare apel folosește un salt nou, deci hash-urile diferă."
+      - "`===` nu funcționează cu șiruri lungi."
+      - "`PASSWORD_DEFAULT` trebuie înlocuit cu `md5`."
+    answer: 1
+    explain: "Verificarea se face cu `password_verify($introdusa, $hashSalvat)`, care reia calculul cu salt-ul păstrat în hash."
+  - id: authn-authz
+    type: single
+    tags: [exam]
+    q: "Ana s-a conectat corect, dar pagina de administrare îi răspunde cu 403. Ce verificare nu a trecut?"
+    options:
+      - "Autentificarea: parola nu corespunde."
+      - "Validarea emailului."
+      - "Autorizarea: nu are dreptul la această resursă."
+      - "Verificarea tokenului de sesiune."
+    answer: 2
+    explain: "Autentificarea răspunde la „cine ești?”, autorizarea la „ce ai voie?”. Aici știm cine este, dar nu are rolul necesar."
+  - id: file-append
+    type: single
+    tags: [output, exam]
+    q: "Ce afișează codul?"
+    code: |
+      $f = __DIR__ . "/a.txt";
+      file_put_contents($f, "unu ");
+      file_put_contents($f, "doi ");
+      file_put_contents($f, "trei", FILE_APPEND);
+      echo file_get_contents($f);
+    options: ["`unu doi trei`", "`trei`", "`unu trei`", "`doi trei`"]
+    answer: 3
+    explain: "Fără `FILE_APPEND`, a doua scriere înlocuiește „unu”. A treia adaugă la sfârșit."
+  - id: lock-ex
+    type: single
+    q: "Două cereri citesc stocul 10, scad 1 și scriu cu `LOCK_EX`. Fișierul ajunge la 9 în loc de 8. De ce?"
+    options:
+      - "Blocarea protejează fiecare scriere, nu întregul lanț citire–modificare–scriere."
+      - "`LOCK_EX` funcționează doar cu `FILE_APPEND`."
+      - "JSON rotunjește numerele."
+      - "A doua scriere a fost refuzată de server."
+    answer: 0
+    explain: "Ambele au plecat de la aceeași valoare citită. Trebuie protejată toată operația, de exemplu cu o tranzacție într-o bază de date."
+  - id: json-decode-true
+    type: single
+    tags: [output]
+    q: "Ce afișează codul?"
+    code: |
+      $d = json_decode('{"nume":"Ana","note":[9,10]}', true);
+      echo $d["note"][1];
+    options: ["`9`", "`10`", "`Ana`", "`[9,10]`"]
+    answer: 1
+    explain: "Cu `true`, obiectul JSON devine tablou asociativ, iar `note` este o listă. Cheia 1 este al doilea element."
+  - id: csrf-why
+    type: single
+    tags: [exam]
+    q: "De ce nu poate o pagină străină să trimită tokenul CSRF corect?"
+    options:
+      - "Pentru că browserul blochează orice formular spre alt site."
+      - "Pentru că tokenul este în cookie-ul de sesiune."
+      - "Pentru că formularele străine pot folosi doar GET."
+      - "Pentru că nu poate citi formularul site-ului tău, unde se află tokenul."
+    answer: 3
+    explain: "Pagina străină poate trimite cereri, chiar și POST, iar cookie-ul se poate atașa automat. Nu poate însă citi răspunsurile site-ului tău."
+  - id: login-order
+    type: order
+    tags: [exam]
+    q: "Pune în ordine pașii unei conectări."
+    options:
+      - "Verifici metoda și tokenul CSRF."
+      - "Găsești contul după numele de utilizator."
+      - "Verifici parola cu `password_verify()`."
+      - "Schimbi identificatorul sesiunii."
+      - "Salvezi utilizatorul în sesiune."
+      - "Redirecționezi spre pagina personală."
+    answer: [0, 1, 2, 3, 4, 5]
+    explain: "Identificatorul nou se creează abia după ce parola a fost confirmată, iar starea se salvează în sesiunea cu identificator nou."
+  - id: vague-error
+    type: single
+    q: "De ce afișezi „Nume de utilizator sau parolă incorectă”, nu „Contul nu există”?"
+    options:
+      - "Pentru că PHP nu poate distinge cele două cazuri."
+      - "Ca să nu afle un atacator care conturi există."
+      - "Pentru că mesajul e mai scurt."
+      - "Pentru că tokenul CSRF cere asta."
+    answer: 1
+    explain: "Un mesaj precis transformă formularul într-un instrument de verificat conturi. Programul știe diferența, dar nu o spune."
+  - id: regenerate-id
+    type: single
+    tags: [exam]
+    q: "Împotriva cărui atac ajută `session_regenerate_id(true)` la conectare?"
+    options:
+      - "Ghicirea parolei prin încercări repetate."
+      - "Injectarea de HTML."
+      - "Fixarea sesiunii."
+      - "Citirea fișierului cu conturi."
+    answer: 2
+    explain: "Un identificator cunoscut dinainte de atacator devine inutil imediat ce se schimbă la conectare."
+  - id: proof-of-login
+    type: single
+    tags: [exam]
+    q: "Care verificare poate decide că utilizatorul este conectat?"
+    options:
+      - '`isset($_SESSION["user"]["id"])`'
+      - '`$_COOKIE["logged_in"] === "1"`'
+      - '`$_GET["user"] !== ""`'
+      - '`$_POST["user_id"] > 0`'
+    answer: 0
+    explain: "Doar serverul scrie în `$_SESSION`. Celelalte trei valori vin de la client, care poate trimite orice."
+  - id: redirect-or-403
+    type: single
+    q: "Un vizitator neconectat deschide `/account.php`. Ce răspunzi?"
+    options:
+      - "`403`, pentru că pagina este secretă."
+      - "`404`, ca să nu afle că există."
+      - "`200` cu o pagină goală."
+      - "O redirecționare spre pagina de conectare."
+    answer: 3
+    explain: "Nu știm încă cine este, iar conectarea poate rezolva problema. 403 este pentru cineva cunoscut, dar fără drept."
+  - id: logout-steps
+    type: multiple
+    tags: [exam]
+    q: "Ce face parte dintr-o deconectare completă?"
+    options:
+      - "Golirea tabloului `$_SESSION`."
+      - "Ștergerea contului din stocarea permanentă."
+      - "Expirarea cookie-ului de sesiune."
+      - "`session_destroy()`."
+    answer: [0, 2, 3]
+    explain: "Contul rămâne: deconectarea încheie sesiunea, nu existența utilizatorului."
+  - id: code-counter
+    type: code
+    tags: [exam]
+    q: "Pagina trebuie să afișeze `Vizita 1`, apoi `Vizita 2` și așa mai departe, pentru aceeași sesiune. Repar-o."
+    starter: |
+      <?php
+      $visits = 0;
+      $visits++;
+      echo "Vizita $visits";
+    solution: |
+      <?php
+      session_start();
+      $_SESSION["visits"] = ($_SESSION["visits"] ?? 0) + 1;
+      echo "Vizita " . $_SESSION["visits"];
+    tests:
+      - { name: "Prima vizită", contains: "Vizita 1", lacks: "Warning" }
+      - { name: "A treia vizită", steps: [{ url: "/index.php" }, { url: "/index.php" }, { url: "/index.php" }], contains: "Vizita 3" }
+    explain: "Ai nevoie de `session_start()` înainte de folosire și de o valoare inițială pentru prima vizită, `?? 0`."
+  - id: code-verify
+    type: code
+    tags: [exam]
+    q: "Scrie `conecteaza(array $conturi, string $login, string $parola): ?int`. Conturile au `id`, `login` și `password_hash`. Întoarce ID-ul contului dacă numele și parola corespund, altfel `null`."
+    starter: |
+      <?php
+      function conecteaza(array $conturi, string $login, string $parola): ?int
+      {
+          foreach ($conturi as $cont) {
+              if ($cont["login"] === $login) {
+                  return $cont["id"];
+              }
+          }
+          return null;
+      }
+    solution: |
+      <?php
+      function conecteaza(array $conturi, string $login, string $parola): ?int
+      {
+          foreach ($conturi as $cont) {
+              if ($cont["login"] === $login && password_verify($parola, $cont["password_hash"])) {
+                  return $cont["id"];
+              }
+          }
+          return null;
+      }
+    tests:
+      - { name: "Parola corectă", call: "conecteaza([['id' => 15, 'login' => 'anna', 'password_hash' => password_hash('caiet', PASSWORD_BCRYPT, ['cost' => 4])]], 'anna', 'caiet')", equals: "15" }
+      - { name: "Parola greșită", call: "conecteaza([['id' => 15, 'login' => 'anna', 'password_hash' => password_hash('caiet', PASSWORD_BCRYPT, ['cost' => 4])]], 'anna', 'pix')", equals: "null" }
+      - { name: "Cont inexistent", call: "conecteaza([], 'anna', 'caiet')", equals: "null" }
+    explain: "Codul inițial lăsa pe oricine să intre doar cu numele. Ambele condiții trebuie să fie adevărate."

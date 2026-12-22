@@ -25,7 +25,7 @@ Each course is a port of the professor's Moodle course, adapted by students, and
 
 ## Writing or editing a course
 
-Every course is a folder of MDX and YAML files; there is no database or CMS. The full guide is [docs/AUTHORING.md](docs/AUTHORING.md); what makes a good lesson, quiz and exam is in [docs/PEDAGOGY.md](docs/PEDAGOGY.md). Read PEDAGOGY before writing content. The demo course in `content/courses/sample-clock-arithmetic/` uses every feature; copy from it.
+Every course is a folder of MDX and YAML files; there is no database or CMS. The full guide is [docs/AUTHORING.md](docs/AUTHORING.md); what makes a good lesson, quiz and exam is in [docs/PEDAGOGY.md](docs/PEDAGOGY.md). Read PEDAGOGY before writing content. Copy from the courses in `content/courses/`.
 
 ### The hard rules
 

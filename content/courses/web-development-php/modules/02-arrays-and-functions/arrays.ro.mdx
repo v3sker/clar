@@ -1,0 +1,187 @@
+---
+title: "Tablouri"
+description: "Liste și tablouri asociative: cum le creezi, citești, modifici și ce rămâne după o ștergere."
+overview:
+  - "De ce o listă e mai bună decât zece variabile."
+  - "Chei numerice și chei descriptive."
+  - "Cum adaugi, înlocuiești, numeri și ștergi elemente."
+  - "Ce se întâmplă cu cheile după `unset()`."
+duration: 18
+draft: false
+sources:
+  - "Tema 2, slide-urile 2–8, 11 și 14"
+---
+
+## Introducere
+
+Ai trei orașe și faci trei variabile: `$oras1`, `$oras2`, `$oras3`. Apare al patrulea și trebuie să schimbi codul în fiecare loc unde le folosești.
+
+Un **tablou** păstrează toate valorile sub un singur nume. Gândește-te la un dulap cu sertare: pe fiecare sertar scrie o **cheie**, iar înăuntru stă o **valoare**.
+
+<ArrayDrawers value={["Chișinău", "Bălți", "Comrat"]} highlight="1" caption="$orase. Cheile unei liste sunt atribuite automat și pornesc de la 0. Sertarul marcat este $orase[1]." />
+
+<PhpSandbox title="Deschide un sertar">
+
+```php index.php {2,4-5}
+<?php
+$orase = ["Chișinău", "Bălți", "Comrat"];
+
+echo $orase[0], "\n";
+echo $orase[2];
+```
+
+```text output
+Chișinău
+Comrat
+```
+
+</PhpSandbox>
+
+Primul indice este **0**, deci ultimul este numărul de elemente minus 1. Încearcă `$orase[3]` și citește avertismentul.
+
+Există și forma lungă, `array("Chișinău", "Bălți")`. Face același lucru; folosim forma cu paranteze pătrate.
+
+## Chei care spun ceva
+
+Cu `$orase[1]` trebuie să ții minte cine e pe poziția 1. Când contează *semnificația*, alegi tu cheile. Tabloul devine **asociativ**.
+
+<ArrayDrawers value={{ Centru: "Chișinău", Nord: "Bălți", Sud: "Comrat" }} highlight="Nord" caption={'$orase["Nord"] se citește fără să știi a câta este valoarea.'} />
+
+<PhpSandbox title="Acces după semnificație">
+
+```php index.php {2-6,8}
+<?php
+$orase = [
+    "Centru" => "Chișinău",
+    "Nord" => "Bălți",
+    "Sud" => "Comrat",
+];
+
+echo $orase["Nord"];
+```
+
+```text output
+Bălți
+```
+
+</PhpSandbox>
+
+Operatorul `=>` leagă cheia de valoare. Sunt două moduri de a organiza același tip PHP, `array`.
+
+## Adaugă, înlocuiește, șterge
+
+<PhpSandbox title="Viața unei liste">
+
+Rulează și urmărește cheile, nu doar valorile.
+
+```php index.php {3-4,8,11}
+<?php
+$orase = ["Chișinău", "Bălți"];
+$orase[] = "Comrat";
+$orase[1] = "Cahul";
+echo count($orase), " orașe\n";
+print_r($orase);
+
+unset($orase[1]);
+print_r($orase);
+
+$orase = array_values($orase);
+print_r($orase);
+```
+
+```text output
+3 orașe
+Array
+(
+    [0] => Chișinău
+    [1] => Cahul
+    [2] => Comrat
+)
+Array
+(
+    [0] => Chișinău
+    [2] => Comrat
+)
+Array
+(
+    [0] => Chișinău
+    [1] => Comrat
+)
+```
+
+</PhpSandbox>
+
+- `$orase[] = …` adaugă la sfârșit.
+- `$orase[1] = …` înlocuiește valoarea, pentru că sertarul 1 există deja.
+- `count()` numără elementele.
+- `unset()` scoate elementul, dar **nu renumerotează** cheile. A rămas o gaură.
+- `array_values()` face o listă nouă, cu chei consecutive.
+
+`print_r()` afișează un tablou într-o formă ușor de citit. Pentru tipuri, rămâne `var_dump()`.
+
+## Cheile sunt unice
+
+<PhpSandbox title="Două orașe, o singură cheie">
+
+```php index.php {3-4}
+<?php
+$orase = [
+    "Nord" => "Bălți",
+    "Nord" => "Soroca",
+];
+echo count($orase), ": ", $orase["Nord"];
+```
+
+```text output
+1: Soroca
+```
+
+</PhpSandbox>
+
+Ultima atribuire câștigă, fără niciun avertisment. Ca să păstrezi ambele orașe, valoarea devine ea însăși un tablou: `"Nord" => ["Bălți", "Soroca"]`. Valorile se pot repeta, cheile nu.
+
+## Exersează
+
+<PhpExercise title="Lista de cumpărături">
+
+Pornind de la `$lista`:
+
+1. adaugă `"cafea"` la sfârșit;
+2. înlocuiește `"lapte"` cu `"iaurt"`;
+3. șterge `"pâine"`;
+4. renumerotează cheile de la 0.
+
+```php index.php
+<?php
+$lista = ["pâine", "lapte", "mere"];
+
+// lucrează aici
+
+print_r($lista);
+```
+
+```php solution:index.php
+<?php
+$lista = ["pâine", "lapte", "mere"];
+
+$lista[] = "cafea";
+$lista[1] = "iaurt";
+unset($lista[0]);
+$lista = array_values($lista);
+
+print_r($lista);
+```
+
+```yaml tests
+- { name: "Lista are trei elemente", call: "count($lista)", equals: "3" }
+- { name: "Pâinea a dispărut, laptele a devenit iaurt, cafeaua e ultima", call: "array_values($lista)", equals: "['iaurt', 'mere', 'cafea']" }
+- { name: "Cheile sunt 0, 1, 2", call: "array_keys($lista)", equals: "[0, 1, 2]" }
+```
+
+</PhpExercise>
+
+## Verifică-te
+
+<Check q="m2-quiz#unset-count" />
+
+<Check q="m2-quiz#duplicate-key" />

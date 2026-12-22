@@ -1,0 +1,206 @@
+---
+title: "Validarea pe server"
+description: "Nume, email, vârstă și opțiuni permise, verificate acolo unde nimeni nu le poate ocoli."
+overview:
+  - "De ce verificarea din browser nu ajunge."
+  - "Cum verifici un text obligatoriu, un email și un număr."
+  - "Cum folosești o listă de valori permise."
+  - "Cum aduni mesajele într-un tablou de erori."
+duration: 22
+draft: false
+sources:
+  - "Tema 3, slide-urile 23–29"
+---
+
+## Introducere
+
+Formularul are `min="16"` și `required`. Browserul nu te lasă să trimiți 5 ani. Problemă rezolvată?
+
+Oricine poate deschide instrumentele browserului și șterge atributul, sau poate trimite cererea dintr-un script, fără browser. Verificarea din HTML e un ghid politicos. Paznicul stă pe **server**.
+
+<PhpSandbox title="Ocolește verificarea" page>
+
+Scrie 5 și apasă „Trimite”: browserul te oprește. Acum șterge `min="16"` din cod, ca și cum ai fi un vizitator cu instrumentele deschise, și încearcă din nou.
+
+```php index.php {4}
+<form method="post">
+  <label>
+    Vârsta:
+    <input type="number" name="varsta" min="16" max="100" required>
+  </label>
+  <button>Trimite</button>
+</form>
+<?php if (isset($_POST["varsta"])): ?>
+  <p>Înscris! Vârsta: <?= htmlspecialchars($_POST["varsta"]) ?></p>
+<?php endif; ?>
+```
+
+</PhpSandbox>
+
+## Drumul unei date
+
+<Pipeline
+  caption="Fiecare instrument are un singur scop: trim() nu verifică emailul, iar htmlspecialchars() nu verifică vârsta."
+  stages={[
+    { title: "Primire", text: "citești câmpul", code: '$_POST["email"]' },
+    { title: "Structură", text: "este text?", code: "is_string()" },
+    { title: "Normalizare", text: "fără spații la capete", code: "trim()" },
+    { title: "Validare", text: "respectă regula?", code: "filter_var()" },
+    { title: "Utilizare", text: "abia acum", code: "$errors === []" },
+  ]}
+/>
+
+## Tabloul de erori
+
+Nu te opri la prima greșeală. Strânge-le pe toate într-un tablou asociativ: cheia este câmpul, valoarea este mesajul. Dacă la final tabloul e gol, datele sunt bune.
+
+<PhpSandbox title="Înscriere cu trei verificări" page>
+
+Trimite formularul gol, apoi cu un email greșit, apoi cu vârsta `abc` și `0`.
+
+```php index.php {12,16-20,22-27}
+<?php
+function postText(string $cheie): string
+{
+    $valoare = $_POST[$cheie] ?? "";
+    return is_string($valoare) ? trim($valoare) : "";
+}
+
+$errors = [];
+$trimis = $_SERVER["REQUEST_METHOD"] === "POST";
+
+if ($trimis) {
+    if (postText("nume") === "") {
+        $errors["nume"] = "Introdu numele.";
+    }
+
+    if (postText("email") === "") {
+        $errors["email"] = "Introdu adresa de email.";
+    } elseif (filter_var(postText("email"), FILTER_VALIDATE_EMAIL) === false) {
+        $errors["email"] = "Formatul adresei este incorect.";
+    }
+
+    $varsta = filter_var(postText("varsta"), FILTER_VALIDATE_INT);
+    if ($varsta === false) {
+        $errors["varsta"] = "Vârsta trebuie să fie un număr întreg.";
+    } elseif ($varsta < 16 || $varsta > 100) {
+        $errors["varsta"] = "Vârsta trebuie să fie între 16 și 100.";
+    }
+}
+?>
+<form method="post">
+  <p><label>Nume: <input name="nume"></label></p>
+  <p><label>Email: <input name="email"></label></p>
+  <p><label>Vârsta: <input name="varsta"></label></p>
+  <button>Trimite</button>
+</form>
+<?php if ($trimis && $errors === []): ?>
+  <p><strong>Datele sunt corecte.</strong></p>
+<?php endif; ?>
+<ul>
+  <?php foreach ($errors as $camp => $mesaj): ?>
+    <li><?= $camp ?>: <?= $mesaj ?></li>
+  <?php endforeach; ?>
+</ul>
+```
+
+</PhpSandbox>
+
+Trei detalii care contează:
+
+- **Emailul.** Întâi verifici dacă există ceva, apoi formatul. Un format corect nu dovedește că adresa există sau că este a celui care a scris-o.
+- **Numărul.** `filter_var()` întoarce numărul sau `false`. Compară **strict** cu `false`: și `0` este fals într-o condiție, dar este un număr corect citit. Simplul `(int) "abc"` ar da 0, fără să spună că ceva e greșit.
+- **Numele.** Nu interzice cratime, spații sau diacritice. Oamenii chiar se numesc Ana-Maria Țurcanu.
+
+Pentru o lungime maximă, numără caractere, nu octeți: `mb_strlen($nume, "UTF-8") > 80`.
+
+## Lista de valori permise
+
+Un `<select>` oferă trei opțiuni, dar cererea poate conține o a patra, inventată. Verifici apartenența la listă.
+
+<PhpSandbox title="Specialitatea există?">
+
+```php index.php {9}
+<?php
+$specializari = [
+    "info" => "Informatică",
+    "ti" => "Tehnologii informaționale",
+    "security" => "Securitate cibernetică",
+];
+
+foreach (["info", "magie"] as $cod) {
+    if (array_key_exists($cod, $specializari)) {
+        echo "$cod: ", $specializari[$cod], "\n";
+    } else {
+        echo "$cod: nu este în listă\n";
+    }
+}
+```
+
+```text output
+info: Informatică
+magie: nu este în listă
+```
+
+</PhpSandbox>
+
+Pentru o listă fără chei descriptive, folosește `in_array($valoare, $permise, true)`. Al treilea argument cere comparație strictă.
+
+## Exersează
+
+<PhpExercise title="Validatorul">
+
+Scrie `valideaza(array $date): array`. Primește `nume`, `nota` și `format` (texte deja curățate) și întoarce tabloul de erori:
+
+- `nume` gol: `Introdu numele.`
+- `nota` care nu este număr întreg între 1 și 10: `Nota trebuie să fie între 1 și 10.`
+- `format` diferit de `online` și `offline`: `Alege formatul.`
+
+Dacă totul e în regulă, întoarce `[]`.
+
+```php index.php
+<?php
+function valideaza(array $date): array
+{
+    $errors = [];
+    if (empty($date["nume"])) {
+        $errors["nume"] = "Introdu numele.";
+    }
+    return $errors;
+}
+```
+
+```php solution:index.php
+<?php
+function valideaza(array $date): array
+{
+    $errors = [];
+    if ($date["nume"] === "") {
+        $errors["nume"] = "Introdu numele.";
+    }
+    $nota = filter_var($date["nota"], FILTER_VALIDATE_INT);
+    if ($nota === false || $nota < 1 || $nota > 10) {
+        $errors["nota"] = "Nota trebuie să fie între 1 și 10.";
+    }
+    if (!in_array($date["format"], ["online", "offline"], true)) {
+        $errors["format"] = "Alege formatul.";
+    }
+    return $errors;
+}
+```
+
+```yaml tests
+- { name: "Date corecte", call: "valideaza(['nume' => 'Ana', 'nota' => '9', 'format' => 'online'])", equals: "[]" }
+- { name: "Toate greșite: trei erori", call: "array_keys(valideaza(['nume' => '', 'nota' => 'zece', 'format' => 'x']))", equals: "['nume', 'nota', 'format']" }
+- { name: "Nota 0 este refuzată", call: "valideaza(['nume' => 'Ana', 'nota' => '0', 'format' => 'offline'])", equals: "['nota' => 'Nota trebuie să fie între 1 și 10.']" }
+- { name: "„9 mere” nu este o notă", call: "array_keys(valideaza(['nume' => 'Ana', 'nota' => '9 mere', 'format' => 'online']))", equals: "['nota']" }
+- { name: "Numele „0” nu este gol", call: "valideaza(['nume' => '0', 'nota' => '10', 'format' => 'online'])", equals: "[]" }
+```
+
+</PhpExercise>
+
+## Verifică-te
+
+<Check q="m3-quiz#browser-validation" />
+
+<Check q="m3-quiz#code-age" />

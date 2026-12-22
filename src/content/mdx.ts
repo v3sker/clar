@@ -4,6 +4,7 @@
  */
 import { compile, evaluate, type CompileOptions } from "@mdx-js/mdx";
 import rehypeShiki from "@shikijs/rehype";
+import type { ShikiTransformer } from "shiki";
 import type { Element, Root as HastRoot } from "hast";
 import type { Root as MdastRoot } from "mdast";
 import type { ComponentType, ReactNode } from "react";
@@ -13,6 +14,7 @@ import rehypeSlug from "rehype-slug";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import { visit } from "unist-util-visit";
+import { parseMarks, rehypePhpFiles } from "@/php/fences";
 
 type PluggableList = NonNullable<CompileOptions["remarkPlugins"]>;
 
@@ -80,6 +82,16 @@ function rehypeToc(out: TocEntry[]) {
   };
 }
 
+export const SHIKI_THEMES = { light: "github-light", dark: "github-dark" } as const;
+
+/** ```` ```php index.php {2,4-5} ````: the listed lines get a highlight. */
+const markLines: ShikiTransformer = {
+  name: "clar:mark-lines",
+  line(node, line) {
+    if (parseMarks(this.options.meta?.__raw ?? "").has(line)) this.addClassToHast(node, "marked");
+  },
+};
+
 const remarkPlugins: PluggableList = [remarkGfm, remarkMath];
 
 function rehypePlugins(toc?: TocEntry[]): PluggableList {
@@ -87,7 +99,8 @@ function rehypePlugins(toc?: TocEntry[]): PluggableList {
     rehypeSlug,
     ...(toc ? [rehypeToc(toc)] : []),
     [rehypeKatex, { strict: "ignore", output: "htmlAndMathml" }],
-    [rehypeShiki, { themes: { light: "github-light", dark: "github-dark" }, defaultColor: false }],
+    rehypePhpFiles, // wraps the fences of PHP sandboxes and named files, before they are highlighted
+    [rehypeShiki, { themes: SHIKI_THEMES, defaultColor: false, transformers: [markLines] }],
   ];
 }
 

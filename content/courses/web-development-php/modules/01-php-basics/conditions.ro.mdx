@@ -1,0 +1,218 @@
+---
+title: "Condiții"
+description: "if, elseif, else, operatorul ternar și switch: cum alege programul ce execută."
+overview:
+  - "Cum execuți un bloc doar când o condiție este adevărată."
+  - "De ce contează ordinea pragurilor la `elseif`."
+  - "Când folosești operatorul ternar și când `switch`."
+  - "Greșelile clasice: `=` în condiție și `break` uitat."
+duration: 18
+draft: false
+sources:
+  - "Tema 1, slide-urile 50–57"
+---
+
+## Introducere
+
+„Cumperi de peste 500 de lei, ai 10% reducere. De peste 1000, ai 15%.” Un vânzător aplică regula fără să se gândească. Programul are nevoie de ea scrisă pas cu pas, iar ordinea pașilor contează.
+
+Schimbă `$total` în 1200, apoi în 80, și urmărește ce ramură se execută.
+
+<PhpSandbox title="Praguri de reducere">
+
+```php index.php {4-10}
+<?php
+$total = 650;
+
+if ($total >= 1000) {
+    $reducere = 15;
+} elseif ($total >= 500) {
+    $reducere = 10;
+} else {
+    $reducere = 0;
+}
+
+echo "Reducere: $reducere%";
+```
+
+```text output
+Reducere: 10%
+```
+
+</PhpSandbox>
+
+PHP verifică de sus în jos și execută **prima** ramură cu condiția adevărată. Restul se sar.
+
+<Callout kind="warn" title="Mută pragul de 500 primul">
+Inversează cele două condiții și pune `$total = 1200`. Primești 10%, nu 15%: 1200 este și mai mare decât 500, deci prima ramură câștigă. Pragurile de tip „cel puțin” se verifică descrescător.
+</Callout>
+
+## if și if…else
+
+`if` singur execută blocul sau nu face nimic. Cu `else` se execută **exact una** dintre două ramuri.
+
+<PhpSandbox title="În stoc sau nu">
+
+```php index.php
+<?php
+$stoc = 0;
+
+if ($stoc > 0) {
+    echo "Adaugă în coș";
+} else {
+    echo "Stoc epuizat";
+}
+```
+
+```text output
+Stoc epuizat
+```
+
+</PhpSandbox>
+
+Regulile pot depinde de mai multe lucruri deodată. Livrarea este gratuită de la 500 lei, dar numai în Chișinău:
+
+<PhpSandbox title="Două condiții împreună">
+
+```php index.php {5}
+<?php
+$total = 650;
+$localitate = "Chișinău";
+
+if ($total >= 500 && $localitate === "Chișinău") {
+    echo "Livrare gratuită";
+} else {
+    echo "Livrare: 50 lei";
+}
+```
+
+```text output
+Livrare gratuită
+```
+
+</PhpSandbox>
+
+## Alegere pe o linie
+
+Când ambele ramuri doar aleg o valoare, operatorul ternar e mai scurt: `condiție ? dacăDa : dacăNu`.
+
+```php
+$mesaj = $stoc > 0 ? "Disponibil" : "Indisponibil";
+```
+
+Pentru mai multe instrucțiuni într-o ramură, rămâi la `if`.
+
+## switch
+
+Când compari aceeași valoare cu mai multe variante, `switch` e mai ușor de citit.
+
+<PhpSandbox title="Cum ajunge comanda?">
+
+Rulează o dată așa. Apoi șterge `break`-ul de pe linia 10 și rulează din nou.
+
+```php index.php {10}
+<?php
+$livrare = "curier";
+
+switch ($livrare) {
+    case "ridicare":
+        echo "Ridicare din magazin";
+        break;
+    case "curier":
+        echo "Livrare la adresă";
+        break;
+    default:
+        echo "Opțiune necunoscută";
+}
+```
+
+```text output
+Livrare la adresă
+```
+
+</PhpSandbox>
+
+Fără `break`, execuția curge în cazul următor, iar pe ecran apar două mesaje lipite. `default` prinde orice valoare neprevăzută.
+
+## Un singur semn lipsă
+
+<PhpSandbox title="Unde e greșeala?">
+
+```php index.php {4}
+<?php
+$stoc = 10;
+
+if ($stoc = 0) {
+    echo "Stoc epuizat";
+} else {
+    echo "Mai avem: $stoc";
+}
+```
+
+```text output
+Mai avem: 0
+```
+
+</PhpSandbox>
+
+`$stoc = 0` nu compară, ci **atribuie**. Condiția devine valoarea 0, adică falsă, iar stocul de 10 s-a pierdut. Corectează cu `===`.
+
+| Construcție | Când o alegi |
+| --- | --- |
+| `if` | o singură verificare |
+| `if…else` | două ramuri |
+| `elseif` | praguri verificate în ordine |
+| `switch` | o valoare, mai multe cazuri |
+| `?:` | alegi scurt între două valori |
+
+## Exersează
+
+<PhpExercise title="Calificativul">
+
+`date.php` definește `$nota`. Afișează `Excelent` de la 9 inclusiv, `Promovat` de la 5 inclusiv și `Restanță` sub 5. Pentru o notă mai mică decât 1 sau mai mare decât 10, afișează `Notă invalidă`.
+
+```php index.php
+<?php
+require "date.php";
+
+if ($nota >= 5) {
+    echo "Promovat";
+}
+```
+
+```php date.php
+<?php
+$nota = 7;
+```
+
+```php solution:index.php
+<?php
+require "date.php";
+
+if ($nota < 1 || $nota > 10) {
+    echo "Notă invalidă";
+} elseif ($nota >= 9) {
+    echo "Excelent";
+} elseif ($nota >= 5) {
+    echo "Promovat";
+} else {
+    echo "Restanță";
+}
+```
+
+```yaml tests
+- { name: "7 este Promovat", output: "Promovat" }
+- { name: "9 este Excelent (pragul inclus)", files: { date.php: "<?php $nota = 9;" }, output: "Excelent" }
+- { name: "5 este Promovat (pragul inclus)", files: { date.php: "<?php $nota = 5;" }, output: "Promovat" }
+- { name: "4.99 este Restanță", files: { date.php: "<?php $nota = 4.99;" }, output: "Restanță" }
+- { name: "11 este invalidă", files: { date.php: "<?php $nota = 11;" }, output: "Notă invalidă" }
+- { name: "0 este invalidă", files: { date.php: "<?php $nota = 0;" }, output: "Notă invalidă" }
+```
+
+</PhpExercise>
+
+## Verifică-te
+
+<Check q="m1-quiz#elseif-order-output" />
+
+<Check q="m1-quiz#missing-break-output" />

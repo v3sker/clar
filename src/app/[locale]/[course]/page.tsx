@@ -56,9 +56,6 @@ export default async function CoursePage({ params }: Params) {
       <main id="main" className="mx-auto max-w-[76rem] px-4 pt-10 pb-24 sm:px-6 sm:pt-14">
         <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-14">
           <header className="min-w-0">
-            {course.meta.sample && (
-              <span className="text-caption mb-4 inline-block rounded-full bg-note-soft px-2.5 py-0.5 font-medium text-note">{s.sampleBadge}</span>
-            )}
             <h1 className="text-display">{localize(course.meta.title, locale)}</h1>
             <p className="mt-4 max-w-[38rem] text-[1.125rem] leading-relaxed text-fg-muted">{localize(course.meta.description, locale)}</p>
             <Attribution meta={course.meta} locale={locale} className="mt-5" />

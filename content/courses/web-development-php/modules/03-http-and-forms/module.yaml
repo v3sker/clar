@@ -1,0 +1,21 @@
+id: http-and-forms
+number: 3
+title:
+  ro: "Cereri HTTP și formulare"
+description:
+  ro: "Primești date de la utilizator, le verifici, le afișezi în siguranță și răspunzi corect."
+goals:
+  - "Alegi între GET și POST și citești datele din tabloul potrivit."
+  - "Construiești formulare HTML și știi exact ce trimite browserul."
+  - "Validezi datele pe server și păstrezi valorile după o eroare."
+  - "Afișezi datele utilizatorului fără să devină HTML și previi retrimiterea formularului."
+items:
+  - get-and-post
+  - reading-request-data
+  - html-forms
+  - validation
+  - escaping-and-repopulating
+  - choice-fields
+  - complete-form
+  - post-redirect-get
+  - quiz

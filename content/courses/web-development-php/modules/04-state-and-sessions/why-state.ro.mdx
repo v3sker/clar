@@ -1,0 +1,73 @@
+---
+title: "De ce serverul te uită"
+description: "HTTP nu are memorie. Unde poți păstra o informație între două cereri și cum alegi locul."
+overview:
+  - "Ce este starea unei aplicații."
+  - "De ce HTTP este numit „stateless”."
+  - "Ce păstrează browserul și ce păstrează serverul."
+  - "Cum alegi între cookie, sesiune, fișier și bază de date."
+duration: 12
+draft: false
+sources:
+  - "Tema 4, slide-urile 2–5, 26, 39"
+---
+
+## Introducere
+
+Intri într-o cafenea, spui „un cappuccino, vă rog”, iar vânzătorul răspunde „cu plăcere”. Peste un minut întrebi „cât costă?”. El te privește nedumerit: „Cât costă ce? Cine sunteți?”
+
+Așa se poartă HTTP. Fiecare cerere este prima. Cu toate acestea, magazinele online îți țin minte coșul. Cineva trebuie să creeze legătura dintre cereri, iar în modulul acesta o faci tu.
+
+<PhpSandbox title="Memorie zero" page>
+
+Apasă butonul de câteva ori. Ce număr aștepți?
+
+```php index.php {2-4}
+<?php
+$vizite = 0;
+$vizite++;
+$nume = "Ana";
+?>
+<p>Salut, <?= $nume ?>! Vizita numărul <?= $vizite ?>.</p>
+<form><button>Încă o vizită</button></form>
+<p><a href="alta.php">Altă pagină</a></p>
+```
+
+```php alta.php
+<p>Numele este: „<?= $nume ?? "necunoscut" ?>”.</p>
+<p><a href="index.php">Înapoi</a></p>
+```
+
+</PhpSandbox>
+
+Mereu 1. La fiecare cerere scriptul pornește de la zero, iar la final toate variabilele dispar. Pe altă pagină, `$nume` nici nu a existat vreodată.
+
+<Callout kind="def" title="Stare">
+**Starea** este ceea ce trebuie ținut minte pentru cererile următoare: tema aleasă, limba, coșul, cine este conectat. HTTP este **stateless**: protocolul, singur, nu o păstrează.
+</Callout>
+
+## Două memorii
+
+<TwoMemories caption="Ce rămâne în browser și ce rămâne pe server." />
+
+| Unde | Cât trăiește | Bun pentru |
+| --- | --- | --- |
+| variabilă | o cerere | calcule |
+| cookie (browser) | până la expirare | limba sau tema interfeței |
+| sesiune (server) | cât durează vizita, după regulile aplicației | cine este conectat, un coș temporar |
+| fișier (server) | până îl ștergi | înregistrări, conturi într-un exercițiu |
+| bază de date (server) | până o ștergi | conturi, produse, comenzi |
+
+Lucrează împreună. Contul stă în stocarea permanentă, conectarea curentă în sesiune, iar browserul aduce la fiecare cerere, într-un cookie, identificatorul sesiunii.
+
+## Cine poate modifica?
+
+Întrebarea care decide aproape tot: **cine controlează valoarea?** Ce stă în browser poate fi schimbat de utilizator. Ce stă pe server, nu.
+
+De aceea, tema `dark` poate sta liniștită într-un cookie. „Este administrator”, niciodată.
+
+## Verifică-te
+
+<Check q="m4-quiz#where-to-keep" />
+
+<Check q="m4-quiz#variable-between-requests" />

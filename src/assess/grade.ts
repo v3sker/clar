@@ -8,10 +8,12 @@
  * - multiple: the ticked option indexes (any order)
  * - order: the option indexes in the order the student arranged them
  * - numeric / text: the raw text of the input
+ * - code: the verdict of the tests the student ran and the code they ran on
  */
 import type { Question, TextFormat } from "@/content/schema";
 
-export type Answer = number | number[] | string | null;
+export type CodeAnswer = { passed: boolean; source: string };
+export type Answer = number | number[] | string | CodeAnswer | null;
 
 /** A quiz counts as complete at this score (percent). See ARCHITECTURE.md §5. */
 export const QUIZ_PASS_PERCENT = 70;
@@ -60,6 +62,7 @@ export function parseNumber(raw: string): number | null {
 export function emptyAnswer(q: Question): Answer {
   switch (q.type) {
     case "single":
+    case "code":
       return null;
     case "multiple":
       return [];
@@ -83,6 +86,8 @@ export function isAnswered(q: Question, a: Answer | undefined): boolean {
     case "numeric":
     case "text":
       return typeof a === "string" && a.trim() !== "";
+    case "code":
+      return a !== null && typeof a === "object" && "passed" in a;
   }
 }
 
@@ -106,6 +111,8 @@ export function gradeQuestion(q: Question, a: Answer | undefined): boolean {
       const tol = q.tolerance + 1e-9 * Math.max(1, Math.abs(q.answer));
       return Math.abs(n - q.answer) <= tol;
     }
+    case "code":
+      return (a as CodeAnswer).passed;
     case "text": {
       const accepted = Array.isArray(q.answer) ? q.answer : [q.answer];
       if (q.format) {
@@ -154,6 +161,8 @@ export function formatAnswer(q: Question): string {
       return String(q.answer);
     case "text":
       return Array.isArray(q.answer) ? q.answer[0] : q.answer;
+    case "code":
+      return q.solution;
   }
 }
 

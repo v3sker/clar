@@ -1,0 +1,174 @@
+---
+title: "Tipuri în funcții și funcții anonime"
+description: "Semnătura unei funcții ca o promisiune: ce primește, ce întoarce, ce refuză."
+overview:
+  - "Cum declari tipul parametrilor și al rezultatului."
+  - "Ce schimbă `declare(strict_types=1)`."
+  - "Cum păstrezi o funcție într-o variabilă."
+duration: 15
+draft: false
+sources:
+  - "Tema 2, slide-urile 37–40"
+---
+
+## Introducere
+
+`anEveniment(2026, "7 ani")`. Cât fac 2026 minus „7 ani”? Întrebarea nu are sens, iar cel mai bun lucru pe care îl poate face programul este să o spună imediat, nu peste trei pagini, când totalul iese ciudat.
+
+Declari tipurile și PHP verifică în locul tău, la fiecare apel.
+
+<PhpSandbox title="O funcție cu contract">
+
+Rulează, apoi schimbă `7` în `"7"` și mai apoi în `"7 ani"`.
+
+```php index.php {2}
+<?php
+function anEveniment(int $anCurent, int $aniTrecuti): int
+{
+    return $anCurent - $aniTrecuti;
+}
+
+echo anEveniment(2026, 7);
+```
+
+```text output
+2019
+```
+
+</PhpSandbox>
+
+<Anatomy
+  caption="Semnătura spune tot ce trebuie să știi ca să folosești funcția."
+  parts={[
+    { text: "function anEveniment(" },
+    { text: "int", label: "tipul parametrului", tone: "accent" },
+    { text: " $anCurent, " },
+    { text: "int", tone: "accent" },
+    { text: " $aniTrecuti)" },
+    { text: ": int", label: "tipul rezultatului", tone: "success" },
+  ]}
+/>
+
+Implicit, PHP convertește textele numerice: `"7"` devine 7. Textul `"7 ani"` este refuzat cu `TypeError`.
+
+## Modul strict
+
+Cu `declare(strict_types=1);` la începutul fișierului, conversiile automate ale argumentelor scalare dispar aproape complet.
+
+<PhpSandbox title="Strict" error>
+
+```php index.php {2,10}
+<?php
+declare(strict_types=1);
+
+function anEveniment(int $anCurent, int $aniTrecuti): int
+{
+    return $anCurent - $aniTrecuti;
+}
+
+echo anEveniment(2026, 7), "\n";
+echo anEveniment(2026, "7");
+```
+
+</PhpSandbox>
+
+Primul apel merge, al doilea se oprește cu `TypeError`. Două detalii:
+
+- contează fișierul **din care se face apelul**, nu cel în care este definită funcția;
+- un `int` poate fi trimis unui parametru `float` chiar și în modul strict.
+
+<Callout kind="warn" title="Tipul nu verifică sensul">
+`float $nota` acceptă și −3, și 250. Tipul spune „este număr”, nu „este o notă între 1 și 10”. Intervalul îl verifici tu.
+</Callout>
+
+## O funcție într-o variabilă
+
+O funcție poate fi și o valoare. O scrii fără nume și o pui într-o variabilă.
+
+<PhpSandbox title="Funcție anonimă">
+
+```php index.php {2-4,6}
+<?php
+$venit = function (int $salariu, int $premiu): int {
+    return $salariu + $premiu;
+};
+
+echo "Venitul total: ", $venit(8800, 3000);
+```
+
+```text output
+Venitul total: 11800
+```
+
+</PhpSandbox>
+
+Atenție la `;` de pe linia 4: este sfârșitul unei atribuiri, ca la `$pret = 120;`.
+
+La ce folosește? Poți **transmite** o operație altei funcții. `array_filter()` întreabă funcția ta, pentru fiecare element, dacă îl păstrează:
+
+<PhpSandbox title="Regula ta, ciclul lor">
+
+```php index.php {4}
+<?php
+$preturi = [120, 15, 450, 80];
+
+$scumpe = array_filter($preturi, function (int $pret): bool {
+    return $pret >= 100;
+});
+
+echo implode(", ", $scumpe);
+```
+
+```text output
+120, 450
+```
+
+</PhpSandbox>
+
+## Exersează
+
+<PhpExercise title="Media, cu tipuri">
+
+Scrie `mediaNotelor(array $note): float`. Pentru o listă goală returnează `0.0`. Ajută-te de `count()` și `array_sum()`.
+
+```php index.php
+<?php
+function mediaNotelor($note)
+{
+    return 0;
+}
+
+echo mediaNotelor([8, 9, 10]);
+```
+
+```php solution:index.php
+<?php
+function mediaNotelor(array $note): float
+{
+    if (count($note) === 0) {
+        return 0.0;
+    }
+    return array_sum($note) / count($note);
+}
+
+echo mediaNotelor([8, 9, 10]);
+```
+
+```yaml tests
+- { name: "Media 8, 9, 10 este 9.0 (float)", call: "mediaNotelor([8, 9, 10])", equals: "9.0" }
+- { name: "Media 7, 8 este 7.5", call: "mediaNotelor([7, 8])", equals: "7.5" }
+- { name: "Lista goală dă 0.0, fără împărțire la zero", call: "mediaNotelor([])", equals: "0.0" }
+- { name: "Refuză un argument care nu este tablou", call: "(function () { try { mediaNotelor('9'); return 'acceptat'; } catch (TypeError $e) { return 'refuzat'; } })()", equals: "'refuzat'" }
+```
+
+</PhpExercise>
+
+<Callout kind="note" title="0 este o medie?">
+Convenția „listă goală → 0.0” este simplă, dar ascunde ceva: un student fără note nu are media zero. Într-o aplicație reală ai putea returna `null` și afișa „fără note”.
+</Callout>
+
+## Verifică-te
+
+<Check q="m2-quiz#strict-types" />
+
+<Check q="m2-quiz#code-filter" />

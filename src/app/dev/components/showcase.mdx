@@ -345,3 +345,68 @@ Calculezi $17 \bmod 5$: $17 = 3 \cdot 5 + 2$, deci restul este 2.
 | --- | --- |
 | Example, Figure, Ct | server, fără JavaScript |
 | Stepper, Scene | client, cu tabel/cadre statice fără JS |
+
+## PhpSandbox / PhpExercise
+
+PHP adevărat (8.3, compilat în WebAssembly) rulează în browserul cititorului. Fiecare fișier este un bloc de cod cu nume; blocul `output` este rezultatul afișat înainte de rulare și este verificat de teste.
+
+<PhpSandbox title="Doar rezultatul">
+
+```php index.php {3}
+<?php
+$pret = 120;
+$total = $pret * 3;
+echo "Total: $total lei";
+```
+
+```text output
+Total: 360 lei
+```
+
+</PhpSandbox>
+
+Cu `page`, rezultatul apare într-un browser mic: adresă, linkuri, formulare, cookie-uri și sesiuni.
+
+<PhpSandbox title="O pagină cu formular" page>
+
+```php index.php
+<?php
+session_start();
+$_SESSION["vizite"] = ($_SESSION["vizite"] ?? 0) + 1;
+$nume = $_POST["nume"] ?? "";
+?>
+<form method="post">
+  <label>Nume: <input name="nume" value="<?= htmlspecialchars($nume) ?>"></label>
+  <button>Trimite</button>
+</form>
+<p id="salut">Salut, <?= htmlspecialchars($nume ?: "vizitator") ?>! Vizita <?= $_SESSION["vizite"] ?>.</p>
+```
+
+</PhpSandbox>
+
+<PhpExercise title="Dublul unui număr">
+
+Completează funcția `dublu()`.
+
+```php index.php
+<?php
+function dublu(int $n): int
+{
+    return $n;
+}
+```
+
+```php solution:index.php
+<?php
+function dublu(int $n): int
+{
+    return $n * 2;
+}
+```
+
+```yaml tests
+- { name: "dublu(4) este 8", call: "dublu(4)", equals: "8" }
+- { name: "dublu(0) este 0", call: "dublu(0)", equals: "0" }
+```
+
+</PhpExercise>

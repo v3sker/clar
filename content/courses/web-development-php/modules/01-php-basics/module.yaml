@@ -1,0 +1,22 @@
+id: php-basics
+number: 1
+title:
+  ro: "Bazele limbajului PHP"
+description:
+  ro: "Cum ajunge codul de pe server o pagină în browser, apoi variabile, operatori, condiții și cicluri."
+goals:
+  - "Explici ce fac browserul, serverul web și interpretorul PHP la fiecare cerere."
+  - "Scrii un script PHP care generează HTML și îl rulezi printr-un server web."
+  - "Folosești variabile, constante, tipuri și operatori și prevezi conversiile."
+  - "Controlezi execuția cu condiții și cicluri și găsești singur erorile obișnuite."
+items:
+  - how-a-web-page-works
+  - first-script
+  - local-environment
+  - variables-and-types
+  - operators
+  - conditions
+  - loops
+  - finding-errors
+  - complete-order
+  - quiz

@@ -9,3 +9,5 @@ test-results/
 # Moodle source materials never enter the repo (ARCHITECTURE.md §8)
 *.pdf
 scratch/
+# PHP runtime, copied from node_modules by scripts/php-runtime.mjs
+public/php/

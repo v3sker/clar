@@ -1,0 +1,186 @@
+---
+title: "Date păstrate în fișiere"
+description: "Citești și scrii fișiere text și JSON, verifici erorile și înțelegi ce protejează LOCK_EX."
+overview:
+  - "Cum citești un fișier întreg sau rând cu rând."
+  - "Diferența dintre înlocuire și adăugare."
+  - "Cum păstrezi un tablou ca JSON."
+  - "De ce două cereri simultane pot pierde date."
+duration: 18
+draft: false
+sources:
+  - "Tema 4, slide-urile 39–42"
+---
+
+## Introducere
+
+Sesiunea se termină, dar contul trebuie să existe și mâine. Pentru asta ai nevoie de stocare **permanentă**. Pe un site real va fi o bază de date. Până acolo, un fișier de pe server face treaba și îți arată aceleași idei: citești, modifici, scrii înapoi.
+
+<PhpSandbox title="Jurnalul de vizite" page>
+
+Apasă butonul de câteva ori, apoi deschide fila **Stare**: vezi fișierul scris de PHP.
+
+```php index.php {4,7}
+<?php
+$path = __DIR__ . "/jurnal.txt";
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+    file_put_contents($path, "Vizită la " . date("H:i:s") . "\n", FILE_APPEND | LOCK_EX);
+}
+
+$text = file_exists($path) ? file_get_contents($path) : "";
+?>
+<form method="post"><button>Notează vizita</button></form>
+<pre><?= htmlspecialchars($text) ?></pre>
+```
+
+</PhpSandbox>
+
+Fără `FILE_APPEND`, fiecare scriere **înlocuiește** tot conținutul. Șterge-l și încearcă.
+
+## Funcțiile de bază
+
+| Funcție | Ce face |
+| --- | --- |
+| `file_exists()` | verifică dacă există calea |
+| `file_get_contents()` | citește tot conținutul într-un șir |
+| `file_put_contents()` | scrie un șir în fișier |
+| `fopen()`, `fgets()`, `fwrite()`, `fclose()` | deschid, citesc un rând, scriu, închid |
+
+Fișierul poate lipsi sau poate fi inaccesibil. Verifică rezultatul, cu comparație strictă:
+
+```php
+$text = file_get_contents($path);
+if ($text === false) {
+    throw new RuntimeException("Nu s-a putut citi fișierul.");
+}
+```
+
+De ce `=== false`? Un fișier gol dă `""`, care este fals într-o condiție, dar nu este o eroare.
+
+Pentru fișiere mari, citești rând cu rând, fără să încarci totul în memorie:
+
+<PhpSandbox title="Rând cu rând">
+
+```php index.php {3-4,7}
+<?php
+$total = 0;
+$handle = fopen(__DIR__ . "/vanzari.txt", "r");
+while (($line = fgets($handle)) !== false) {
+    $total += (int) trim($line);
+}
+fclose($handle);
+
+echo "Total: $total lei";
+```
+
+```text vanzari.txt
+120
+15
+80
+```
+
+```text output
+Total: 215 lei
+```
+
+</PhpSandbox>
+
+## Un tablou într-un fișier: JSON
+
+Un fișier păstrează text, iar tu ai un tablou. **JSON** este un format de text pentru date structurate, înțeles de aproape orice limbaj.
+
+<PhpSandbox title="Dus și întors">
+
+```php index.php {6,9}
+<?php
+$users = [
+    ["id" => 15, "login" => "anna", "role" => "user"],
+];
+
+$json = json_encode($users, JSON_THROW_ON_ERROR);
+echo $json, "\n";
+
+$back = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+echo $back[0]["login"];
+```
+
+```text output
+[{"id":15,"login":"anna","role":"user"}]
+anna
+```
+
+</PhpSandbox>
+
+La `json_decode()`, al doilea argument `true` cere tablouri asociative (altfel primești obiecte). `JSON_THROW_ON_ERROR` transformă un JSON stricat într-o eroare vizibilă, în loc de un `null` tăcut.
+
+## Doi clienți în aceeași clipă
+
+`LOCK_EX` împiedică două scrieri să se amestece. Dar privește ce se întâmplă cu un ciclu „citesc, modific, scriu”:
+
+<Stepper title="O actualizare pierdută">
+  <Step title="Stocul inițial" values={{ "în fișier": 10 }}>Ana și Ion cumpără fiecare un caiet, în aceeași clipă.</Step>
+  <Step title="Ana citește" values={{ "în fișier": 10, Ana: 10 }}>Cererea Anei citește 10.</Step>
+  <Step title="Ion citește" values={{ "în fișier": 10, Ana: 10, Ion: 10 }}>Cererea lui Ion citește tot 10, pentru că Ana nu a scris încă.</Step>
+  <Step title="Ana scrie" values={{ "în fișier": 9, Ana: 9, Ion: 10 }}>Se salvează 9.</Step>
+  <Step title="Ion scrie" values={{ "în fișier": 9, Ana: 9, Ion: 9 }}>Se salvează tot 9. S-au vândut două caiete, dar stocul a scăzut cu unul.</Step>
+</Stepper>
+
+Fiecare scriere a fost corectă. Întregul lanț nu era protejat. Bazele de date rezolvă problema cu tranzacții.
+
+<Callout kind="warn" title="Fișierul nu este public">
+Fișierul cu conturi și hash-uri nu trebuie să poată fi descărcat din browser. Îl ții în afara folderului public, lucru pe care îl facem în lecția următoare.
+</Callout>
+
+## Exersează
+
+<PhpExercise title="Contacte în JSON">
+
+Scrie două funcții:
+
+- `citeste(string $path): array` întoarce tabloul din fișier sau `[]` dacă fișierul nu există;
+- `adauga(string $path, string $nume): void` adaugă `["nume" => $nume]` la lista din fișier, păstrând ce era.
+
+```php index.php
+<?php
+function citeste(string $path): array
+{
+    return [];
+}
+
+function adauga(string $path, string $nume): void
+{
+    file_put_contents($path, $nume);
+}
+```
+
+```php solution:index.php
+<?php
+function citeste(string $path): array
+{
+    if (!file_exists($path)) {
+        return [];
+    }
+    return json_decode(file_get_contents($path), true, 512, JSON_THROW_ON_ERROR);
+}
+
+function adauga(string $path, string $nume): void
+{
+    $contacte = citeste($path);
+    $contacte[] = ["nume" => $nume];
+    file_put_contents($path, json_encode($contacte, JSON_THROW_ON_ERROR), LOCK_EX);
+}
+```
+
+```yaml tests
+- { name: "Fișierul lipsă dă o listă goală", call: "citeste(__DIR__ . '/lipsa.json')", equals: "[]" }
+- { name: "Două contacte, în ordine", call: "(function () { $p = __DIR__ . '/c.json'; adauga($p, 'Ana'); adauga($p, 'Ion'); return citeste($p); })()", equals: "[['nume' => 'Ana'], ['nume' => 'Ion']]" }
+- { name: "Fișierul conține JSON valid", call: "(function () { $p = __DIR__ . '/d.json'; adauga($p, 'Țurcanu'); return json_decode(file_get_contents($p), true); })()", equals: "[['nume' => 'Țurcanu']]" }
+```
+
+</PhpExercise>
+
+## Verifică-te
+
+<Check q="m4-quiz#file-append" />
+
+<Check q="m4-quiz#lock-ex" />

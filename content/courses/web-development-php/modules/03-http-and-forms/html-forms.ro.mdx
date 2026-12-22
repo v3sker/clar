@@ -1,0 +1,171 @@
+---
+title: "Formulare HTML"
+description: "action, method, name: ce trebuie să aibă un formular ca datele lui să ajungă la PHP."
+overview:
+  - "Ce fac `action` și `method`."
+  - "De ce un câmp fără `name` nu se trimite."
+  - "Ce trimite browserul pentru fiecare fel de câmp."
+  - "Cum prelucrezi un formular de căutare."
+duration: 16
+draft: false
+sources:
+  - "Tema 3, slide-urile 14–19, 21, 37"
+---
+
+## Introducere
+
+„Am completat formularul, dar `$_POST` e gol.” În nouă cazuri din zece lipsește un singur atribut: `name`. Browserul nu trimite *câmpuri*, ci perechi **nume=valoare**. Fără nume, nu există pereche.
+
+<PhpSandbox title="Un câmp dispare" page>
+
+Trimite formularul. Ambele câmpuri sunt completate, dar unul nu ajunge. Repară-l.
+
+```php index.php {3,6}
+<form method="post">
+  <label for="nume">Nume:</label>
+  <input type="text" id="nume" value="Ana">
+
+  <label for="email">Email:</label>
+  <input type="email" id="email" name="email" value="ana@example.com">
+
+  <button type="submit">Trimite</button>
+</form>
+<pre><?= htmlspecialchars(print_r($_POST, true)) ?></pre>
+```
+
+</PhpSandbox>
+
+`id` leagă câmpul de `<label for="…">`, pentru cel care citește pagina. `name` îl leagă de server. Ai nevoie de ambele.
+
+## Cele două atribute ale formularului
+
+```html
+<form action="process.php" method="post">
+```
+
+- `action`: adresa unde pleacă datele. Dacă lipsește, formularul se trimite la pagina curentă.
+- `method`: cum pleacă. Dacă lipsește, se folosește **GET**.
+
+## Ce pleacă și ce nu
+
+| Element | La trimitere |
+| --- | --- |
+| câmp cu `disabled` | nu se trimite, de regulă |
+| câmp cu `readonly` | se trimite |
+| checkbox nebifat | nu se trimite |
+| grup de radio | se trimite opțiunea aleasă |
+| buton de trimitere cu `name` | se trimite dacă el a fost apăsat |
+
+<PhpSandbox title="Verifică tabelul" page>
+
+Bifează, schimbă, apasă pe rând ambele butoane.
+
+```php index.php
+<form method="post">
+  <p><input name="cod" value="A-17" readonly> readonly</p>
+  <p><input name="secret" value="nu ajung" disabled> disabled</p>
+  <p><label><input type="checkbox" name="noutati" value="1"> Vreau noutăți</label></p>
+  <button name="actiune" value="previzualizare">Previzualizare</button>
+  <button name="actiune" value="trimite">Trimite</button>
+</form>
+<pre><?= htmlspecialchars(print_r($_POST, true)) ?></pre>
+```
+
+</PhpSandbox>
+
+Pentru câmpurile text, PHP primește mereu **șiruri**. Dacă scrii 25, în `$_POST` ajunge `"25"`.
+
+<Callout kind="warn" title="Câmpul de parolă">
+`type="password"` ascunde caracterele pe ecran, atât. Nu criptează nimic. Parola nu se pune în URL, nu se afișează în răspuns și nu se readuce în formular.
+</Callout>
+
+## Un formular de căutare
+
+Căutarea nu schimbă nimic pe server, deci folosim GET. Rezultatul are o adresă pe care o poți trimite cuiva.
+
+<PhpSandbox title="Căutare în catalog" page>
+
+Caută `php`, apoi un cuvânt care nu există. Privește adresa.
+
+```php index.php
+<form action="search.php" method="get">
+  <label for="q">Căutare:</label>
+  <input type="search" id="q" name="q">
+  <button type="submit">Caută</button>
+</form>
+```
+
+```php search.php {4-5,11}
+<?php
+$cursuri = ["PHP pentru începători", "Baze de date", "PHP avansat", "Design web"];
+
+$valoare = $_GET["q"] ?? "";
+$termen = is_string($valoare) ? trim($valoare) : "";
+
+if ($termen === "") {
+    echo "<p>Introdu termenul de căutare.</p>";
+} else {
+    $rezultate = array_filter($cursuri, function ($curs) use ($termen) {
+        return stripos($curs, $termen) !== false;
+    });
+    echo "<h2>Cauți: " . htmlspecialchars($termen) . "</h2>";
+    echo "<p>Rezultate: " . count($rezultate) . "</p>";
+    echo "<ul>";
+    foreach ($rezultate as $curs) {
+        echo "<li>$curs</li>";
+    }
+    echo "</ul>";
+}
+?>
+<p><a href="index.php">Înapoi</a></p>
+```
+
+</PhpSandbox>
+
+`stripos()` caută un text în altul fără să țină cont de majuscule și întoarce poziția sau `false`. Cuvântul `use` lasă funcția anonimă să vadă `$termen` din afara ei.
+
+## Exersează
+
+<PhpExercise title="Calculator de preț" page>
+
+Construiește formularul și prelucrarea lui. Ai nevoie de câmpurile `pret` și `cantitate`, trimise prin POST. După trimitere, afișează `Total: … lei`. La prima deschidere, cuvântul `Total` nu apare.
+
+```php index.php
+<form>
+  <label>Preț: <input type="number"></label>
+  <label>Cantitate: <input type="number"></label>
+  <button>Calculează</button>
+</form>
+```
+
+```php solution:index.php
+<?php
+$total = null;
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+    $total = (int) ($_POST["pret"] ?? 0) * (int) ($_POST["cantitate"] ?? 0);
+}
+?>
+<form method="post">
+  <label>Preț: <input type="number" name="pret"></label>
+  <label>Cantitate: <input type="number" name="cantitate"></label>
+  <button>Calculează</button>
+</form>
+<?php if ($total !== null): ?>
+  <p>Total: <?= $total ?> lei</p>
+<?php endif; ?>
+```
+
+```yaml tests
+- { name: "Formularul folosește POST și are ambele nume", contains: ['method="post"', 'name="pret"', 'name="cantitate"'] }
+- { name: "La prima deschidere nu apare totalul", contains: "<form", lacks: ["Total", "Warning"] }
+- { name: "120 × 3", post: { pret: 120, cantitate: 3 }, contains: "Total: 360 lei" }
+- { name: "Cantitate 0", post: { pret: 120, cantitate: 0 }, contains: "Total: 0 lei" }
+```
+
+</PhpExercise>
+
+## Verifică-te
+
+<Check q="m3-quiz#missing-name" />
+
+<Check q="m3-quiz#unchecked-box" />

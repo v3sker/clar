@@ -1,0 +1,321 @@
+---
+title: "Pagini protejate, roluri și deconectare"
+description: "Aplicația completă: cine intră, cine nu, cine primește 403 și cum închei totul curat."
+overview:
+  - "Cum protejezi o pagină."
+  - "Când răspunzi cu redirecționare și când cu 403."
+  - "Cum arată o deconectare completă."
+  - "Ce nu dovedește niciodată că cineva este conectat."
+duration: 22
+draft: false
+sources:
+  - "Tema 4, slide-urile 49–56"
+---
+
+## Introducere
+
+Ai ascuns din meniu linkul „Administrare” pentru utilizatorii obișnuiți. Unul dintre ei scrie `/admin.php` în bara de adrese și intră.
+
+Un link ascuns nu este o ușă încuiată. Fiecare pagină protejată își pune singură trei întrebări, la **fiecare** cerere.
+
+<Pipeline
+  caption="Cele trei întrebări ale unei cereri protejate."
+  stages={[
+    { title: "Care sesiune?", text: "identificatorul din cookie", code: "session_start()" },
+    { title: "Care utilizator?", text: "nu există: spre conectare", code: '$_SESSION["user"]' },
+    { title: "Are voie?", text: "nu: 403", code: '$user["role"]' },
+  ]}
+/>
+
+## Aplicația completă
+
+Conturi: **anna** / `caiet-albastru` și **admin** / `munte-verde`.
+
+<PhpSandbox title="Conectare, cont, administrare, deconectare" page root="public" url="/account.php">
+
+Parcurge scenariile din tabelul de mai jos. Bara de adrese îți permite să încerci și paginile spre care nu ai link.
+
+```php public/account.php {3}
+<?php
+require_once __DIR__ . "/../app/bootstrap.php";
+$user = requireUser();
+?>
+<h1>Salut, <?= e($user["login"]) ?>!</h1>
+<p>Rolul tău: <?= e($user["role"]) ?></p>
+<?php if ($user["role"] === "admin"): ?>
+  <p><a href="admin.php">Administrare</a></p>
+<?php endif; ?>
+<form action="logout.php" method="post">
+  <input type="hidden" name="csrf" value="<?= e($_SESSION["csrf"]) ?>">
+  <button>Deconectează-mă</button>
+</form>
+```
+
+```php public/admin.php {3-7}
+<?php
+require_once __DIR__ . "/../app/bootstrap.php";
+$user = requireUser();
+if ($user["role"] !== "admin") {
+    http_response_code(403);
+    exit("<h1>Drepturi insuficiente</h1><p><a href='account.php'>Înapoi</a></p>");
+}
+?>
+<h1>Administrare</h1>
+<ul>
+  <?php foreach (users() as $u): ?>
+    <li><?= e($u["login"]) ?>: <?= e($u["role"]) ?></li>
+  <?php endforeach; ?>
+</ul>
+<p><a href="account.php">Contul meu</a></p>
+```
+
+```php public/logout.php {3-6,8-13}
+<?php
+require_once __DIR__ . "/../app/bootstrap.php";
+if ($_SERVER["REQUEST_METHOD"] !== "POST" || !csrfValid($_POST["csrf"] ?? null)) {
+    http_response_code(403);
+    exit("Cererea nu a trecut verificarea.");
+}
+
+$_SESSION = [];
+$params = session_get_cookie_params();
+setcookie(session_name(), "", ["expires" => time() - 3600, "path" => $params["path"],
+    "domain" => $params["domain"], "secure" => $params["secure"],
+    "httponly" => $params["httponly"], "samesite" => $params["samesite"] ?: "Lax"]);
+session_destroy();
+header("Location: login.php", true, 303);
+exit;
+```
+
+```php public/login.php
+<?php
+require_once __DIR__ . "/../app/bootstrap.php";
+$login = $error = "";
+
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+    if (!csrfValid($_POST["csrf"] ?? null)) {
+        http_response_code(403);
+        exit("Cererea nu a trecut verificarea.");
+    }
+    $login = is_string($_POST["login"] ?? "") ? trim($_POST["login"] ?? "") : "";
+    $password = is_string($_POST["password"] ?? "") ? $_POST["password"] ?? "" : "";
+    $user = findUser($login);
+    if ($user !== null && password_verify($password, $user["password_hash"])) {
+        session_regenerate_id(true);
+        $_SESSION["user"] = ["id" => $user["id"], "login" => $user["login"], "role" => $user["role"]];
+        $_SESSION["csrf"] = bin2hex(random_bytes(32));
+        header("Location: account.php", true, 303);
+        exit;
+    }
+    $error = "Nume de utilizator sau parolă incorectă.";
+}
+?>
+<h1>Conectare</h1>
+<p style="color:#b91c1c"><?= e($error) ?></p>
+<form method="post">
+  <p><label>Utilizator: <input name="login" value="<?= e($login) ?>"></label></p>
+  <p><label>Parola: <input type="password" name="password"></label></p>
+  <input type="hidden" name="csrf" value="<?= e($_SESSION["csrf"]) ?>">
+  <button>Conectează-mă</button>
+</form>
+```
+
+```php app/bootstrap.php
+<?php
+ini_set("session.use_strict_mode", "1");
+ini_set("session.use_only_cookies", "1");
+session_set_cookie_params(["lifetime" => 0, "path" => "/", "httponly" => true, "samesite" => "Lax"]);
+session_start();
+$_SESSION["csrf"] ??= bin2hex(random_bytes(32));
+header("Cache-Control: no-store");
+
+require_once __DIR__ . "/functions.php";
+```
+
+```php app/functions.php {6-14}
+<?php
+function e(string $text): string
+{
+    return htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, "UTF-8");
+}
+function requireUser(): array
+{
+    $user = $_SESSION["user"] ?? null;
+    if (!is_array($user) || !isset($user["id"])) {
+        header("Location: login.php");
+        exit;
+    }
+    return $user;
+}
+function csrfValid(mixed $token): bool
+{
+    return is_string($token) && hash_equals($_SESSION["csrf"] ?? "", $token);
+}
+function users(): array
+{
+    return json_decode(file_get_contents(__DIR__ . "/../storage/users.json"), true, 512, JSON_THROW_ON_ERROR);
+}
+function findUser(string $login): ?array
+{
+    foreach (users() as $user) {
+        if ($user["login"] === $login) {
+            return $user;
+        }
+    }
+    return null;
+}
+```
+
+```json storage/users.json
+[
+  { "id": 15, "login": "anna", "role": "user",
+    "password_hash": "$2y$10$dZGJHUCTQkTy1e9f.EISjOdANYTINFrSKWEcw/K/ytqOw7UttVWeu" },
+  { "id": 1, "login": "admin", "role": "admin",
+    "password_hash": "$2y$10$MfOtn/wwib3aRNBptAD9p.hYcyMrtePxiQazkLseVOivql21el6ju" }
+]
+```
+
+</PhpSandbox>
+
+| Încearcă | Trebuie să vezi |
+| --- | --- |
+| `/account.php` fără conectare | redirecționare spre conectare |
+| o parolă greșită | mesajul de eroare, fără acces |
+| anna cu parola corectă | pagina personală și un `PHPSESSID` nou |
+| anna deschide `/admin.php` | **403** |
+| admin deschide `/admin.php` | lista conturilor |
+| deconectare, apoi `/account.php` | din nou conectarea |
+
+## Redirecționare sau 403?
+
+- Nu știm **cine** e: îl trimitem la conectare.
+- Știm cine e, dar **nu are voie**: 403. O nouă conectare nu l-ar ajuta.
+
+Uneori rolul nu ajunge. Ana poate modifica date, dar doar pe **ale ei**. Compari ID-ul proprietarului înregistrării cu ID-ul din sesiune, tot pe server.
+
+## Deconectarea, în trei gesturi
+
+1. `$_SESSION = []` golește tabloul din scriptul curent.
+2. `setcookie(…, time() - 3600)` cere browserului să șteargă identificatorul, cu aceiași parametri ca la creare.
+3. `session_destroy()` distruge datele de pe server.
+
+Este o operație POST cu token CSRF. Dacă ar fi un simplu link, orice pagină te-ar putea deconecta cu o imagine ascunsă.
+
+## Ce nu dovedește nimic
+
+```php
+$_COOKIE["role"] === "admin";   // cookie-ul îl scrie utilizatorul
+$_GET["logged_in"] === "1";     // la fel și URL-ul
+$_POST["user_id"];              // și formularul
+```
+
+Regula: **ce poate trimite clientul singur nu este o dovadă**. Doar ce a pus serverul în sesiune, după ce a verificat parola.
+
+## Harta riscurilor
+
+| Risc | Ce îl reduce |
+| --- | --- |
+| furtul identificatorului | HTTPS, `secure`, `httponly`, expirare |
+| fixarea sesiunii | `session_regenerate_id()`, mod strict |
+| cookie falsificat | datele importante stau pe server |
+| CSRF | token, `SameSite` |
+| ghicirea parolei | `password_hash()`, limitarea încercărilor |
+| lipsa verificării drepturilor | verificare la fiecare cerere |
+
+Măsurile se completează. Niciuna, singură, nu rezolvă tot.
+
+## Exersează
+
+<PhpExercise title="Cine are voie să editeze?">
+
+Scrie `poateEdita(?array $user, array $articol): bool`. Un articol are cheia `autor_id`. Editează autorul articolului sau un administrator. Un vizitator (`null`) nu poate edita.
+
+```php index.php
+<?php
+function poateEdita(?array $user, array $articol): bool
+{
+    return $user !== null;
+}
+```
+
+```php solution:index.php
+<?php
+function poateEdita(?array $user, array $articol): bool
+{
+    if ($user === null) {
+        return false;
+    }
+    return $user["role"] === "admin" || $user["id"] === $articol["autor_id"];
+}
+```
+
+```yaml tests
+- { name: "Vizitatorul nu poate", call: "poateEdita(null, ['autor_id' => 15])", equals: "false" }
+- { name: "Autorul poate", call: "poateEdita(['id' => 15, 'role' => 'user'], ['autor_id' => 15])", equals: "true" }
+- { name: "Alt utilizator nu poate", call: "poateEdita(['id' => 16, 'role' => 'user'], ['autor_id' => 15])", equals: "false" }
+- { name: "Administratorul poate", call: "poateEdita(['id' => 1, 'role' => 'admin'], ['autor_id' => 15])", equals: "true" }
+```
+
+</PhpExercise>
+
+<PhpExercise title="Pagina secretă" page url="/secret.php">
+
+`secret.php` crede orice cookie. Repar-o: accesul depinde doar de `$_SESSION["user"]`, pus de `login.php`. Fără conectare, redirecționează spre `login.php`. Un utilizator fără rolul `admin` primește 403.
+
+```php secret.php
+<?php
+if (($_COOKIE["role"] ?? "") !== "admin") {
+    exit("Nu ai voie.");
+}
+?>
+<h1>Planul secret</h1>
+```
+
+```php login.php
+<?php
+// Conectare simplificată pentru exercițiu: alegi rolul dintr-un buton.
+session_start();
+if (in_array($_POST["ca"] ?? "", ["user", "admin"], true)) {
+    session_regenerate_id(true);
+    $_SESSION["user"] = ["id" => 7, "role" => $_POST["ca"]];
+    header("Location: secret.php", true, 303);
+    exit;
+}
+?>
+<form method="post">
+  <button name="ca" value="user">Intră ca utilizator</button>
+  <button name="ca" value="admin">Intră ca administrator</button>
+</form>
+```
+
+```php solution:secret.php
+<?php
+session_start();
+$user = $_SESSION["user"] ?? null;
+if ($user === null) {
+    header("Location: login.php");
+    exit;
+}
+if ($user["role"] !== "admin") {
+    http_response_code(403);
+    exit("Nu ai voie.");
+}
+?>
+<h1>Planul secret</h1>
+```
+
+```yaml tests
+- { name: "Vizitatorul ajunge la conectare", url: "/secret.php", location: "login.php" }
+- { name: "Utilizatorul obișnuit primește 403", url: "/login.php", post: { ca: user }, status: 403, lacks: "Planul secret" }
+- { name: "Administratorul intră", url: "/login.php", post: { ca: admin }, status: 200, contains: "<h1>Planul secret</h1>" }
+```
+
+</PhpExercise>
+
+## Verifică-te
+
+<Check q="m4-quiz#proof-of-login" />
+
+<Check q="m4-quiz#redirect-or-403" />
+
+<Check q="m4-quiz#logout-steps" />

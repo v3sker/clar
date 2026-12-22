@@ -9,6 +9,7 @@ const port = Number(process.argv[3] ?? process.env.PORT ?? 3000);
 const types = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript",
+  ".wasm": "application/wasm",
   ".css": "text/css",
   ".json": "application/json",
   ".svg": "image/svg+xml",

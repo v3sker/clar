@@ -1,0 +1,174 @@
+---
+title: "Select, radio și checkbox"
+description: "Ce trimite fiecare câmp de alegere, cum îl verifici și cum păstrezi selecția."
+overview:
+  - "Diferența dintre `value` și textul vizibil."
+  - "Cum restabilești selecția cu `selected` și `checked`."
+  - "De ce un checkbox nebifat nu ajunge pe server."
+  - "Cum primești mai multe opțiuni cu `name=\"topics[]\"`."
+duration: 16
+draft: false
+sources:
+  - "Tema 3, slide-urile 28, 33–36"
+---
+
+## Introducere
+
+La un câmp text, omul poate scrie orice. La un `<select>`, tu oferi opțiunile. Pare mai simplu, dar apar două întrebări noi: ce ajunge pe server, *textul* sau *codul* opțiunii, și cum rămâne bifat ce era bifat după o eroare?
+
+<PhpSandbox title="Patru feluri de a alege" page>
+
+Alege, bifează, trimite. Privește ce ajunge în `$_POST` și observă că selecția se păstrează.
+
+```php index.php {13,18-23,27}
+<?php
+$specializari = [
+    "info" => "Informatică",
+    "ti" => "Tehnologii informaționale",
+    "security" => "Securitate cibernetică",
+];
+$specializare = $_POST["specializare"] ?? "";
+$format = $_POST["format"] ?? "";
+$teme = $_POST["teme"] ?? [];
+?>
+<form method="post">
+  <p><select name="specializare" aria-label="Specialitate">
+    <option value="">Alege specialitatea</option>
+    <?php foreach ($specializari as $cod => $titlu): ?>
+      <option value="<?= $cod ?>" <?= $specializare === $cod ? "selected" : "" ?>><?= $titlu ?></option>
+    <?php endforeach; ?>
+  </select></p>
+  <p>
+    <label><input type="radio" name="format" value="online"
+      <?= $format === "online" ? "checked" : "" ?>> Online</label>
+    <label><input type="radio" name="format" value="offline"
+      <?= $format === "offline" ? "checked" : "" ?>> Cu prezență fizică</label>
+  </p>
+  <p>
+    <?php foreach (["php" => "PHP", "sql" => "SQL"] as $cod => $titlu): ?>
+      <label><input type="checkbox" name="teme[]" value="<?= $cod ?>"
+        <?= in_array($cod, $teme, true) ? "checked" : "" ?>> <?= $titlu ?></label>
+    <?php endforeach; ?>
+  </p>
+  <button>Trimite</button>
+</form>
+<pre><?= htmlspecialchars(print_r($_POST, true)) ?></pre>
+```
+
+</PhpSandbox>
+
+## Select
+
+Pe server ajunge `value`, nu textul vizibil: `"info"`, nu `"Informatică"`. Același tablou `$specializari` generează opțiunile **și** servește la verificare, deci cele două nu se pot contrazice.
+
+Atributul care păstrează selecția este `selected`.
+
+## Radio
+
+Opțiunile unui grup au **același** `name` și valori diferite. Dacă nu alegi nimic, parametrul lipsește cu totul, de aceea `?? ""`. Selecția se păstrează cu `checked`.
+
+## Un singur checkbox
+
+Bifat, trimite valoarea lui. Nebifat, nu trimite **nimic**: nici `"0"`, nici `false`.
+
+```php
+$acceptat = ($_POST["terms"] ?? null) === "1";
+
+if (!$acceptat) {
+    $errors["terms"] = "Trebuie să accepți condițiile.";
+}
+```
+
+Comparația cu valoarea așteptată este mai precisă decât simpla verificare că există cheia.
+
+## Mai multe checkbox-uri
+
+Parantezele din `name="teme[]"` îi spun lui PHP să adune valorile într-un tablou: `["php", "sql"]`. Un tablou primit nu e automat corect. Verifici că este tablou și păstrezi doar valorile permise:
+
+<PhpSandbox title="Păstrează doar ce este permis">
+
+```php index.php {5}
+<?php
+$permise = ["php", "sql", "css"];
+$primite = ["php", "hack", "sql"];
+
+$teme = array_values(array_intersect($primite, $permise));
+echo implode(", ", $teme);
+```
+
+```text output
+php, sql
+```
+
+</PhpSandbox>
+
+`array_intersect()` lasă doar valorile care există în ambele tablouri.
+
+## Exersează
+
+<PhpExercise title="Comanda de pizza" page>
+
+Formularul trimite `marime` (radio: `mica`, `mare`) și `extra[]` (checkbox: `ciuperci`, `masline`). Prețuri: mică 90 lei, mare 130 lei, fiecare extra 15 lei. După trimitere:
+
+- mărime lipsă sau necunoscută: `Alege mărimea.`
+- altfel: `Total: … lei`, ignorând extra necunoscute.
+
+Mărimea aleasă trebuie să rămână bifată.
+
+```php index.php
+<?php
+$preturi = ["mica" => 90, "mare" => 130];
+$extraPermise = ["ciuperci", "masline"];
+?>
+<form method="post">
+  <label><input type="radio" name="marime" value="mica"> Mică</label>
+  <label><input type="radio" name="marime" value="mare"> Mare</label>
+  <label><input type="checkbox" name="extra[]" value="ciuperci"> Ciuperci</label>
+  <label><input type="checkbox" name="extra[]" value="masline"> Măsline</label>
+  <button>Comandă</button>
+</form>
+```
+
+```php solution:index.php
+<?php
+$preturi = ["mica" => 90, "mare" => 130];
+$extraPermise = ["ciuperci", "masline"];
+
+$marime = $_POST["marime"] ?? "";
+$extra = $_POST["extra"] ?? [];
+$mesaj = "";
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+    if (!is_string($marime) || !array_key_exists($marime, $preturi)) {
+        $mesaj = "Alege mărimea.";
+    } else {
+        $alese = is_array($extra) ? array_intersect($extra, $extraPermise) : [];
+        $total = $preturi[$marime] + 15 * count($alese);
+        $mesaj = "Total: $total lei";
+    }
+}
+?>
+<form method="post">
+  <label><input type="radio" name="marime" value="mica" <?= $marime === "mica" ? "checked" : "" ?>> Mică</label>
+  <label><input type="radio" name="marime" value="mare" <?= $marime === "mare" ? "checked" : "" ?>> Mare</label>
+  <label><input type="checkbox" name="extra[]" value="ciuperci"> Ciuperci</label>
+  <label><input type="checkbox" name="extra[]" value="masline"> Măsline</label>
+  <button>Comandă</button>
+</form>
+<p><?= $mesaj ?></p>
+```
+
+```yaml tests
+- { name: "Mare, cu două extra", post: { marime: mare, "extra[]": [ciuperci, masline] }, contains: "Total: 160 lei" }
+- { name: "Mică, fără extra", post: { marime: mica }, contains: "Total: 90 lei", lacks: "Warning" }
+- { name: "Fără mărime", post: { "extra[]": [ciuperci] }, contains: "Alege mărimea.", lacks: "Total" }
+- { name: "Un extra inventat nu se plătește", post: { marime: mica, "extra[]": [aur] }, contains: "Total: 90 lei" }
+- { name: "Mărimea rămâne bifată", post: { marime: mare }, contains: 'value="mare" checked' }
+```
+
+</PhpExercise>
+
+## Verifică-te
+
+<Check q="m3-quiz#select-value" />
+
+<Check q="m3-quiz#checkbox-group" />

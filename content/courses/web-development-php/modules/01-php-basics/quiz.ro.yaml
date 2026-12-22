@@ -1,0 +1,270 @@
+id: m1-quiz
+title: "Test: bazele limbajului PHP"
+description: "Client și server, sintaxă, tipuri, operatori, condiții și cicluri. Ultimele întrebări cer cod, verificat automat."
+questions:
+  - id: browser-receives
+    type: single
+    tags: [exam]
+    q: "Pe server se execută codul de mai jos. Ce primește browserul?"
+    code: |
+      <?php
+      $pret = 120;
+      $total = $pret * 2;
+      echo "<p>Total: $total lei</p>";
+    options:
+      - "Tot fișierul PHP, pe care îl execută browserul."
+      - "Doar textul `<p>Total: 240 lei</p>`."
+      - "Variabilele `$pret` și `$total`, plus HTML-ul."
+      - "Codul PHP ascuns într-un comentariu HTML."
+    answer: 1
+    explain: "PHP se execută pe server, iar browserul primește doar ieșirea scriptului. Nu primește nici cod, nici variabile."
+  - id: roles-order
+    type: order
+    tags: [exam]
+    q: "Pune în ordine ce se întâmplă după ce deschizi `http://localhost/magazin/index.php`."
+    options:
+      - "Browserul trimite cererea HTTP."
+      - "Serverul web identifică fișierul `index.php`."
+      - "Interpretorul execută instrucțiunile PHP."
+      - "Serverul trimite răspunsul cu HTML-ul rezultat."
+      - "Browserul interpretează HTML-ul și afișează pagina."
+    answer: [0, 1, 2, 3, 4]
+    explain: "Execuția PHP se termină înainte ca browserul să afișeze ceva. De aceea PHP nu poate reacționa la un clic fără o cerere nouă."
+  - id: status-wrong-total
+    type: single
+    q: "Un coș afișează totalul 420 în loc de 374, dar pagina se deschide normal. Ce cod de stare are răspunsul?"
+    options: ["404 Not Found", "500 Internal Server Error", "303 See Other", "200 OK"]
+    answer: 3
+    explain: "Cererea a reușit, deci 200. Codul de stare nu știe nimic despre corectitudinea calculului. 500 ar apărea dacă scriptul nu s-ar putea termina."
+  - id: double-click
+    type: single
+    tags: [exam]
+    q: "Deschizi `index.php` cu dublu clic, iar în bara de adrese apare `file:///C:/proiect/index.php`. De ce nu se execută codul?"
+    options:
+      - "Fișierul nu are drept de execuție în Windows."
+      - "Lipsește tagul final `?>`."
+      - "Browserul a citit fișierul direct de pe disc, fără nicio cerere către un server web."
+      - "PHP are nevoie de MySQL pornit."
+    answer: 2
+    explain: "PHP este executat de interpretor când serverul web primește o cerere. Cu `file://` nu există nici cerere, nici server. Adresa trebuie să înceapă cu `http://`."
+  - id: short-echo
+    type: single
+    q: "Ce scriere este echivalentă cu `<?= $pret ?>`?"
+    options:
+      - "`<?php echo $pret; ?>`"
+      - "`<?php $pret; ?>`"
+      - "`<?php return $pret; ?>`"
+      - "`<? $pret ?>`"
+    answer: 0
+    explain: "`<?=` este prescurtarea lui `<?php echo`. A doua variantă evaluează variabila, dar nu afișează nimic."
+  - id: file-only-php
+    type: single
+    q: "Fișierul conține doar cod PHP. Ce facem cu tagul final `?>`?"
+    options:
+      - "Este obligatoriu, altfel apare o eroare de sintaxă."
+      - "Îl omitem de regulă."
+      - "Îl scriem de două ori, o dată la început."
+      - "Îl înlocuim cu `;`."
+    answer: 1
+    explain: "Tagul final este opțional la sfârșitul fișierului, iar omiterea lui evită spații trimise din greșeală în răspuns."
+  - id: reassign-output
+    type: numeric
+    tags: [output, exam]
+    q: "Ce afișează codul?"
+    code: |
+      $cantitate = 2;
+      $cantitate = 5;
+      $cantitate = $cantitate + 1;
+      echo $cantitate;
+    answer: 6
+    explain: "A doua atribuire înlocuiește 2 cu 5. A treia calculează 5 + 1. Cine răspunde 3 a ignorat a doua linie."
+  - id: string-false
+    type: single
+    tags: [output, exam]
+    q: "Ce afișează codul?"
+    code: |
+      var_dump((bool) "false");
+    options: ["`bool(false)`", '`string(5) "false"`', "`bool(true)`", "`NULL`"]
+    answer: 2
+    explain: "Șirul `\"false\"` este nevid și nu este `\"0\"`, deci devine `true`. PHP nu citește sensul cuvântului."
+  - id: quotes-output
+    type: single
+    tags: [output]
+    q: "Ce afișează codul?"
+    code: |
+      $nume = "Ana";
+      echo 'Salut, $nume!';
+    options: ["`Salut, Ana!`", "`Salut, !`", "`Salut, nume!`", "`Salut, $nume!`"]
+    answer: 3
+    explain: "Ghilimelele simple nu interpolează variabilele. Cu ghilimele duble ai obține `Salut, Ana!`."
+  - id: precedence-output
+    type: numeric
+    tags: [output, exam]
+    q: "Ce număr afișează codul?"
+    code: |
+      echo 50 + 10 * 3 - 20 / 4;
+    answer: 75
+    explain: "Întâi înmulțirea și împărțirea: 10 × 3 = 30 și 20 / 4 = 5. Apoi 50 + 30 − 5 = 75."
+  - id: strict-compare
+    type: multiple
+    tags: [exam]
+    q: "`$pret` are valoarea întreagă 120. Care expresii sunt adevărate?"
+    options:
+      - '`$pret == "120"`'
+      - '`$pret === "120"`'
+      - '`$pret !== "120"`'
+      - '`$pret != "120"`'
+    answer: [0, 2]
+    explain: "`==` convertește și găsește valori egale. `===` cere și același tip, iar aici avem `int` și `string`, deci `!==` este adevărat."
+  - id: elseif-order-output
+    type: single
+    tags: [output, exam]
+    q: "Pragurile sunt scrise în ordine crescătoare. Ce afișează codul?"
+    code: |
+      $total = 1200;
+      if ($total >= 500) {
+          echo "10%";
+      } elseif ($total >= 1000) {
+          echo "15%";
+      } else {
+          echo "0%";
+      }
+    options: ["`10%`", "`15%`", "`10%15%`", "`0%`"]
+    answer: 0
+    explain: "Prima condiție adevărată câștigă, iar 1200 ≥ 500. Ramura de 15% nu poate fi atinsă niciodată: pragurile „cel puțin” se verifică descrescător."
+  - id: missing-break-output
+    type: single
+    tags: [output]
+    q: "Ce afișează codul?"
+    code: |
+      $zi = 1;
+      switch ($zi) {
+          case 1:
+              echo "luni ";
+          case 2:
+              echo "marți ";
+              break;
+          default:
+              echo "altă zi";
+      }
+    options: ["`luni`", "`luni marți`", "`luni marți altă zi`", "`marți`"]
+    answer: 1
+    explain: "Lipsește `break` după primul caz, deci execuția continuă în `case 2`. Acolo `break` oprește `switch`-ul."
+  - id: while-checks
+    type: numeric
+    tags: [exam]
+    q: "De câte ori este verificată condiția `$i <= 5`?"
+    code: |
+      $i = 1;
+      while ($i <= 5) {
+          echo $i;
+          $i++;
+      }
+    answer: 6
+    explain: "Cinci verificări adevărate, pentru 1, 2, 3, 4 și 5, plus una falsă, când `$i` este 6."
+  - id: do-while-output
+    type: single
+    tags: [output]
+    q: "Ce afișează codul?"
+    code: |
+      $i = 10;
+      do {
+          echo $i;
+          $i++;
+      } while ($i < 5);
+    options: ["`1011`", "`56789`", "`10`", "`5`"]
+    answer: 2
+    explain: "Blocul rulează o dată înainte de verificare. Apoi 11 < 5 este fals și ciclul se oprește. Un `while` cu aceeași condiție nu ar afișa nimic."
+  - id: continue-output
+    type: single
+    tags: [output, exam]
+    q: "Ce afișează codul?"
+    code: |
+      for ($i = 1; $i <= 6; $i++) {
+          if ($i % 2 === 0) {
+              continue;
+          }
+          echo $i;
+      }
+    options: ["`1`", "`246`", "`123456`", "`135`"]
+    answer: 3
+    explain: "Pentru numerele pare, `continue` sare peste `echo`. Cu `break` în loc de `continue`, s-ar afișa doar `1`."
+  - id: error-line
+    type: single
+    q: "PHP raportează `syntax error, unexpected token \"echo\"` pe linia 4. Ce verifici mai întâi?"
+    code: |
+      <?php
+      $pret = 120;
+      $total = $pret * 3
+      echo $total;
+    options:
+      - "Dacă `echo` este scris cu majuscule."
+      - "Sfârșitul liniei 3."
+      - "Dacă `$pret` este de tip `int`."
+      - "Dacă serverul web este pornit."
+    answer: 1
+    explain: "Lipsește `;` pe linia 3. PHP observă problema abia când întâlnește `echo`, pe linia următoare. Dacă serverul ar fi oprit, nu ai primi niciun mesaj PHP."
+  - id: assign-in-if
+    type: single
+    tags: [output]
+    q: "Ce afișează codul?"
+    code: |
+      $stoc = 10;
+      if ($stoc = 3) {
+          echo "Stoc: $stoc";
+      } else {
+          echo "Alt stoc: $stoc";
+      }
+    options: ["`Stoc: 3`", "`Alt stoc: 10`", "`Stoc: 10`", "`Alt stoc: 3`"]
+    answer: 0
+    explain: "`=` atribuie 3, iar valoarea 3 este adevărată în condiție. Se execută prima ramură și stocul inițial s-a pierdut. Comparația se scrie `===`."
+  - id: order-five
+    type: numeric
+    tags: [exam]
+    q: "Cu regulile din lecție (120 lei bucata, 10% de la 300 lei, livrare 50 lei, gratuită de la 500 lei după reducere), cât costă 5 produse?"
+    answer: 540
+    explain: "Subtotal 600, reducere 60, rămân 540. 540 ≥ 500, deci livrarea este gratuită."
+  - id: delivery-after-discount
+    type: numeric
+    q: "Aceleași reguli, dar un produs costă 104 lei și clientul ia 5. Cât plătește?"
+    answer: 518
+    explain: "Subtotal 520, reducere 52, rămân 468. 468 < 500, deci se adaugă 50 pentru livrare: 518. Cine verifică livrarea înainte de reducere obține 468."
+  - id: code-sum
+    type: code
+    tags: [exam]
+    q: "Completează programul astfel încât `$produs` să conțină produsul numerelor de la 1 la 5 (adică 120), calculat cu un ciclu."
+    starter: |
+      <?php
+      $produs = 0;
+      for ($i = 1; $i <= 5; $i++) {
+          // completează
+      }
+      echo $produs;
+    solution: |
+      <?php
+      $produs = 1;
+      for ($i = 1; $i <= 5; $i++) {
+          $produs *= $i;
+      }
+      echo $produs;
+    tests:
+      - { name: "Afișează 120", output: "120" }
+      - { name: "Ciclul s-a oprit la 6", call: "$i", equals: "6" }
+    explain: "La înmulțire, acumulatorul pornește de la 1. Dacă pornește de la 0, rezultatul rămâne 0 oricâte valori ai înmulți."
+  - id: code-countdown
+    type: code
+    q: "Afișează o numărătoare inversă de la 5 la 1, apoi `Start`, separate prin spațiu: `5 4 3 2 1 Start`."
+    starter: |
+      <?php
+      for ($i = 1; $i <= 5; $i++) {
+          echo "$i ";
+      }
+    solution: |
+      <?php
+      for ($i = 5; $i >= 1; $i--) {
+          echo "$i ";
+      }
+      echo "Start";
+    tests:
+      - { name: "Ordinea este descrescătoare, cu Start la final", output: "5 4 3 2 1 Start" }
+    explain: "Schimbi toate cele trei piese ale lui `for`: pornești de la 5, continui cât timp `$i >= 1` și scazi cu `$i--`."

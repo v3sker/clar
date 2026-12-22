@@ -113,7 +113,6 @@ export function loadContent(root = defaultContentRoot()): ContentIndex {
   const issues: ContentIssue[] = [];
   const rel = (f: string) => path.relative(path.dirname(root), f);
   const error = (file: string, message: string) => issues.push({ file: rel(file), message, level: "error" });
-  const warn = (file: string, message: string) => issues.push({ file: rel(file), message, level: "warning" });
 
   function parse<T>(schema: ZodType<T>, data: unknown, file: string): T | undefined {
     const r = schema.safeParse(data);
@@ -295,7 +294,6 @@ export function loadContent(root = defaultContentRoot()): ContentIndex {
     const hasComponents =
       fs.existsSync(path.join(dir, "components", "index.ts")) || fs.existsSync(path.join(dir, "components", "index.tsx"));
 
-    if (meta.sample) warn(courseFile, "sample course (marked `sample: true`); remove before the catalog goes public");
 
     let exam: ExamConfig | undefined;
     const efile = path.join(dir, "exam.yaml");

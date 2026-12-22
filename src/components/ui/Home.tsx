@@ -10,7 +10,6 @@ export function Home({ locale }: { locale: string }) {
   const s = strings(locale);
   const catalog = `/${locale}/`;
   const courses = catalogCourses(locale);
-  const real = courses.filter((c) => !c.meta.sample);
   return (
     <main id="main" className="mx-auto max-w-[76rem] px-4 pb-24 sm:px-6">
       <section className="grid items-center gap-8 pt-12 pb-4 sm:pt-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)] lg:gap-12 lg:pt-14 lg:pb-0">
@@ -56,7 +55,7 @@ export function Home({ locale }: { locale: string }) {
       >
         <div className="min-w-0 flex-1">
           <p className="text-headline">{s.courseCount(courses.length)}</p>
-          {real.length > 0 && <p className="mt-1 text-[0.9375rem] text-fg-muted">{real.map((c) => localize(c.meta.title, locale)).join(" · ")}</p>}
+          {courses.length > 0 && <p className="mt-1 text-[0.9375rem] text-fg-muted">{courses.map((c) => localize(c.meta.title, locale)).join(" · ")}</p>}
         </div>
         <span className="inline-flex shrink-0 items-center gap-1.5 font-medium text-accent">
           {s.allCourses}

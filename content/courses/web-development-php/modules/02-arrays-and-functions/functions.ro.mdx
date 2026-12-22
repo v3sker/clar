@@ -1,0 +1,235 @@
+---
+title: "Funcții"
+description: "Dai un nume unei operații, îi transmiți date și primești un rezultat pe care îl poți folosi mai departe."
+overview:
+  - "Diferența dintre definiție și apel."
+  - "Parametri, argumente și valori implicite."
+  - "Ce face `return`."
+  - "De ce a afișa nu este același lucru cu a returna."
+duration: 22
+draft: false
+sources:
+  - "Tema 2, slide-urile 24–31"
+---
+
+## Introducere
+
+O cafetieră primește apă și cafea și întoarce o cană. Nu te interesează ce se întâmplă înăuntru și nici nu o reconstruiești în fiecare dimineață.
+
+O funcție este o cafetieră scrisă de tine: are un nume, primește date, întoarce un rezultat.
+
+<Pipeline
+  caption="O funcție: intrare, calcul, rezultat."
+  stages={[
+    { title: "Argumente", text: "8, 9, 10", code: "calculeazaMedia(8, 9, 10)" },
+    { title: "Corpul funcției", text: "adună și împarte la 3", code: "return $media;" },
+    { title: "Rezultat", text: "apelul devine 9", code: "$rezultat = 9" },
+  ]}
+/>
+
+<PhpSandbox title="Media a trei note">
+
+```php index.php {2-6,8}
+<?php
+function calculeazaMedia($nota1, $nota2, $nota3)
+{
+    $media = ($nota1 + $nota2 + $nota3) / 3;
+    return $media;
+}
+
+$rezultat = calculeazaMedia(8, 9, 10);
+echo "Media este: $rezultat\n";
+echo "Altă medie: ", calculeazaMedia(5, 6, 10);
+```
+
+```text output
+Media este: 9
+Altă medie: 7
+```
+
+</PhpSandbox>
+
+Liniile 2–6 sunt **definiția**: descriu operația, dar nu execută nimic. **Apelul** de pe linia 8 o pornește. Șterge ambele apeluri și nu va mai apărea nimic pe ecran.
+
+## Parametri și argumente
+
+În definiție, `$nota1` este un **parametru**: un nume pentru ceva ce va veni. La apel, `8` este un **argument**: valoarea concretă. Primul argument ajunge în primul parametru, al doilea în al doilea.
+
+Un parametru poate avea o **valoare implicită**, folosită când argumentul lipsește:
+
+<PhpSandbox title="Argumente opționale">
+
+```php index.php {2}
+<?php
+function afiseazaPersoana($nume = "Persoana", $varsta = 40)
+{
+    echo "$nume are $varsta ani.\n";
+}
+
+afiseazaPersoana("Elena", 45);
+afiseazaPersoana("Maria");
+afiseazaPersoana();
+```
+
+```text output
+Elena are 45 ani.
+Maria are 40 ani.
+Persoana are 40 ani.
+```
+
+</PhpSandbox>
+
+## return încheie apelul
+
+Imediat ce ajunge la `return`, funcția se termină. Ce urmează nu se mai execută.
+
+<PhpSandbox title="Două ieșiri">
+
+```php index.php {4-7}
+<?php
+function estePromovat($media)
+{
+    if ($media >= 5) {
+        return true;
+    }
+    return false;
+}
+
+var_dump(estePromovat(7));
+var_dump(estePromovat(4.9));
+```
+
+```text output
+bool(true)
+bool(false)
+```
+
+</PhpSandbox>
+
+Când citești o funcție, urmărește fiecare drum până la `return`. Aici nu e nevoie de `else`: dacă am trecut de `if`, media este sigur sub 5.
+
+## A afișa nu înseamnă a returna
+
+Aceasta este confuzia numărul unu. Prezice ce apare pe ecran, apoi rulează.
+
+<PhpSandbox title="echo sau return?">
+
+```php index.php {4,9}
+<?php
+function mediaAfisata($a, $b)
+{
+    echo ($a + $b) / 2, "\n";
+}
+
+function mediaCalculata($a, $b)
+{
+    return ($a + $b) / 2;
+}
+
+$x = mediaAfisata(8, 10);
+var_dump($x);
+
+$y = mediaCalculata(8, 10);
+var_dump($y);
+```
+
+```text output
+9
+NULL
+int(9)
+```
+
+</PhpSandbox>
+
+`mediaAfisata()` a trimis 9 pe ecran, dar apelantul nu a primit nimic: `$x` este `null`. Cu valoarea returnată poți face orice: o salvezi, o aduni, o compari, o pui într-un tabel.
+
+<Callout kind="key">
+Funcțiile care calculează **returnează**. Afișarea o face pagina.
+</Callout>
+
+## Exersează
+
+<PhpExercise title="Reducerea magazinului">
+
+Scrie funcția `pretFinal($subtotal, $procent = 10)`. De la 300 lei inclusiv, întoarce subtotalul micșorat cu procentul dat. Sub 300, întoarce subtotalul neschimbat. Funcția nu afișează nimic.
+
+```php index.php
+<?php
+function pretFinal($subtotal, $procent = 10)
+{
+    echo $subtotal;
+}
+
+echo pretFinal(360);
+```
+
+```php solution:index.php
+<?php
+function pretFinal($subtotal, $procent = 10)
+{
+    if ($subtotal < 300) {
+        return $subtotal;
+    }
+    return $subtotal - $subtotal * $procent / 100;
+}
+
+echo pretFinal(360);
+```
+
+```yaml tests
+- { name: "pretFinal(360) este 324", call: "pretFinal(360)", equals: "324" }
+- { name: "pretFinal(300) este 270 (pragul inclus)", call: "pretFinal(300)", equals: "270" }
+- { name: "pretFinal(299) rămâne 299", call: "pretFinal(299)", equals: "299" }
+- { name: "pretFinal(400, 25) este 300", call: "pretFinal(400, 25)", equals: "300" }
+```
+
+</PhpExercise>
+
+<PhpExercise title="Cel mai lung cuvânt">
+
+Scrie `celMaiLung($cuvinte)`, care primește o listă și întoarce cel mai lung cuvânt. La egalitate câștigă primul. Pentru o listă goală întoarce `""`. Lungimea unui text o dă `mb_strlen()`.
+
+```php index.php
+<?php
+function celMaiLung($cuvinte)
+{
+    return "";
+}
+
+echo celMaiLung(["php", "server", "web"]);
+```
+
+```php solution:index.php
+<?php
+function celMaiLung($cuvinte)
+{
+    $rezultat = "";
+    foreach ($cuvinte as $cuvant) {
+        if (mb_strlen($cuvant) > mb_strlen($rezultat)) {
+            $rezultat = $cuvant;
+        }
+    }
+    return $rezultat;
+}
+
+echo celMaiLung(["php", "server", "web"]);
+```
+
+```yaml tests
+- { name: "server este cel mai lung", call: "celMaiLung(['php', 'server', 'web'])", equals: "'server'" }
+- { name: "La egalitate, primul", call: "celMaiLung(['unu', 'doi'])", equals: "'unu'" }
+- { name: "Lista goală", call: "celMaiLung([])", equals: "''" }
+- { name: "Diacriticele se numără o singură dată", call: "celMaiLung(['șșș', 'abcd'])", equals: "'abcd'" }
+```
+
+</PhpExercise>
+
+<Callout kind="note" title="De ce mb_strlen">
+`strlen()` numără octeți, iar `ș` ocupă doi. `mb_strlen()` numără caractere. Are nevoie de extensia mbstring.
+</Callout>
+
+## Verifică-te
+
+<Check q="m2-quiz#echo-vs-return" />
+
+<Check q="m2-quiz#default-args" />

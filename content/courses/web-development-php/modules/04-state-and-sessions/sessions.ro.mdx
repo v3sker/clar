@@ -1,0 +1,165 @@
+---
+title: "Sesiuni PHP"
+description: "Un număr aleatoriu în browser, datele pe server: cum funcționează session_start() și $_SESSION."
+overview:
+  - "Ce călătorește între browser și server."
+  - "Cum pornești o sesiune și unde pui apelul."
+  - "Cum scrii și citești valori pe pagini diferite."
+  - "Diferența dintre a avea o sesiune și a fi conectat."
+duration: 18
+draft: false
+sources:
+  - "Tema 4, slide-urile 6–13, 27"
+---
+
+## Introducere
+
+La garderoba unui teatru lași haina și primești un număr. Numărul nu spune nimic despre haină: nici culoarea, nici ce ai în buzunare. Dar când îl arăți, garderobierul știe exact ce să îți aducă.
+
+O sesiune este garderoba. Datele rămân pe server, iar browserul primește doar numărul: **identificatorul sesiunii**, într-un cookie numit de obicei `PHPSESSID`.
+
+<SessionFlow />
+
+## Contorul care, în sfârșit, numără
+
+<PhpSandbox title="Accesări în această sesiune" page>
+
+Apasă butonul, apoi deschide filele **HTTP** (caută `Set-Cookie` și `Cookie`) și **Stare** (ce are browserul, ce are serverul).
+
+```php index.php {2-3}
+<?php
+session_start();
+$_SESSION["visits"] = ($_SESSION["visits"] ?? 0) + 1;
+?>
+<p>Accesări în această sesiune: <strong><?= $_SESSION["visits"] ?></strong></p>
+<form><button>Încă una</button></form>
+```
+
+</PhpSandbox>
+
+`session_start()` face unul din două lucruri: creează o sesiune nouă sau o reia pe cea al cărei identificator a venit cu cererea. Apoi `$_SESSION` se poartă ca un tablou asociativ obișnuit, doar că la final PHP îl salvează.
+
+Linia 3 citește valoarea veche (sau 0), adună 1 și o scrie la loc. Contorul numără accesările **unei** sesiuni, nu vizitatorii site-ului.
+
+<Callout kind="warn" title="Înainte de orice altceva">
+`session_start()` stă la începutul fișierului, înainte de HTML, spații sau `echo`. Trimite un cookie, iar cookie-urile sunt antete, care pleacă primele.
+</Callout>
+
+## Două pagini, aceeași sesiune
+
+<PhpSandbox title="Salvează aici, citește acolo" page url="/save.php">
+
+```php save.php {2-3}
+<?php
+session_start();
+$_SESSION["language"] = "ro";
+$_SESSION["preferences"] = ["theme" => "dark", "size" => "mare"];
+?>
+<p>Preferințele au fost salvate.</p>
+<p><a href="profile.php">Spre profil</a></p>
+```
+
+```php profile.php {2-3}
+<?php
+session_start();
+$language = $_SESSION["language"] ?? "necunoscută";
+$theme = $_SESSION["preferences"]["theme"] ?? "light";
+?>
+<p>Limba: <?= htmlspecialchars($language) ?></p>
+<p>Tema: <?= htmlspecialchars($theme) ?></p>
+<p><a href="save.php">Înapoi</a></p>
+```
+
+</PhpSandbox>
+
+Șterge `session_start()` din `profile.php` și încearcă din nou: ajungi la valorile implicite. **Fiecare** pagină care lucrează cu sesiunea trebuie să o pornească.
+
+## Ce NU este o sesiune
+
+- **Nu înseamnă conectat.** Și un vizitator poate avea sesiune, pentru un coș sau o preferință. Conectarea este o informație pe care *tu* o pui în sesiune, după ce ai verificat parola.
+- **Nu verifică datele.** O valoare greșită salvată în `$_SESSION` rămâne greșită. Verifici înainte să salvezi:
+
+```php
+if (in_array($theme, ["light", "dark"], true)) {
+    $_SESSION["theme"] = $theme;
+}
+```
+
+<Callout kind="warn" title="Numărul de garderobă">
+Cine are identificatorul tău poate intra în sesiunea ta. Nu îl pune în linkuri, mesaje sau jurnale.
+</Callout>
+
+## Exersează
+
+<PhpExercise title="Coșul din sesiune" page>
+
+Formularul trimite `produs`. Fă pagina să țină minte coșul în `$_SESSION["cos"]`:
+
+- acceptă doar `caiet`, `pix` și `bloc`;
+- afișează `În coș: N` și lista produselor;
+- butonul „Golește” (`name="goleste"`) golește coșul.
+
+```php index.php
+<?php
+$cos = [];
+if (isset($_POST["produs"])) {
+    $cos[] = $_POST["produs"];
+}
+?>
+<form method="post">
+  <button name="produs" value="caiet">Caiet</button>
+  <button name="produs" value="pix">Pix</button>
+  <button name="produs" value="bloc">Bloc</button>
+  <button name="goleste" value="1">Golește</button>
+</form>
+<p>În coș: <?= count($cos) ?></p>
+```
+
+```php solution:index.php
+<?php
+session_start();
+$_SESSION["cos"] ??= [];
+
+if (isset($_POST["goleste"])) {
+    $_SESSION["cos"] = [];
+}
+$produs = $_POST["produs"] ?? null;
+if (in_array($produs, ["caiet", "pix", "bloc"], true)) {
+    $_SESSION["cos"][] = $produs;
+}
+?>
+<form method="post">
+  <button name="produs" value="caiet">Caiet</button>
+  <button name="produs" value="pix">Pix</button>
+  <button name="produs" value="bloc">Bloc</button>
+  <button name="goleste" value="1">Golește</button>
+</form>
+<p>În coș: <?= count($_SESSION["cos"]) ?></p>
+<ul>
+<?php foreach ($_SESSION["cos"] as $produs): ?>
+  <li><?= $produs ?></li>
+<?php endforeach; ?>
+</ul>
+```
+
+```yaml tests
+- { name: "Coșul este gol la început", contains: "În coș: 0" }
+- name: "Două produse se adună"
+  steps: [{ post: { produs: caiet } }, { post: { produs: pix } }]
+  contains: ["În coș: 2", "<li>caiet</li>", "<li>pix</li>"]
+- name: "Un produs inventat este ignorat"
+  steps: [{ post: { produs: caiet } }, { post: { produs: aur } }]
+  contains: "În coș: 1"
+  lacks: "<li>aur</li>"
+- name: "Golește"
+  steps: [{ post: { produs: caiet } }, { post: { goleste: "1" } }]
+  contains: "În coș: 0"
+```
+
+</PhpExercise>
+
+## Verifică-te
+
+<Check q="m4-quiz#session-travels" />
+
+<Check q="m4-quiz#code-counter" />

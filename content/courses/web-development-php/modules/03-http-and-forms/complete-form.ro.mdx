@@ -1,0 +1,253 @@
+---
+title: "Formularul complet"
+description: "Înscrierea la studii, de la prima deschidere până la mesajul de succes, împărțită în trei fișiere."
+overview:
+  - "Cum se îmbină primirea, validarea, afișarea și codificarea."
+  - "Cum se comportă pagina în fiecare situație."
+  - "Cum separi prelucrarea de HTML."
+duration: 20
+draft: false
+sources:
+  - "Tema 3, slide-urile 38–45, 48–50"
+---
+
+## Introducere
+
+Ai toate piesele: `postText()`, `e()`, tabloul de erori, lista de valori permise, `selected` și `checked`. Acum le pui împreună, în ordinea în care se întâmplă lucrurile.
+
+Regula care ține totul în picioare: **întâi primești și verifici, apoi generezi HTML**. Nicio linie de validare nu stă printre taguri.
+
+<PhpSandbox title="Înscriere la studii" page>
+
+Încearcă patru lucruri: trimite gol; scrie un email greșit; uită să accepți condițiile; completează totul corect.
+
+```php index.php {8-9,13-29,31}
+<?php
+require_once __DIR__ . "/functions.php";
+
+$specializari = [
+    "info" => "Informatică", "ti" => "Tehnologii informaționale",
+    "security" => "Securitate cibernetică",
+];
+$name = $email = $specializare = "";
+$accepted = $success = false;
+$errors = [];
+
+if (($_SERVER["REQUEST_METHOD"] ?? "") === "POST") {
+    $name = postText("name");
+    $email = postText("email");
+    $specializare = postText("specializare");
+    $accepted = ($_POST["terms"] ?? null) === "1";
+
+    if ($name === "") { $errors["name"] = "Introdu numele."; }
+    if ($email === "") {
+        $errors["email"] = "Introdu adresa de email.";
+    } elseif (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+        $errors["email"] = "Formatul adresei este incorect.";
+    }
+    if (!array_key_exists($specializare, $specializari)) {
+        $errors["specializare"] = "Alege specialitatea.";
+    }
+    if (!$accepted) { $errors["terms"] = "Trebuie să accepți condițiile."; }
+
+    $success = $errors === [];
+}
+
+require __DIR__ . "/form.php";
+```
+
+```php form.php
+<!doctype html>
+<html lang="ro">
+<head><meta charset="UTF-8"><title>Înscriere la studii</title></head>
+<body>
+<h1>Alegerea domeniului de studiu</h1>
+<form action="index.php" method="post" novalidate>
+  <p><label for="name">Nume:</label>
+    <input id="name" name="name" value="<?= e($name) ?>" required></p>
+  <p><label for="email">Email:</label>
+    <input id="email" name="email" type="email" value="<?= e($email) ?>" required></p>
+  <p><label for="specializare">Specialitate:</label>
+    <select id="specializare" name="specializare" required>
+      <option value="">Alege specialitatea</option>
+      <?php foreach ($specializari as $code => $title): ?>
+        <option value="<?= e($code) ?>" <?= $specializare === $code ? "selected" : "" ?>><?= e($title) ?></option>
+      <?php endforeach; ?>
+    </select></p>
+  <p><label><input type="checkbox" name="terms" value="1" <?= $accepted ? "checked" : "" ?> required>
+    Accept condițiile</label></p>
+  <button type="submit">Verifică datele</button>
+</form>
+
+<?php if ($errors !== []): ?>
+  <h2>Corectează erorile</h2>
+  <ul>
+    <?php foreach ($errors as $error): ?>
+      <li><?= e($error) ?></li>
+    <?php endforeach; ?>
+  </ul>
+<?php endif; ?>
+
+<?php if ($success): ?>
+  <h2>Datele au trecut verificarea</h2>
+  <p>Nume: <?= e($name) ?></p>
+  <p>Email: <?= e($email) ?></p>
+  <p>Specialitate: <?= e($specializari[$specializare]) ?></p>
+<?php endif; ?>
+</body>
+</html>
+```
+
+```php functions.php
+<?php
+function e(string $text): string
+{
+    return htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, "UTF-8");
+}
+
+function postText(string $key): string
+{
+    $value = $_POST[$key] ?? "";
+    return is_string($value) ? trim($value) : "";
+}
+```
+
+</PhpSandbox>
+
+<Callout kind="note" title="De ce novalidate?">
+Atributul `novalidate` oprește verificarea din browser, ca să poți vedea verificarea de pe **server**. Pe un site real îl scoți: le vrei pe amândouă.
+</Callout>
+
+<Callout kind="slide-erratum">
+Pe slide-ul 42 din Tema 3, documentul începe cu `<html lang="ru">`, deși pagina este în română. Atributul `lang` spune cititoarelor de ecran și traducătoarelor ce limbă urmează, deci aici trebuie `lang="ro"`.
+</Callout>
+
+## Ce se vede în fiecare situație
+
+| Situație | Pagina |
+| --- | --- |
+| prima deschidere (GET) | formular gol, fără erori |
+| email incorect | mesaj despre format, valorile rămân |
+| specialitate nealeasă | mesaj despre selecție |
+| condiții neacceptate | mesaj despre condiții |
+| totul corect | „Datele au trecut verificarea” |
+
+Observă ce **nu** se întâmplă: nimic nu este salvat. Valorile rămân în câmpuri doar pentru că răspunsul le conține. Fiecare trimitere pornește PHP din nou.
+
+Numele specialității se citește din `$specializari` abia după ce codul a trecut verificarea. Altfel, un cod inventat ar produce o eroare.
+
+## Trei fișiere
+
+| Fișier | Rol |
+| --- | --- |
+| `functions.php` | primirea textelor și codificarea |
+| `index.php` | valori inițiale, verificare, decizie |
+| `form.php` | doar HTML și afișare |
+
+## Când ceva nu merge
+
+| Simptom | Unde te uiți |
+| --- | --- |
+| câmpul nu apare în `$_POST` | atributul `name`, metoda, `disabled` |
+| erori pe formularul gol, la prima deschidere | lipsește verificarea metodei |
+| `"0"` e considerat gol | `empty()` în loc de `=== ""` |
+| selecția dispare după o eroare | `selected` sau `checked` |
+| `trim()` primește un tablou | `is_string()` |
+
+## Exersează
+
+<PhpExercise title="Adaugă un câmp" page>
+
+Adaugă câmpul obligatoriu `grupa`, un text de forma `IA2501`: două litere mari, apoi patru cifre. Mesajul de eroare este `Grupa are forma IA2501.` Valoarea rămâne în câmp. La succes, afișează `Înscris: Ana (IA2501)`.
+
+Formatul îl verifici cu `preg_match('/^[A-Z]{2}\d{4}$/', $grupa) === 1`.
+
+```php index.php
+<?php
+require_once __DIR__ . "/functions.php";
+
+$name = "";
+$errors = [];
+$success = false;
+
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+    $name = postText("name");
+    if ($name === "") {
+        $errors["name"] = "Introdu numele.";
+    }
+    $success = $errors === [];
+}
+?>
+<form method="post">
+  <label>Nume: <input name="name" value="<?= e($name) ?>"></label>
+  <button>Trimite</button>
+</form>
+<?php foreach ($errors as $error): ?>
+  <p><?= e($error) ?></p>
+<?php endforeach; ?>
+<?php if ($success): ?>
+  <p>Înscris: <?= e($name) ?></p>
+<?php endif; ?>
+```
+
+```php functions.php
+<?php
+function e(string $text): string
+{
+    return htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, "UTF-8");
+}
+
+function postText(string $key): string
+{
+    $value = $_POST[$key] ?? "";
+    return is_string($value) ? trim($value) : "";
+}
+```
+
+```php solution:index.php
+<?php
+require_once __DIR__ . "/functions.php";
+
+$name = $grupa = "";
+$errors = [];
+$success = false;
+
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+    $name = postText("name");
+    $grupa = postText("grupa");
+    if ($name === "") {
+        $errors["name"] = "Introdu numele.";
+    }
+    if (preg_match('/^[A-Z]{2}\d{4}$/', $grupa) !== 1) {
+        $errors["grupa"] = "Grupa are forma IA2501.";
+    }
+    $success = $errors === [];
+}
+?>
+<form method="post">
+  <label>Nume: <input name="name" value="<?= e($name) ?>"></label>
+  <label>Grupa: <input name="grupa" value="<?= e($grupa) ?>"></label>
+  <button>Trimite</button>
+</form>
+<?php foreach ($errors as $error): ?>
+  <p><?= e($error) ?></p>
+<?php endforeach; ?>
+<?php if ($success): ?>
+  <p>Înscris: <?= e($name) ?> (<?= e($grupa) ?>)</p>
+<?php endif; ?>
+```
+
+```yaml tests
+- { name: "Prima deschidere: formular fără erori", contains: 'name="grupa"', lacks: ["Grupa are forma", "Introdu numele"] }
+- { name: "Date corecte", post: { name: Ana, grupa: IA2501 }, contains: "Înscris: Ana (IA2501)" }
+- { name: "Grupă greșită, valoarea rămâne", post: { name: Ana, grupa: ia25 }, contains: ["Grupa are forma IA2501.", 'value="ia25"'], lacks: "Înscris" }
+- { name: "Ambele greșite: două mesaje", post: { name: "", grupa: "" }, contains: ["Introdu numele.", "Grupa are forma IA2501."] }
+```
+
+</PhpExercise>
+
+## Verifică-te
+
+<Check q="m3-quiz#first-open-errors" />
+
+<Check q="m3-quiz#processing-order" />

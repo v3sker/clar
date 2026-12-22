@@ -1,0 +1,211 @@
+---
+title: "Un program în mai multe fișiere"
+description: "Date, funcții și pagină, fiecare la locul ei, legate cu require."
+overview:
+  - "De ce separăm datele, funcțiile și afișarea."
+  - "Diferența dintre `include`, `require` și varianta `_once`."
+  - "Ce este `__DIR__`."
+  - "Un exemplu complet: lista studenților cu medii."
+duration: 20
+draft: false
+sources:
+  - "Tema 2, slide-urile 41–47"
+---
+
+## Introducere
+
+Un `index.php` de 600 de linii funcționează. Până când trebuie să schimbi formula mediei și o găsești copiată în patru pagini, cu o mică diferență în a treia.
+
+Împarți programul după **responsabilitate**. Fiecare schimbare are atunci un singur loc evident.
+
+<Pipeline
+  caption="Trei fișiere, trei roluri."
+  stages={[
+    { title: "date.php", text: "datele aplicației", code: "$studenti = [...]" },
+    { title: "functii.php", text: "operațiile, fără afișare", code: "mediaNotelor()" },
+    { title: "index.php", text: "le aduce împreună și afișează", code: "require …" },
+  ]}
+/>
+
+## Lista studenților
+
+Deschide pe rând cele trei file. Adaugă un student în `date.php` și rulează: nu atingi nici formula, nici HTML-ul.
+
+<PhpSandbox title="Medii, din trei fișiere" page>
+
+```php index.php {2-3,14}
+<?php
+require __DIR__ . "/date.php";
+require_once __DIR__ . "/functii.php";
+?>
+<style>
+  table { border-collapse: collapse; }
+  th, td { padding: .5rem 1rem; border: 1px solid #d0d0d7; text-align: left; }
+</style>
+<h1>Medii</h1>
+<table>
+  <tr><th>Student</th><th>Media</th><th>Rezultat</th></tr>
+  <?php foreach ($studenti as $student): ?>
+    <?php $media = mediaNotelor($student["note"]); ?>
+    <tr>
+      <td><?= $student["nume"] ?></td>
+      <td><?= $media ?></td>
+      <td><?= estePromovat($media) ? "promovat" : "restanță" ?></td>
+    </tr>
+  <?php endforeach; ?>
+</table>
+```
+
+```php date.php
+<?php
+$studenti = [
+    ["nume" => "Elena", "note" => [8, 9, 10]],
+    ["nume" => "Martin", "note" => [7, 8, 9]],
+    ["nume" => "Emma", "note" => [9, 9, 9]],
+];
+```
+
+```php functii.php
+<?php
+function mediaNotelor(array $note): float
+{
+    if (count($note) === 0) {
+        return 0.0;
+    }
+    return array_sum($note) / count($note);
+}
+
+function estePromovat(float $media): bool
+{
+    return $media >= 5;
+}
+```
+
+</PhpSandbox>
+
+Mediile sunt 9, 8 și 9. Ce selectează fiecare expresie?
+
+| Expresie | Ce obții |
+| --- | --- |
+| `$studenti` | toată lista |
+| `$studenti[0]` | primul student |
+| `$studenti[0]["note"]` | notele lui |
+| `$studenti[0]["note"][1]` | a doua notă: 9 |
+
+## include sau require
+
+Ambele încarcă și execută alt fișier în acel loc. Diferă când fișierul **lipsește**:
+
+| | Fișierul lipsește |
+| --- | --- |
+| `include` | avertisment, scriptul poate continua |
+| `require` | eroare, execuția se oprește |
+
+<PhpSandbox title="Lipsește functii.php" error>
+
+Rulează cu `require`, apoi schimbă-l în `include` și compară.
+
+```php index.php {3}
+<?php
+echo "Început\n";
+require __DIR__ . "/functii.php";
+echo "Sfârșit";
+```
+
+</PhpSandbox>
+
+Întrebarea este simplă: poate pagina să aibă sens fără acel fișier? Fără un subsol, da. Fără funcții, nu.
+
+`require_once` încarcă fișierul doar dacă nu a fost deja încărcat. Este alegerea bună pentru funcții: a doua definire a aceleiași funcții ar opri programul.
+
+`__DIR__` este folderul fișierului în care este scris. Calea pornește astfel mereu din același loc, indiferent cine include fișierul.
+
+## Exersează
+
+<PhpExercise title="Mută funcțiile" page>
+
+Mută cele două funcții din `index.php` în `functii.php` și include fișierul. Pagina trebuie să rămână la fel. Apoi fă ca un student fără note să apară cu `fără note` în loc de medie.
+
+```php index.php
+<?php
+require __DIR__ . "/date.php";
+
+function mediaNotelor(array $note): float
+{
+    return array_sum($note) / count($note);
+}
+
+function estePromovat(float $media): bool
+{
+    return $media >= 5;
+}
+?>
+<ul>
+<?php foreach ($studenti as $student): ?>
+  <?php $media = mediaNotelor($student["note"]); ?>
+  <li><?= $student["nume"] ?>: <?= $media ?>, <?= estePromovat($media) ? "promovat" : "restanță" ?></li>
+<?php endforeach; ?>
+</ul>
+```
+
+```php functii.php
+<?php
+```
+
+```php date.php
+<?php
+$studenti = [
+    ["nume" => "Elena", "note" => [8, 9, 10]],
+    ["nume" => "Radu", "note" => [4, 3]],
+    ["nume" => "Ina", "note" => []],
+];
+```
+
+```php solution:index.php
+<?php
+require __DIR__ . "/date.php";
+require_once __DIR__ . "/functii.php";
+?>
+<ul>
+<?php foreach ($studenti as $student): ?>
+  <?php if ($student["note"] === []): ?>
+  <li><?= $student["nume"] ?>: fără note</li>
+  <?php else: ?>
+  <?php $media = mediaNotelor($student["note"]); ?>
+  <li><?= $student["nume"] ?>: <?= $media ?>, <?= estePromovat($media) ? "promovat" : "restanță" ?></li>
+  <?php endif; ?>
+<?php endforeach; ?>
+</ul>
+```
+
+```php solution:functii.php
+<?php
+function mediaNotelor(array $note): float
+{
+    return array_sum($note) / count($note);
+}
+
+function estePromovat(float $media): bool
+{
+    return $media >= 5;
+}
+```
+
+```yaml tests
+- { name: "functii.php definește mediaNotelor()", include: "functii.php", call: "mediaNotelor([4, 3])", equals: "3.5" }
+- { name: "functii.php definește estePromovat()", include: "functii.php", call: "estePromovat(5)", equals: "true" }
+- { name: "Elena și Radu", contains: ["Elena: 9, promovat", "Radu: 3.5, restanță"] }
+- { name: "Ina nu are note, dar pagina merge", contains: "Ina: fără note" }
+```
+
+</PhpExercise>
+
+## Verifică-te
+
+<Check q="m2-quiz#require-missing" />
+
+<Check q="m2-quiz#where-to-change" />
+
+## Sarcină
+
+Ești gata pentru [laboratorul 1: bugetul călătoriei](/web-development-php/arrays-and-functions/lab-1/).

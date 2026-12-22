@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-const LESSON = "/ro/sample-clock-arithmetic/clock-arithmetic/what-is-mod/";
+const LESSON = "/ro/web-development-php/php-basics/how-a-web-page-works/";
 
 async function pick(page: import("@playwright/test").Page, name: string) {
   await page.getByRole("button", { name: "Setări" }).click();

@@ -1,0 +1,120 @@
+---
+title: "Cum ajunge o pagină la tine"
+description: "Client, server, cerere și răspuns HTTP: drumul de la o adresă la o pagină generată cu PHP."
+overview:
+  - "Ce fac browserul, serverul web și interpretorul PHP."
+  - "Din ce sunt făcute o cerere și un răspuns HTTP."
+  - "Ce spun codurile de stare 200, 404 și 500."
+  - "De ce browserul nu vede niciodată codul PHP."
+duration: 15
+draft: false
+sources:
+  - "Tema 1, slide-urile 3–15"
+---
+
+## Introducere
+
+Intri pe un magazin online, cauți un caiet și vezi prețul. Peste un minut, prețul e altul, deși nimeni nu a rescris pagina. Un program a construit-o chiar în clipa în care ai cerut-o.
+
+Programul acela rulează pe un calculator pe care nu îl vezi. În cursul acesta îl scrii tu, în PHP. Înainte de prima linie de cod, merită să vezi drumul complet, pentru că aproape orice greșeală de început vine dintr-o confuzie între *ce se întâmplă pe server* și *ce se întâmplă în browser*.
+
+## De la adresă la pagină
+
+Scrii în browser `http://localhost/magazin/index.php`. Urmează șase pași.
+
+<RequestCycle />
+
+La o nouă cerere, totul se repetă de la capăt: scriptul se execută din nou.
+
+<Callout kind="def" title="Client și server">
+**Clientul** cere, **serverul** răspunde. În exemplele noastre, clientul este browserul, iar aplicația PHP rulează pe server.
+</Callout>
+
+## Vede cineva codul PHP?
+
+Rulează exemplul, apoi deschide fila **HTML**. Acolo este exact textul primit de browser.
+
+<PhpSandbox title="Codul de pe server, rezultatul din browser" page>
+
+```php index.php {4-5}
+<?php
+$pret = 120;
+$cantitate = 2;
+$total = $pret * $cantitate;
+echo "<p>Total: $total lei</p>";
+```
+
+</PhpSandbox>
+
+Browserul a primit `<p>Total: 240 lei</p>` și nimic altceva. Nu știe că a existat o variabilă `$pret` și nici că s-a făcut o înmulțire. Într-o configurare corectă, instrucțiunile PHP rămân pe server.
+
+## Cine ce face
+
+| Cine | Rol |
+| --- | --- |
+| Browserul | trimite cererea, interpretează HTML-ul primit și îl afișează |
+| Serverul web (de exemplu Apache) | primește cererea, găsește resursa, livrează fișiere sau dă scriptul lui PHP, trimite răspunsul |
+| Interpretorul PHP | citește codul, execută instrucțiunile, produce conținutul |
+
+**Frontend** este partea cu care interacționezi în browser: HTML (structura), CSS (aspectul), JavaScript (comportamentul). **Backend** este partea de pe server: calcule, reguli, fișiere, baze de date. Aici folosim PHP pentru backend.
+
+O pagină **statică** există deja ca fișier HTML, iar serverul doar o livrează. O pagină **dinamică** este construită la cerere. Atenție: și o pagină statică poate avea JavaScript și butoane care reacționează. „Static” se referă la felul în care a fost produs HTML-ul.
+
+## Mesajele HTTP
+
+Browserul și serverul vorbesc prin HTTP, un protocol cu două feluri de mesaje. Cererea:
+
+<Anatomy
+  block
+  caption="O cerere HTTP simplificată."
+  parts={[
+    { text: "GET /magazin/index.php HTTP/1.1", label: "metoda, resursa, versiunea", tone: "accent" },
+    { text: "Host: localhost", label: "antete", tone: "note" },
+  ]}
+/>
+
+Și răspunsul:
+
+<Anatomy
+  block
+  caption="Răspunsul: întâi starea și antetele, apoi, după un rând gol, corpul."
+  parts={[
+    { text: "HTTP/1.1 200 OK", label: "codul de stare", tone: "success" },
+    { text: "Content-Type: text/html; charset=UTF-8", label: "antete", tone: "note" },
+    { text: " " },
+    { text: "<h1>Bun venit!</h1>", label: "corpul", tone: "accent" },
+  ]}
+/>
+
+**HTTPS** este același HTTP, trimis printr-o conexiune protejată cu TLS.
+
+În sandboxul de mai sus, fila **HTTP** îți arată mesajele reale ale exemplului tău. O vei folosi des.
+
+## Codul de stare
+
+| Cod | Ce înseamnă | Când apare |
+| --- | --- | --- |
+| `200 OK` | cererea a reușit | serverul întoarce pagina cerută |
+| `404 Not Found` | resursa nu există | ai greșit adresa sau numele fișierului |
+| `500 Internal Server Error` | aplicația a întâmpinat o eroare | scriptul nu a putut termina |
+
+<PhpSandbox title="Provoacă un 404" page view="http" url="/produse.php">
+
+Fișierul se numește `index.php`, dar adresa cere `produse.php`. Rulează, apoi corectează adresa în bara de sus și apasă Enter.
+
+```php index.php
+<?php
+echo "<h1>Bun venit!</h1>";
+```
+
+</PhpSandbox>
+
+<Callout kind="warn" title="200 nu înseamnă corect">
+Codul de stare spune că cererea a reușit, nu că rezultatul e bun. Un coș care calculează greșit totalul răspunde tot cu 200.
+</Callout>
+
+## Verifică-te
+
+<Check q="m1-quiz#browser-receives" />
+
+<Check q="m1-quiz#status-wrong-total" />

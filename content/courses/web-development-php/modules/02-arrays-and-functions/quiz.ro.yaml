@@ -1,0 +1,257 @@
+id: m2-quiz
+title: "Test: tablouri, funcții și fișiere"
+description: "Chei și valori, foreach, tabele, funcții, domenii de vizibilitate și require. Ultimele întrebări cer cod."
+questions:
+  - id: unset-count
+    type: single
+    tags: [output, exam]
+    q: "Ce afișează codul?"
+    code: |
+      $orase = ["Chișinău", "Bălți", "Comrat"];
+      unset($orase[0]);
+      echo count($orase), " ", $orase[1];
+    options: ["`3 Bălți`", "`2 Comrat`", "`2 Bălți`", "`2 Chișinău`"]
+    answer: 2
+    explain: "`unset()` scoate elementul, dar nu renumerotează cheile. Bălți rămâne la cheia 1. Ai obține Comrat doar după `array_values()`."
+  - id: duplicate-key
+    type: single
+    tags: [output, exam]
+    q: "Ce afișează codul?"
+    code: |
+      $x = ["a" => 1, "b" => 2, "a" => 3];
+      echo count($x), " ", $x["a"];
+    options: ["`2 3`", "`3 1`", "`3 3`", "`2 1`"]
+    answer: 0
+    explain: "Cheile sunt unice: a doua atribuire pentru `a` înlocuiește valoarea 1 cu 3, iar tabloul are două elemente."
+  - id: append-key
+    type: numeric
+    q: "Ce cheie primește `\"mere\"`?"
+    code: |
+      $lista = ["pâine", "lapte", "cafea"];
+      $lista[] = "mere";
+    answer: 3
+    explain: "Lista ocupă cheile 0, 1 și 2, deci următoarea este 3. Numărul de elemente devine 4, dar ultima cheie este cu 1 mai mică."
+  - id: foreach-output
+    type: single
+    tags: [output, exam]
+    q: "Ce afișează codul?"
+    code: |
+      $stoc = ["pix" => 0, "caiet" => 5, "bloc" => 2];
+      foreach ($stoc as $nume => $n) {
+          if ($n > 0) {
+              echo $nume, " ";
+          }
+      }
+    options: ["`5 2`", "`caiet bloc`", "`pix caiet bloc`", "`caiet`"]
+    answer: 1
+    explain: "`$nume` primește cheia, `$n` valoarea. Se afișează cheile cu stoc mai mare decât 0."
+  - id: nested-access
+    type: single
+    tags: [exam]
+    q: "Cum obții a doua notă a lui Martin?"
+    code: |
+      $studenti = [
+          ["nume" => "Elena", "note" => [8, 9, 10]],
+          ["nume" => "Martin", "note" => [7, 6, 9]],
+      ];
+    options:
+      - '`$studenti[2]["note"][2]`'
+      - '`$studenti["Martin"]["note"][1]`'
+      - '`$studenti[1]["note"][2]`'
+      - '`$studenti[1]["note"][1]`'
+    answer: 3
+    explain: "Martin este la cheia 1, iar a doua notă are tot cheia 1, pentru că numerotarea începe de la 0. `\"Martin\"` este o valoare, nu o cheie."
+  - id: endforeach
+    type: single
+    q: "Cum se încheie un ciclu început cu `<?php foreach ($orase as $oras): ?>`?"
+    options:
+      - "`<?php endforeach; ?>`"
+      - "`<?php } ?>`"
+      - "`</foreach>`"
+      - "`<?php end; ?>`"
+    answer: 0
+    explain: "Sintaxa cu `:` se închide cu `endforeach;`. Acolada închide doar un bloc deschis cu acoladă."
+  - id: array-plus
+    type: single
+    tags: [output, exam]
+    q: "Ce afișează codul?"
+    code: |
+      $a = ["x", "y"];
+      $b = ["m", "n", "p"];
+      echo implode(",", $a + $b);
+    options: ["`x,y,m,n,p`", "`x,y,p`", "`m,n,p`", "`xm,yn,p`"]
+    answer: 1
+    explain: "`+` unește după chei și păstrează stânga la cheile comune 0 și 1. Din dreapta vine doar cheia 2. Lipirea completă o face `array_merge()`."
+  - id: array-identity
+    type: single
+    tags: [exam]
+    q: "Două tablouri au aceleași perechi cheie–valoare și aceleași tipuri, dar în altă ordine. Ce dau comparațiile?"
+    options:
+      - "`==` este `false`, `===` este `true`."
+      - "Ambele sunt `true`."
+      - "`==` este `true`, `===` este `false`."
+      - "Ambele sunt `false`."
+    answer: 2
+    explain: "`==` compară perechile, `===` cere și aceeași ordine."
+  - id: explode-limit
+    type: numeric
+    q: "Câte elemente are `explode(\"/\", \"26/10/2026\", 2)`?"
+    answer: 2
+    explain: "Limita 2 oprește tăierea: `[\"26\", \"10/2026\"]`. Fără limită ar fi 3."
+  - id: echo-vs-return
+    type: single
+    tags: [exam]
+    q: "Ce valoare are `$t` după execuție?"
+    code: |
+      function total($a, $b)
+      {
+          echo $a + $b;
+      }
+      $t = total(2, 3);
+    options: ["`5`", '`"5"`', "`0`", "`null`"]
+    answer: 3
+    explain: "Funcția afișează 5, dar nu returnează nimic, deci apelul are valoarea `null`. Pentru a păstra suma ai nevoie de `return`."
+  - id: default-args
+    type: single
+    tags: [output]
+    q: "Ce afișează codul?"
+    code: |
+      function salut($nume = "vizitator", $semn = "!")
+      {
+          return "Salut, " . $nume . $semn;
+      }
+      echo salut("Ana");
+    options: ["`Salut, Ana!`", "`Salut, vizitator!`", "`Salut, Ana`", "`Salut, vizitatorAna`"]
+    answer: 0
+    explain: "`Ana` ajunge în primul parametru, iar `$semn` primește valoarea implicită."
+  - id: scope-output
+    type: numeric
+    tags: [output, exam]
+    q: "Ce afișează codul?"
+    code: |
+      $n = 10;
+      function schimba()
+      {
+          $n = 99;
+      }
+      schimba();
+      echo $n;
+    answer: 10
+    explain: "`$n` din funcție este o variabilă locală nouă, care dispare la finalul apelului. Cea globală nu este atinsă."
+  - id: reference-output
+    type: numeric
+    tags: [output, exam]
+    q: "Ce afișează codul?"
+    code: |
+      function dubleaza(&$x)
+      {
+          $x *= 2;
+      }
+      $v = 7;
+      dubleaza($v);
+      dubleaza($v);
+      echo $v;
+    answer: 28
+    explain: "Datorită lui `&`, fiecare apel modifică variabila originală: 7, 14, 28. Fără `&` ar rămâne 7."
+  - id: static-output
+    type: numeric
+    tags: [output]
+    q: "Ce afișează codul?"
+    code: |
+      function urmator()
+      {
+          static $n = 5;
+          return $n++;
+      }
+      urmator();
+      urmator();
+      echo urmator();
+    answer: 7
+    explain: "`static` păstrează valoarea între apeluri. Apelurile returnează 5, 6 și 7, fiindcă `$n++` dă întâi valoarea, apoi o crește."
+  - id: strict-types
+    type: single
+    q: "Un fișier începe cu `declare(strict_types=1);`. Funcția are semnătura `f(int $n)`. Ce se întâmplă la apelul `f(\"7\")` din acest fișier?"
+    options:
+      - "PHP convertește `\"7\"` în 7."
+      - "Apare `TypeError`."
+      - "`$n` devine `null`."
+      - "Apelul este ignorat, fără mesaj."
+    answer: 1
+    explain: "În modul strict, un șir nu este acceptat ca `int`. Fără `strict_types`, `\"7\"` ar fi convertit."
+  - id: require-missing
+    type: single
+    tags: [exam]
+    q: "Fișierul `functii.php` lipsește. Ce diferență este între `include` și `require`?"
+    options:
+      - "Nu există nicio diferență."
+      - "`include` oprește scriptul, `require` continuă."
+      - "`include` dă un avertisment și continuă, `require` oprește execuția cu o eroare."
+      - "`require` creează un fișier gol."
+    answer: 2
+    explain: "Alegi `require` pentru ce este indispensabil și `include` pentru părți fără de care pagina are sens."
+  - id: where-to-change
+    type: single
+    tags: [exam]
+    q: "Aplicația are `date.php`, `functii.php` și `index.php`. Mediile trebuie calculate fără nota cea mai mică. Unde faci modificarea?"
+    options:
+      - "În `date.php`, ștergând câte o notă."
+      - "În `index.php`, lângă fiecare afișare."
+      - "În toate trei."
+      - "În `functii.php`, în funcția care calculează media."
+    answer: 3
+    explain: "Regula de calcul stă într-un singur loc. Dacă ai șterge note din date, ai pierde informație, nu ai schimba regula."
+  - id: code-max
+    type: code
+    tags: [exam]
+    q: "Scrie corpul funcției `celMaiScump(array $produse): string`, care primește perechi nume => preț și întoarce numele celui mai scump produs. Pentru un tablou gol întoarce `\"\"`."
+    starter: |
+      <?php
+      function celMaiScump(array $produse): string
+      {
+          return "";
+      }
+    solution: |
+      <?php
+      function celMaiScump(array $produse): string
+      {
+          $max = 0;
+          $rezultat = "";
+          foreach ($produse as $nume => $pret) {
+              if ($pret > $max) {
+                  $max = $pret;
+                  $rezultat = $nume;
+              }
+          }
+          return $rezultat;
+      }
+    tests:
+      - { name: "Caietul este cel mai scump", call: "celMaiScump(['pix' => 15, 'caiet' => 120, 'bloc' => 80])", equals: "'caiet'" }
+      - { name: "Un singur produs", call: "celMaiScump(['pix' => 15])", equals: "'pix'" }
+      - { name: "Tablou gol", call: "celMaiScump([])", equals: "''" }
+    explain: "Ții minte două lucruri: cel mai mare preț de până acum și numele lui. Le schimbi împreună, doar când găsești unul mai mare."
+  - id: code-filter
+    type: code
+    tags: [exam]
+    q: "Scrie corpul funcției `inStoc(array $produse): array`. Primește o listă de produse cu cheile `nume` și `stoc` și întoarce lista **numelor** produselor cu stoc mai mare decât 0."
+    starter: |
+      <?php
+      function inStoc(array $produse): array
+      {
+          return $produse;
+      }
+    solution: |
+      <?php
+      function inStoc(array $produse): array
+      {
+          $nume = [];
+          foreach ($produse as $produs) {
+              if ($produs["stoc"] > 0) {
+                  $nume[] = $produs["nume"];
+              }
+          }
+          return $nume;
+      }
+    tests:
+      - { name: "Doar produsele cu stoc", call: "inStoc([['nume' => 'pix', 'stoc' => 0], ['nume' => 'caiet', 'stoc' => 5], ['nume' => 'bloc', 'stoc' => 1]])", equals: "['caiet', 'bloc']" }
+      - { name: "Nimic în stoc", call: "inStoc([['nume' => 'pix', 'stoc' => 0]])", equals: "[]" }
+    explain: "Construiești un tablou nou cu `[]`, deci cheile sunt consecutive. Cu `unset()` pe lista inițială ai rămâne cu găuri."

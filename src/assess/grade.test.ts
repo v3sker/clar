@@ -10,6 +10,18 @@ const approx: Question = { ...base, type: "numeric", answer: 3.14, tolerance: 0.
 const text: Question = { ...base, type: "text", answer: ["Cheie secretă", "cheia secretă"] };
 const order: Extract<Question, { type: "order" }> = { ...base, type: "order", options: ["x", "y", "z"], answer: [2, 0, 1] };
 
+describe("code", () => {
+  const code: Question = { ...base, type: "code", file: "index.php", starter: "<?php", solution: "<?php echo 1;", tests: [{ name: "t", output: "1" }] } as Question;
+  it("is right only when the checks passed, and unanswered until they ran", () => {
+    expect(isAnswered(code, null)).toBe(false);
+    expect(gradeQuestion(code, null)).toBe(false);
+    expect(gradeQuestion(code, { passed: false, source: "<?php" })).toBe(false);
+    expect(isAnswered(code, { passed: false, source: "<?php" })).toBe(true);
+    expect(gradeQuestion(code, { passed: true, source: "<?php echo 1;" })).toBe(true);
+    expect(formatAnswer(code)).toBe("<?php echo 1;");
+  });
+});
+
 describe("single", () => {
   it("accepts only the right index", () => {
     expect(gradeQuestion(single, 1)).toBe(true);

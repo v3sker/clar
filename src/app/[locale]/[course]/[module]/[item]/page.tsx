@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { buildMdxComponents } from "@/components/mdx";
 import { Checklist } from "@/assess/Checklist";
-import { prepareQuestion } from "@/assess/inline";
+import { prepareQuestion, renderInline } from "@/assess/inline";
 import { QuizRunner } from "@/assess/QuizRunner";
 import { Attribution } from "@/components/ui/Attribution";
 import { CourseSidebar } from "@/components/ui/CourseSidebar";
@@ -152,7 +152,7 @@ export default async function ItemPage({ params }: Params) {
                   {fm.overview.map((o) => (
                     <li key={o} className="flex gap-2.5">
                       <span aria-hidden className="mt-[0.6em] size-1.5 shrink-0 rounded-full bg-accent" />
-                      {o}
+                      <span dangerouslySetInnerHTML={{ __html: renderInline(o) }} />
                     </li>
                   ))}
                 </ul>

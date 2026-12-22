@@ -16,6 +16,8 @@ import type { MdxComponents } from "@/content/mdx";
 import { CheckCard } from "@/assess/CheckCard";
 import { prepareQuestion } from "@/assess/inline";
 import type { Question } from "@/content/schema";
+import { CodeBlock } from "@/components/php/CodeBlock";
+import { PhpExercise, PhpFile, PhpSandbox } from "@/components/php/PhpSandbox";
 import { BitGrid } from "./BitGrid";
 import { Callout } from "./Callout";
 import { Example } from "./Example";
@@ -64,6 +66,11 @@ export const sharedComponents = {
   Eq,
   LetterGrid,
   BitGrid,
+  PhpSandbox,
+  PhpExercise,
+  // Inserted by the MDX pipeline around code fences (src/php/fences.ts).
+  PhpFile,
+  CodeBlock,
   Table,
   table: Table,
   a: Anchor,

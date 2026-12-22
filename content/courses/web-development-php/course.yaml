@@ -1,0 +1,19 @@
+title:
+  ro: "Dezvoltare Web Avansată (PHP)"
+description:
+  ro: "De la primul script PHP la o aplicație cu formulare, sesiuni și conturi. Fiecare exemplu rulează direct în pagină: îl schimbi, îl rulezi, vezi ce trimite browserul și ce răspunde serverul."
+attribution: ported-with-tweaks
+# The materials name no author; see docs/courses/web-development-php.md. Replace with the professor's name.
+professor:
+  name: "titularul cursului DWA_FR"
+moodle:
+  url: "https://elearning.usm.md/course/view.php?id=8365"
+  title: "Dezvoltarea WEB Avansată cu PHP (FR)"
+locales: [ro]
+tags: [php, web, http, formulare, sesiuni]
+cover: assets/cover.svg
+modules:
+  - php-basics
+  - arrays-and-functions
+  - http-and-forms
+  - state-and-sessions

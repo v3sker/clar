@@ -1,0 +1,22 @@
+id: arrays-and-functions
+number: 2
+title:
+  ro: "Tablouri, funcții și fișiere"
+description:
+  ro: "Păstrezi liste întregi sub un singur nume, dai nume operațiilor și împarți programul în fișiere."
+goals:
+  - "Creezi, modifici și parcurgi tablouri simple, asociative și imbricate."
+  - "Transformi date în tabele HTML, iar șiruri în tablouri și înapoi."
+  - "Scrii funcții cu parametri, tipuri și valori returnate și știi ce variabile văd ele."
+  - "Împarți o aplicație în fișiere cu date, funcții și pagină."
+items:
+  - arrays
+  - foreach
+  - nested-arrays
+  - combining-arrays
+  - functions
+  - scope-and-references
+  - types-and-closures
+  - splitting-into-files
+  - quiz
+  - lab-1

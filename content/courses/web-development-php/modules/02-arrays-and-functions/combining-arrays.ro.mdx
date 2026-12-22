@@ -1,0 +1,184 @@
+---
+title: "Tablouri unite, comparate și transformate în text"
+description: "implode, explode și trim, apoi ce fac de fapt +, == și === între tablouri."
+overview:
+  - "Cum faci dintr-un șir un tablou și invers."
+  - "De ce cureți fragmentele cu `trim()`."
+  - "Ce păstrează operatorul `+` când cheile coincid."
+  - "Când două tablouri sunt egale și când sunt identice."
+duration: 15
+draft: false
+sources:
+  - "Tema 2, slide-urile 19–23"
+---
+
+## Introducere
+
+Cineva scrie într-o căsuță: `Ana, Elena,  Maria`. Pentru tine sunt trei nume. Pentru program este un singur text, cu virgule și spații puse la întâmplare.
+
+Două funcții fac drumul dus-întors între text și tablou, iar a treia face curat.
+
+<Pipeline
+  caption="Din text în listă curată și înapoi în text."
+  stages={[
+    { title: "explode", text: "taie după separator", code: '["Ana", " Elena", "  Maria"]' },
+    { title: "trim", text: "șterge spațiile de la capete", code: '["Ana", "Elena", "Maria"]' },
+    { title: "implode", text: "lipește cu alt separator", code: '"Ana - Elena - Maria"' },
+  ]}
+/>
+
+<PhpSandbox title="Trei nume dintr-un text">
+
+```php index.php {5,9}
+<?php
+$text = "Ana, Elena,  Maria";
+
+$nume = [];
+foreach (explode(",", $text) as $bucata) {
+    $nume[] = trim($bucata);
+}
+
+echo implode(" - ", $nume), "\n";
+echo count($nume), " persoane";
+```
+
+```text output
+Ana - Elena - Maria
+3 persoane
+```
+
+</PhpSandbox>
+
+Separatorul nu face parte din fragmente și nu apare nici la începutul, nici la sfârșitul textului lipit. La ambele funcții, separatorul este **primul** argument.
+
+## Taie doar o dată
+
+Al treilea argument al lui `explode()` limitează numărul de bucăți. Restul rămâne întreg în ultima.
+
+<PhpSandbox title="Anul și restul">
+
+```php index.php {2}
+<?php
+[$an, $rest] = explode("-", "2026-10-26", 2);
+echo "Anul: $an\n";
+echo "Restul: $rest";
+```
+
+```text output
+Anul: 2026
+Restul: 10-26
+```
+
+</PhpSandbox>
+
+Scrierea `[$an, $rest] = …` pune primele două elemente ale tabloului direct în două variabile.
+
+## Ce face + între tablouri
+
+Te-ai aștepta să le lipească. Nu face asta. `+` unește **după chei**, iar când o cheie există în ambele, câștigă tabloul din stânga.
+
+<PhpSandbox title="Ce s-a pierdut?">
+
+```php index.php {4-5}
+<?php
+$primul = ["Prenume", "Nume"];
+$alDoilea = ["Ivanov", "Ivan", 45];
+print_r($primul + $alDoilea);
+print_r(array_merge($primul, $alDoilea));
+```
+
+```text output
+Array
+(
+    [0] => Prenume
+    [1] => Nume
+    [2] => 45
+)
+Array
+(
+    [0] => Prenume
+    [1] => Nume
+    [2] => Ivanov
+    [3] => Ivan
+    [4] => 45
+)
+```
+
+</PhpSandbox>
+
+`+` a păstrat cheile 0 și 1 din stânga și a luat din dreapta doar cheia care lipsea, 2. Dacă vrei listele una după alta, folosește `array_merge()`.
+
+<Callout kind="note" title="Unde e util +">
+Pentru valori implicite: `$optiuni + ["tema" => "light", "limba" => "ro"]` completează doar ce lipsește din `$optiuni`.
+</Callout>
+
+## Egale sau identice
+
+<PhpSandbox title="Aceleași date, altă ordine">
+
+```php index.php {4-5,7}
+<?php
+$a = ["nume" => "Ana", "varsta" => 20];
+$b = ["varsta" => 20, "nume" => "Ana"];
+var_dump($a == $b);
+var_dump($a === $b);
+
+var_dump(["varsta" => 20] === ["varsta" => "20"]);
+```
+
+```text output
+bool(true)
+bool(false)
+bool(false)
+```
+
+</PhpSandbox>
+
+`==` cere aceleași perechi cheie–valoare. `===` cere în plus aceeași ordine și aceleași tipuri.
+
+## Exersează
+
+<PhpExercise title="Etichete curate">
+
+`date.php` definește `$text`, o listă de etichete separate prin virgulă. Construiește `$etichete`: fără spații la capete și fără bucăți goale. Afișează-le unite prin ` | `.
+
+```php index.php
+<?php
+require "date.php";
+
+$etichete = explode(",", $text);
+echo implode(" | ", $etichete);
+```
+
+```php date.php
+<?php
+$text = "php,  web , ,http";
+```
+
+```php solution:index.php
+<?php
+require "date.php";
+
+$etichete = [];
+foreach (explode(",", $text) as $bucata) {
+    $bucata = trim($bucata);
+    if ($bucata !== "") {
+        $etichete[] = $bucata;
+    }
+}
+echo implode(" | ", $etichete);
+```
+
+```yaml tests
+- { name: "Trei etichete curate", call: "$etichete", equals: "['php', 'web', 'http']" }
+- { name: "Afișare cu |", output: "php | web | http" }
+- { name: "Un text gol nu dă nicio etichetă", files: { date.php: "<?php $text = '  ';" }, call: "$etichete", equals: "[]" }
+```
+
+</PhpExercise>
+
+## Verifică-te
+
+<Check q="m2-quiz#array-plus" />
+
+<Check q="m2-quiz#array-identity" />

@@ -1,0 +1,225 @@
+---
+title: "Variabile, constante și tipuri"
+description: "Cum păstrezi valori sub un nume, ce tipuri au și ce se întâmplă când PHP le convertește."
+overview:
+  - "Cum creezi și actualizezi o variabilă."
+  - "Când folosești o constantă."
+  - "Tipurile `int`, `float`, `string`, `bool` și `null`."
+  - "Diferența dintre ghilimele duble și simple."
+  - "Cum convertești o valoare și ce surprize apar."
+duration: 20
+draft: false
+sources:
+  - "Tema 1, slide-urile 28–40"
+---
+
+## Introducere
+
+Pe un raft de magazin fiecare produs are o etichetă: „Caiet, 120 lei”. Dacă prețul se schimbă, înlocuiești cifra, iar eticheta rămâne pe același raft.
+
+O **variabilă** este exact asta: un nume lipit de o valoare care se poate schimba. O **constantă** este o etichetă lipită definitiv, de exemplu moneda magazinului.
+
+<PhpSandbox title="Eticheta se schimbă">
+
+```php index.php {3-4}
+<?php
+$cantitate = 2;
+$cantitate = 5;
+$cantitate = $cantitate + 1;
+echo $cantitate;
+```
+
+```text output
+6
+```
+
+</PhpSandbox>
+
+Operatorul `=` nu înseamnă „este egal cu”. El **atribuie**: calculează ce este în dreapta și pune rezultatul în variabila din stânga. De aceea linia 4 are sens: ia 5, adună 1, păstrează 6.
+
+## Nume corecte
+
+| Scriere | Corect? | De ce |
+| --- | --- | --- |
+| `$pret` | da | |
+| `$numeProdus` | da | |
+| `$cantitate2` | da | cifra nu este prima |
+| `$2cantitate` | nu | începe cu o cifră |
+| `$nume produs` | nu | conține un spațiu |
+
+`$pret` și `$Pret` sunt două variabile diferite.
+
+## Constante
+
+<PhpSandbox title="Moneda nu se schimbă">
+
+```php index.php {2,5}
+<?php
+const MONEDA = "MDL";
+define("NUME_MAGAZIN", "Papetărie");
+$pret = 120;
+echo NUME_MAGAZIN . ": " . $pret . " " . MONEDA;
+```
+
+```text output
+Papetărie: 120 MDL
+```
+
+</PhpSandbox>
+
+Constantele se scriu fără `$`, de obicei cu majuscule. Încearcă să adaugi la final `MONEDA = "EUR";` și rulează: PHP refuză.
+
+## Tipuri
+
+| Tip | Ce păstrează | Exemplu din magazin |
+| --- | --- | --- |
+| `int` | număr întreg | `$cantitate = 3;` |
+| `float` | număr în virgulă mobilă | `$pret = 19.5;` |
+| `string` | text | `$nume = "Caiet";` |
+| `bool` | adevărat sau fals | `$disponibil = true;` |
+| `null` | absența unei valori | `$codReducere = null;` |
+
+Există și `array` (modulul 2) și `object`. Tipul nu îl declari tu: vine odată cu valoarea. Asta se numește **tipizare dinamică**. Ca să vezi ce ai de fapt într-o variabilă, folosește `var_dump()`.
+
+<PhpSandbox title="Aceeași variabilă, două tipuri">
+
+```php index.php
+<?php
+$valoare = 120;
+var_dump($valoare);
+$valoare = "120";
+var_dump($valoare);
+```
+
+```text output
+int(120)
+string(3) "120"
+```
+
+</PhpSandbox>
+
+`120` și `"120"` arată la fel cu `echo`, dar nu sunt același lucru.
+
+<Callout kind="warn" title="Zecimale">
+În cod, separatorul este punctul: `19.95`. Unele valori zecimale nu pot fi reprezentate exact ca `float`. Pentru bani în aplicații reale se folosesc adesea unități întregi, de exemplu bani în loc de lei.
+</Callout>
+
+<PhpSandbox title="De ce nu 0,3?">
+
+```php index.php
+<?php
+var_dump(0.1 + 0.2);
+var_dump(10 + 20);
+```
+
+```text output
+float(0.30000000000000004)
+int(30)
+```
+
+</PhpSandbox>
+
+## Text: ghilimele duble sau simple
+
+<PhpSandbox title="Doar ghilimelele duble citesc variabila">
+
+```php index.php {3-5}
+<?php
+$nume = "Ana";
+echo "Salut, $nume!", "\n";
+echo 'Salut, $nume!', "\n";
+echo "Salut, " . $nume . "!";
+```
+
+```text output
+Salut, Ana!
+Salut, $nume!
+Salut, Ana!
+```
+
+</PhpSandbox>
+
+Înlocuirea variabilei în ghilimele duble se numește **interpolare**. Operatorul `.` unește șiruri: **concatenare**. El nu adaugă spații de la sine: `"Preț:" . 120` dă `Preț:120`.
+
+## Conversii
+
+O valoare poate trece dintr-un tip în altul. O faci explicit cu `(int)`, `(float)`, `(string)` sau `(bool)`.
+
+<PhpSandbox title="Ghicește înainte să rulezi">
+
+```php index.php {5-7}
+<?php
+$cantitateText = "3";
+echo 120 * (int) $cantitateText, "\n";
+
+var_dump((bool) "0");
+var_dump((bool) "");
+var_dump((bool) "false");
+```
+
+```text output
+360
+bool(false)
+bool(false)
+bool(true)
+```
+
+</PhpSandbox>
+
+Ultima linie surprinde pe toată lumea. La conversia în `bool`, `0`, `"0"`, `""` și `null` devin `false`. Șirul `"false"` este un text nevid, deci devine `true`.
+
+<Callout kind="note">
+Conversia nu înseamnă verificare. `(int) "7 mere"` dă 7 fără să se plângă. Dacă datele au sens se verifică separat, în [Validare](/web-development-php/http-and-forms/validation/).
+</Callout>
+
+## Exersează
+
+<PhpExercise title="Bonul de casă">
+
+`date.php` definește `$produs`, `$pret` și `$cantitateText` (un șir). Afișează un text de forma `Caiet: 3 x 120 MDL = 360 MDL`. Definește constanta `MONEDA` și folosește-o de două ori.
+
+```php index.php
+<?php
+require "date.php";
+
+echo "Caiet";
+```
+
+```php date.php
+<?php
+$produs = "Caiet";
+$pret = 120;
+$cantitateText = "3";
+```
+
+```php solution:index.php
+<?php
+require "date.php";
+
+const MONEDA = "MDL";
+$cantitate = (int) $cantitateText;
+$total = $pret * $cantitate;
+echo "$produs: $cantitate x $pret " . MONEDA . " = $total " . MONEDA;
+```
+
+```yaml tests
+- name: "Bonul pentru 3 caiete"
+  output: "Caiet: 3 x 120 MDL = 360 MDL"
+- name: "Bonul pentru 2 pixuri"
+  files:
+    date.php: '<?php $produs = "Pix"; $pret = 15; $cantitateText = "2";'
+  output: "Pix: 2 x 15 MDL = 30 MDL"
+- name: "Constanta MONEDA există"
+  call: "MONEDA"
+  equals: "'MDL'"
+```
+
+</PhpExercise>
+
+## Verifică-te
+
+<Check q="m1-quiz#reassign-output" />
+
+<Check q="m1-quiz#string-false" />
+
+<Check q="m1-quiz#quotes-output" />

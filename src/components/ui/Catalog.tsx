@@ -26,19 +26,16 @@ export function courseBadges(meta: CourseEntry["meta"], locale: string): Badge[]
     if (school) badges.push({ label: school, tone: TONE.school });
     badges.push({ label: "Moodle", tone: TONE.moodle });
   }
-  // The sample course's year is a placeholder, not a fact.
-  if (meta.year && !meta.sample) badges.push({ label: s.studyYear(meta.year), tone: TONE.neutral });
+  if (meta.year) badges.push({ label: s.studyYear(meta.year), tone: TONE.neutral });
   return badges;
 }
 
-/** Courses shown for a locale: real courses first, the sample course last. */
+/** Courses shown for a locale. */
 export function catalogCourses(locale: string) {
-  return getContentIndex()
-    .courses.filter((c) => c.meta.locales.includes(locale as never))
-    .sort((a, b) => Number(a.meta.sample) - Number(b.meta.sample));
+  return getContentIndex().courses.filter((c) => c.meta.locales.includes(locale as never));
 }
 
-/** Announced courses for a locale (content/upcoming.yaml): shown after the real courses, not linked. */
+/** Announced courses for a locale (content/upcoming.yaml): shown after the courses, not linked. */
 export function upcomingCourses(locale: string) {
   return getContentIndex().upcoming.filter((u) => u.locales.includes(locale as never));
 }
@@ -48,8 +45,6 @@ export function Catalog({ locale }: { locale: string }) {
   const s = strings(locale);
   const courses = catalogCourses(locale);
   const upcoming = upcomingCourses(locale);
-  const real = courses.filter((c) => !c.meta.sample);
-  const sample = courses.filter((c) => c.meta.sample);
   return (
     <main id="main" className="mx-auto max-w-[76rem] px-4 pt-12 pb-24 sm:px-6 sm:pt-16">
       <header className="mb-8 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-separator pb-5">
@@ -63,7 +58,7 @@ export function Catalog({ locale }: { locale: string }) {
         </p>
       </header>
       <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {real.map(card)}
+        {courses.map(card)}
         {upcoming.map((u) => (
           <li key={u.id} data-upcoming={u.id}>
             <article className="flex h-full flex-col overflow-hidden rounded-[var(--radius-lg)] border border-separator bg-bg-elevated">
@@ -92,7 +87,6 @@ export function Catalog({ locale }: { locale: string }) {
             </article>
           </li>
         ))}
-        {sample.map(card)}
       </ul>
     </main>
   );
@@ -108,9 +102,8 @@ export function Catalog({ locale }: { locale: string }) {
         >
           <CourseCover course={c} className="border-b border-separator" />
           <div className="flex flex-1 flex-col p-5">
-            {(c.meta.sample || badges.length > 0) && (
+            {badges.length > 0 && (
               <ul aria-label={s.courseContext} className="mb-3 flex flex-wrap gap-1.5">
-                {c.meta.sample && <li className="text-caption rounded-full bg-note-soft px-2.5 py-0.5 font-medium text-note">{s.sampleBadge}</li>}
                 {badges.map((b) => (
                   <li key={b.label} className={`text-caption rounded-full px-2.5 py-0.5 font-medium ${b.tone}`}>
                     {b.label}

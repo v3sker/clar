@@ -5,6 +5,7 @@
  */
 import katex from "katex";
 import type { Question } from "@/content/schema";
+import { highlight } from "./highlight";
 
 const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
@@ -13,8 +14,9 @@ function math(tex: string, display: boolean): string {
 }
 
 export function renderInline(text: string): string {
-  // Tokens: $$…$$, $…$, `code`, **bold**. Math is matched first so its contents are never touched.
-  const re = /\$\$([\s\S]+?)\$\$|\$([^$\n]+?)\$|`([^`\n]+)`|\*\*([^*\n]+)\*\*/g;
+  // Tokens: `code`, $$…$$, $…$, **bold**. The leftmost match wins, so a PHP `$name` inside
+  // backticks stays code; a bare `$` before backticks is only math when it closes outside them.
+  const re = /\$\$([\s\S]+?)\$\$|\$([^$`\n]+?)\$|`([^`\n]+)`|\*\*([^*\n]+)\*\*/g;
   let out = "";
   let last = 0;
   for (const m of text.matchAll(re)) {
@@ -31,7 +33,7 @@ export function renderInline(text: string): string {
 /** A question plus its pre-rendered HTML, what client components receive. */
 export type PreparedQuestion = {
   question: Question;
-  html: { q: string; options?: string[]; explain?: string };
+  html: { q: string; code?: string; starter?: string; solution?: string; options?: string[]; explain?: string };
 };
 
 export function prepareQuestion(question: Question): PreparedQuestion {
@@ -39,6 +41,8 @@ export function prepareQuestion(question: Question): PreparedQuestion {
     question,
     html: {
       q: renderInline(question.q),
+      ...(question.code ? { code: highlight(question.code, question.codeLang ?? "php") } : {}),
+      ...(question.type === "code" ? { starter: highlight(question.starter, "php"), solution: highlight(question.solution, "php") } : {}),
       ...("options" in question ? { options: question.options.map(renderInline) } : {}),
       ...(question.explain ? { explain: renderInline(question.explain) } : {}),
     },

@@ -1,0 +1,171 @@
+---
+title: "Tablouri imbricate și tabele HTML"
+description: "O listă de înregistrări devine un tabel: două niveluri de date, un singur foreach."
+overview:
+  - "Cum arată un tablou care conține tablouri."
+  - "Cum citești `$orase[1][\"nume\"]`."
+  - "Cum generezi un tabel HTML."
+  - "Sintaxa alternativă cu `:` și `endforeach`."
+duration: 18
+draft: false
+sources:
+  - "Tema 2, slide-urile 15–18"
+  - "Tema 3, slide-ul 38"
+---
+
+## Introducere
+
+Un magazin nu are doar nume de produse. Fiecare produs are nume, preț, stoc. Un tabel, de fapt: rânduri și coloane.
+
+În PHP, tabelul acesta este un tablou de tablouri. Un sertar mare pentru fiecare rând, iar în el sertare mici, cu etichete.
+
+<ArrayDrawers value={[{ nume: "Chișinău", regiune: "Centru" }, { nume: "Bălți", regiune: "Nord" }, { nume: "Comrat", regiune: "Sud" }]} highlight="1.regiune" caption={'$orase[1]["regiune"]: întâi alegi înregistrarea 1, apoi câmpul „regiune” din ea.'} />
+
+<PhpSandbox title="Două chei, una după alta">
+
+```php index.php {8-9}
+<?php
+$orase = [
+    ["nume" => "Chișinău", "regiune" => "Centru"],
+    ["nume" => "Bălți", "regiune" => "Nord"],
+    ["nume" => "Comrat", "regiune" => "Sud"],
+];
+
+echo $orase[1]["nume"], "\n";
+echo $orase[1]["regiune"];
+```
+
+```text output
+Bălți
+Nord
+```
+
+</PhpSandbox>
+
+Ai putea scrie înregistrările și fără chei, `["Bălți", "Nord"]`, și citi `$orase[1][0]`. Funcționează, dar cititorul trebuie să țină minte ce stă la poziția 0.
+
+## De la date la tabel
+
+Un `foreach` trece prin înregistrări. În fiecare iterație, `$oras` este un tablou mic, din care iei câmpurile.
+
+<PhpSandbox title="Un tabel generat" page>
+
+Adaugă un al patrulea oraș în listă și rulează. Nu trebuie să atingi HTML-ul.
+
+```php index.php {15-20}
+<?php
+$orase = [
+    ["nume" => "Chișinău", "regiune" => "Centru"],
+    ["nume" => "Bălți", "regiune" => "Nord"],
+    ["nume" => "Comrat", "regiune" => "Sud"],
+];
+?>
+<style>
+  table { border-collapse: collapse; }
+  th, td { padding: .5rem 1rem; border: 1px solid #d0d0d7; text-align: left; }
+  th { background: #f2f4f8; }
+</style>
+<table>
+  <tr><th>Oraș</th><th>Regiune</th></tr>
+  <?php foreach ($orase as $oras): ?>
+    <tr>
+      <td><?= $oras["nume"] ?></td>
+      <td><?= $oras["regiune"] ?></td>
+    </tr>
+  <?php endforeach; ?>
+</table>
+```
+
+</PhpSandbox>
+
+<Callout kind="slide-erratum">
+Pe slide-ul 18 din Tema 2, prima celulă este scrisă `<?= oras["nume"] ?>`, fără `$`. PHP caută atunci o constantă numită `oras` și se oprește cu o eroare. Corect este `<?= $oras["nume"] ?>`, ca mai sus.
+</Callout>
+
+Observă `:` și `endforeach;` în locul acoladelor. Este **sintaxa alternativă**: aceeași logică, dar HTML-ul rămâne HTML și se vede unde se termină ciclul. Există și `if (…):`, `else:`, `endif;`.
+
+## Când parcurgi și interiorul
+
+Dacă nu știi dinainte ce câmpuri există, folosești două cicluri: unul pentru înregistrări, altul pentru valorile fiecăreia.
+
+<PhpSandbox title="Ciclu în ciclu">
+
+```php index.php {7-8}
+<?php
+$orase = [
+    ["nume" => "Chișinău", "regiune" => "Centru"],
+    ["nume" => "Bălți", "regiune" => "Nord"],
+];
+
+foreach ($orase as $oras) {
+    foreach ($oras as $camp => $valoare) {
+        echo "$camp=$valoare ";
+    }
+    echo "\n";
+}
+```
+
+```text output
+nume=Chișinău regiune=Centru
+nume=Bălți regiune=Nord
+```
+
+</PhpSandbox>
+
+## Exersează
+
+<PhpExercise title="Tabelul produselor" page>
+
+`date.php` definește `$produse`, fiecare cu `nume`, `pret` și `stoc`. Generează un rând pentru fiecare produs, cu trei celule: numele, prețul urmat de ` lei` și `da` sau `nu`, după cum produsul este în stoc. Dacă lista este goală, afișează `Nu sunt produse.` în locul tabelului.
+
+```php index.php
+<?php require "date.php"; ?>
+<table>
+  <tr><th>Produs</th><th>Preț</th><th>În stoc</th></tr>
+</table>
+```
+
+```php date.php
+<?php
+$produse = [
+    ["nume" => "Caiet", "pret" => 120, "stoc" => 10],
+    ["nume" => "Pix", "pret" => 15, "stoc" => 0],
+];
+```
+
+```php solution:index.php
+<?php require "date.php"; ?>
+<?php if ($produse === []): ?>
+  <p>Nu sunt produse.</p>
+<?php else: ?>
+<table>
+  <tr><th>Produs</th><th>Preț</th><th>În stoc</th></tr>
+  <?php foreach ($produse as $produs): ?>
+    <tr>
+      <td><?= $produs["nume"] ?></td>
+      <td><?= $produs["pret"] ?> lei</td>
+      <td><?= $produs["stoc"] > 0 ? "da" : "nu" ?></td>
+    </tr>
+  <?php endforeach; ?>
+</table>
+<?php endif; ?>
+```
+
+```yaml tests
+- name: "Rândul caietului"
+  contains: ["<td>Caiet</td>", "<td>120 lei</td>", "<td>da</td>"]
+- name: "Pixul nu este în stoc"
+  contains: ["<td>Pix</td>", "<td>nu</td>"]
+- name: "Lista goală are mesaj, nu tabel"
+  files: { date.php: "<?php $produse = [];" }
+  contains: "Nu sunt produse."
+  lacks: "<table>"
+```
+
+</PhpExercise>
+
+## Verifică-te
+
+<Check q="m2-quiz#nested-access" />
+
+<Check q="m2-quiz#endforeach" />
