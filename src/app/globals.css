@@ -29,6 +29,15 @@
   --note: #5b5bd6;
   --note-soft: rgb(91 91 214 / 0.09);
 
+  /* Code in the editor; same colours as the build-time highlighter (GitHub themes). */
+  --code-fg: #24292e;
+  --code-keyword: #d73a49;
+  --code-string: #032f62;
+  --code-constant: #005cc5;
+  --code-function: #6f42c1;
+  --code-tag: #22863a;
+  --code-comment: #6a737d;
+
   --material: rgb(251 251 253 / 0.72);
   --material-edge: rgb(255 255 255 / 0.6);
   --scrim: rgb(0 0 0 / 0.2);
@@ -83,6 +92,14 @@
     --note: #9d9dff;
     --note-soft: rgb(157 157 255 / 0.13);
 
+    --code-fg: #e1e4e8;
+    --code-keyword: #f97583;
+    --code-string: #9ecbff;
+    --code-constant: #79b8ff;
+    --code-function: #b392f0;
+    --code-tag: #85e89d;
+    --code-comment: #8b949e;
+
     --material: rgb(22 22 24 / 0.72);
     --material-edge: rgb(255 255 255 / 0.08);
     --scrim: rgb(0 0 0 / 0.5);
@@ -114,6 +131,14 @@
   --danger-soft: rgb(255 107 97 / 0.13);
   --note: #9d9dff;
   --note-soft: rgb(157 157 255 / 0.13);
+
+  --code-fg: #e1e4e8;
+  --code-keyword: #f97583;
+  --code-string: #9ecbff;
+  --code-constant: #79b8ff;
+  --code-function: #b392f0;
+  --code-tag: #85e89d;
+  --code-comment: #8b949e;
 
   --material: rgb(22 22 24 / 0.72);
   --material-edge: rgb(255 255 255 / 0.08);
@@ -304,7 +329,7 @@
   border-radius: 0.35em;
   padding: 0.08em 0.35em;
 }
-.prose pre {
+.prose pre:not(.php-code pre) {
   font-family: var(--font-mono);
   font-size: 0.875rem;
   line-height: 1.6;
@@ -406,4 +431,47 @@
 
 @media print {
   .stepper-row[data-active] { background: none; font-weight: inherit; }
+}
+
+/* ---------- Code with a title bar and PHP sandboxes ---------- */
+.php-code pre {
+  margin: 0;
+  padding: 0.875rem 0;
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  line-height: 1.6;
+  background: transparent !important;
+}
+.php-code :is(ul, ol) { padding-left: 0; }
+.php-code li + li { margin-top: 0; }
+/* `<?=`, `===` and `=>` must read as typed. */
+.php-code :is(pre, code, input, .cm-scroller), .prose :is(pre, code), .question-code, .font-mono { font-variant-ligatures: none; }
+.php-code pre.shiki, .php-code .cursor-text > pre { overflow-x: auto; counter-reset: line; }
+.php-code pre:not(.shiki) { padding-block: 0; }
+.php-code .cursor-text > pre:not(.shiki) { padding: 0.875rem 1rem; }
+.php-code .shiki code { display: block; width: max-content; min-width: 100%; }
+.php-code .shiki .line { display: inline-block; width: 100%; padding-right: 1rem; }
+.php-code .shiki .line::before {
+  counter-increment: line;
+  content: counter(line);
+  display: inline-block;
+  width: 2.75rem;
+  margin-right: 0.75rem;
+  padding-right: 0.5rem;
+  text-align: right;
+  color: var(--fg-subtle);
+  user-select: none;
+}
+.shiki .line.marked { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+.prose > .shiki .line.marked { display: inline-block; width: 100%; }
+.php-task code, [data-php-sandbox] > div:not([data-php-workbench]) p code {
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+  background: var(--bg-sunken);
+  border: 1px solid var(--separator);
+  border-radius: 0.35em;
+  padding: 0.08em 0.35em;
+}
+@media print {
+  .php-code { box-shadow: none; }
 }

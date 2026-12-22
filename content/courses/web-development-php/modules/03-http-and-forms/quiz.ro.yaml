@@ -1,0 +1,269 @@
+id: m3-quiz
+title: "Test: cereri HTTP și formulare"
+description: "GET și POST, câmpuri, validare, codificare și redirecționare. Ultimele întrebări cer cod."
+questions:
+  - id: get-or-post
+    type: single
+    tags: [exam]
+    q: "Construiești pagina de căutare a unui magazin. Vrei ca un client să poată trimite prietenului linkul cu rezultatele. Ce metodă alegi?"
+    options:
+      - "POST, pentru că este mai rapid."
+      - "POST, ca termenul căutat să fie criptat."
+      - "GET, pentru că termenul rămâne în URL."
+      - "Oricare, `$_REQUEST` le citește pe amândouă."
+    answer: 2
+    explain: "Căutarea nu modifică nimic, iar cu GET aceeași adresă repetă aceeași căutare. POST nu criptează și nu lasă termenul în adresă."
+  - id: post-secret
+    type: single
+    tags: [exam]
+    q: "Un formular trimite parola prin POST, pe `http://`. Este protejată pe drum?"
+    options:
+      - "Nu. Corpul cererii circulă în clar; protecția o dă HTTPS."
+      - "Da, pentru că nu apare în URL."
+      - "Da, dacă are câmpul `type=\"password\"`."
+      - "Da, pentru că POST criptează corpul."
+    answer: 0
+    explain: "POST schimbă doar locul datelor, iar `type=\"password\"` ascunde caracterele pe ecran. Criptarea transmiterii vine de la TLS."
+  - id: query-params
+    type: numeric
+    q: "Câte elemente are `$_GET` pentru adresa `/catalog.php?category=books&page=2&sort=pret`?"
+    answer: 3
+    explain: "Fiecare pereche separată prin `&` devine un element: `category`, `page` și `sort`. Calea nu intră în `$_GET`."
+  - id: both-arrays
+    type: single
+    q: "Formularul are `action=\"process.php?source=contact\" method=\"post\"` și câmpul `name`. Unde găsești valorile?"
+    options:
+      - "Ambele în `$_POST`."
+      - "`source` în `$_GET`, `name` în `$_POST`."
+      - "Ambele în `$_GET`."
+      - "`source` se pierde, pentru că metoda este POST."
+    answer: 1
+    explain: "`$_GET` se umple din șirul de interogare al URL-ului, indiferent de metodă. Corpul formularului ajunge în `$_POST`."
+  - id: empty-zero
+    type: single
+    tags: [exam]
+    q: "Câmpul „Câți copii ai?” primește `0`. Verificarea `if (empty($_POST[\"copii\"]))` afișează „Completează câmpul”. De ce?"
+    options:
+      - "Browserul nu trimite câmpurile cu valoarea 0."
+      - "`$_POST` transformă `\"0\"` în `null`."
+      - "Câmpul nu are atributul `name`."
+      - "`empty()` consideră gol și șirul `\"0\"`."
+    answer: 3
+    explain: "Browserul trimite `\"0\"`, un răspuns valid. Compară valoarea curățată cu `\"\"`, nu folosi `empty()` când zero este permis."
+  - id: array-param
+    type: single
+    q: "Cineva deschide `/index.php?name[]=Ana`. Ce este `$_GET[\"name\"]`?"
+    options:
+      - "Șirul `\"Ana\"`."
+      - "Tabloul `[\"Ana\"]`."
+      - "`null`."
+      - "Șirul `\"[]Ana\"`."
+    answer: 1
+    explain: "Parantezele cer un tablou. De aceea verifici cu `is_string()` înainte de `trim()`, care altfel ar da `TypeError`."
+  - id: missing-name
+    type: single
+    tags: [exam]
+    q: "Utilizatorul completează emailul, dar `$_POST` conține doar `nume`. Care este cauza?"
+    codeLang: html
+    code: |
+      <form method="post">
+        <input name="nume">
+        <input type="email" id="email" value="">
+        <button>Trimite</button>
+      </form>
+    options:
+      - "Al doilea câmp nu are atributul `name`."
+      - "Lipsește atributul `action`."
+      - "Tipul `email` nu este trimis prin POST."
+      - "`value` este gol în HTML."
+    answer: 0
+    explain: "Browserul trimite perechi nume=valoare. `id` servește etichetei și paginii, nu serverului. Fără `action`, formularul se trimite la pagina curentă, ceea ce e în regulă."
+  - id: unchecked-box
+    type: single
+    tags: [exam]
+    q: "Un `<input type=\"checkbox\" name=\"terms\" value=\"1\">` rămâne nebifat. Ce găsești în `$_POST[\"terms\"]`?"
+    options:
+      - "`\"0\"`"
+      - "`false`"
+      - "`\"\"`"
+      - "Nimic, cheia lipsește."
+    answer: 3
+    explain: "Un checkbox nebifat nu se trimite deloc, deci citirea se face cu `$_POST[\"terms\"] ?? null`."
+  - id: default-method
+    type: text
+    q: "Ce metodă HTTP folosește un formular fără atributul `method`? Scrie numele ei."
+    answer: ["GET", "get"]
+    explain: "GET este metoda implicită, deci datele apar în URL. Pentru o parolă ar fi o greșeală serioasă."
+  - id: browser-validation
+    type: single
+    tags: [exam]
+    q: "Câmpul are `min=\"16\"` și `required`. De ce mai verifici vârsta pe server?"
+    options:
+      - "Pentru că PHP nu poate citi atributele HTML."
+      - "Nu mai este nevoie, browserul garantează valoarea."
+      - "Pentru că cererea poate fi trimisă fără formularul tău sau cu atributele șterse."
+      - "Doar pentru browserele vechi."
+    answer: 2
+    explain: "Restricțiile din HTML pot fi ocolite de oricine. Ele ajută omul cinstit; decizia o ia serverul."
+  - id: email-valid
+    type: single
+    q: "`filter_var($email, FILTER_VALIDATE_EMAIL)` întoarce adresa, nu `false`. Ce știi sigur?"
+    options:
+      - "Adresa există."
+      - "Adresa are un format corect."
+      - "Adresa aparține celui care a completat formularul."
+      - "Spațiile din adresă au fost corectate."
+    answer: 1
+    explain: "Funcția verifică doar formatul și nu corectează nimic. Pentru a confirma că adresa e a omului, îi trimiți un mesaj."
+  - id: filter-int-zero
+    type: single
+    tags: [output, exam]
+    q: "Ce afișează codul?"
+    code: |
+      $n = filter_var("0", FILTER_VALIDATE_INT);
+      if ($n === false) {
+          echo "nu este număr";
+      } else {
+          echo "număr: $n";
+      }
+    options: ["`număr: 0`", "`nu este număr`", "`număr:`", "`număr: false`"]
+    answer: 0
+    explain: "Rezultatul este întregul 0. Comparația strictă îl deosebește de `false`; cu `if (!$n)`, zero ar fi fost respins."
+  - id: escape-output
+    type: single
+    tags: [exam]
+    q: "Ce ajunge în HTML pentru `htmlspecialchars(\"<b>Ana</b>\")`?"
+    options:
+      - "`Ana`"
+      - "`<b>Ana</b>`"
+      - "`&lt;b&gt;Ana&lt;/b&gt;`"
+      - "`\\<b\\>Ana\\</b\\>`"
+    answer: 2
+    explain: "Tagurile nu sunt șterse, ci codificate. Pe pagină se văd semnele `<b>`, fără ca textul să devină îngroșat."
+  - id: where-to-escape
+    type: single
+    tags: [exam]
+    q: "Unde aplici `htmlspecialchars()` pe numele primit din formular?"
+    options:
+      - "Imediat ce îl citești din `$_POST`, înainte de validare."
+      - "Doar dacă numele conține `<`."
+      - "Doar în `<textarea>`, nu și în atribute."
+      - "De fiecare dată când îl pui în HTML."
+    answer: 3
+    explain: "Codificarea ține de contextul afișării, inclusiv de atributul `value`. Dacă o aplici la primire, salvezi `&lt;` în date și strici lungimile și căutările."
+  - id: select-value
+    type: single
+    q: "Utilizatorul alege „Informatică”. Ce primește serverul?"
+    codeLang: html
+    code: |
+      <select name="spec">
+        <option value="info">Informatică</option>
+        <option value="ti">Tehnologii informaționale</option>
+      </select>
+    options:
+      - '`$_POST["spec"]` este `"Informatică"`'
+      - '`$_POST["info"]` este `"Informatică"`'
+      - '`$_POST["spec"]` este `0`'
+      - '`$_POST["spec"]` este `"info"`'
+    answer: 3
+    explain: "Se trimite atributul `value`, sub numele elementului `select`. Textul vizibil îl afli din tabloul tău de opțiuni."
+  - id: checkbox-group
+    type: single
+    q: "Vrei ca mai multe checkbox-uri bifate să ajungă într-un tablou PHP. Cum le numești?"
+    options:
+      - "`name=\"teme\"` la toate"
+      - "`name=\"teme[]\"` la toate"
+      - "`id=\"teme[]\"` la toate"
+      - "`name=\"$teme\"` la toate"
+    answer: 1
+    explain: "`[]` îi spune lui PHP să adune valorile. Cu același nume fără paranteze, ar rămâne doar ultima valoare."
+  - id: first-open-errors
+    type: single
+    tags: [exam]
+    q: "Formularul afișează „Introdu numele” încă de la prima deschidere. Ce lipsește?"
+    options:
+      - "Verificarea că metoda cererii este POST înainte de validare."
+      - "Atributul `required` pe câmp."
+      - "Apelul `trim()`."
+      - "Codul 303."
+    answer: 0
+    explain: "La prima deschidere (GET), `$_POST` este gol, deci validarea găsește erori. Ea trebuie să ruleze doar pentru POST."
+  - id: processing-order
+    type: order
+    tags: [exam]
+    q: "Pune în ordine prelucrarea câmpului email."
+    options:
+      - "Citești `$_POST[\"email\"]`."
+      - "Verifici că este un șir."
+      - "Elimini spațiile cu `trim()`."
+      - "Verifici formatul cu `filter_var()`."
+      - "Salvezi adresa."
+      - "O codifici când o afișezi în HTML."
+    answer: [0, 1, 2, 3, 4, 5]
+    explain: "Structura se verifică înainte de `trim()`, care cere un text. Validarea vine înainte de utilizare, iar codificarea abia la afișare."
+  - id: reload-post
+    type: single
+    tags: [exam]
+    q: "După salvarea unei comenzi, vrei ca reîncărcarea paginii să nu o trimită din nou. Ce răspunzi la POST?"
+    options:
+      - "`200` și pagina cu „Mulțumim!”."
+      - "`404`, ca browserul să uite cererea."
+      - "`303` și antetul `Location` spre pagina rezultatului."
+      - "`500`, apoi pagina rezultatului."
+    answer: 2
+    explain: "Browserul cere pagina rezultatului cu GET, iar reîncărcarea repetă doar acel GET. Cu 200 direct la POST, reîncărcarea retrimite comanda."
+  - id: exit-after-header
+    type: single
+    q: "Ce face `exit` după `header(\"Location: …\")`?"
+    options:
+      - "Trimite browserul la noua adresă."
+      - "Oprește scriptul, ca restul codului să nu se mai execute."
+      - "Închide conexiunea cu baza de date."
+      - "Schimbă codul de stare în 303."
+    answer: 1
+    explain: "`header()` doar pregătește un antet. Fără `exit`, codul de după el rulează în continuare, de exemplu o ștergere sau o pagină protejată."
+  - id: code-age
+    type: code
+    tags: [exam]
+    q: "Scrie `varstaValida(string $text): bool`, care întoarce `true` doar pentru un număr întreg între 16 și 100 inclusiv."
+    starter: |
+      <?php
+      function varstaValida(string $text): bool
+      {
+          return (int) $text > 16;
+      }
+    solution: |
+      <?php
+      function varstaValida(string $text): bool
+      {
+          $varsta = filter_var($text, FILTER_VALIDATE_INT);
+          return $varsta !== false && $varsta >= 16 && $varsta <= 100;
+      }
+    tests:
+      - { name: "20 este valid", call: "varstaValida('20')", equals: "true" }
+      - { name: "16 și 100 sunt incluse", call: "varstaValida('16') && varstaValida('100')", equals: "true" }
+      - { name: "15 și 101 nu sunt", call: "varstaValida('15') || varstaValida('101')", equals: "false" }
+      - { name: "„20 ani” nu este un număr", call: "varstaValida('20 ani')", equals: "false" }
+      - { name: "Șirul gol", call: "varstaValida('')", equals: "false" }
+    explain: "`(int) \"20 ani\"` dă 20, fără să se plângă. `filter_var()` cere ca tot textul să fie un număr întreg."
+  - id: code-greeting
+    type: code
+    tags: [exam]
+    q: "Afișează `<p>Salut, NUME!</p>` cu parametrul `nume` din URL. Dacă lipsește sau este gol, folosește `vizitator`. Codifică numele."
+    starter: |
+      <p>Salut, <?= $_GET["nume"] ?>!</p>
+    solution: |
+      <?php
+      $valoare = $_GET["nume"] ?? "";
+      $nume = is_string($valoare) ? trim($valoare) : "";
+      if ($nume === "") {
+          $nume = "vizitator";
+      }
+      ?>
+      <p>Salut, <?= htmlspecialchars($nume) ?>!</p>
+    tests:
+      - { name: "Cu nume", url: "/index.php?nume=Ana", contains: "<p>Salut, Ana!</p>" }
+      - { name: "Fără parametru", url: "/index.php", contains: "<p>Salut, vizitator!</p>", lacks: "Warning" }
+      - { name: "Parametru gol", url: "/index.php?nume=", contains: "<p>Salut, vizitator!</p>" }
+      - { name: "HTML-ul devine text", url: "/index.php?nume=%3Cb%3EAna", contains: "&lt;b&gt;Ana", lacks: "<b>" }
+    explain: "`??` acoperă doar lipsa. Un parametru gol există, deci are nevoie de propria verificare."

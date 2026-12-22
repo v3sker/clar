@@ -25,6 +25,7 @@ Ownership: §1 belongs to the CEO, §2 onward to the CTO (`docs/ORG.md`). Items 
 | MDX compile | `@mdx-js/mdx` (`compile` to analyze in `content:check`, `evaluate` to render at build time) inside the in-house loader in `src/content/` (`mdx.ts`); frontmatter via `gray-matter`, YAML via `yaml`, `remark-gfm`, `rehype-slug` | No dependency on a young content framework; full control over validation |
 | Math | `remark-math` + `rehype-katex`; `katex` stays on the major.minor line `rehype-katex` depends on, so its stylesheet matches the rendered HTML | Crypto and most USM courses are math-heavy |
 | Code | Shiki at build time (`@shikijs/rehype`) | Zero runtime cost |
+| PHP sandboxes | PHP 8.3 as WebAssembly (`php-wasm`, Apache-2.0), self-hosted under `/php/`, run in a Web Worker; CodeMirror 6 as the editor. Both load only on the first run or edit | Real PHP with no server, so the site stays a static export ([decision 0001](decisions/0001-php-in-the-browser.md)) |
 | Diagrams | Hand-made SVG React components; Mermaid allowed for simple flowcharts (*planned*: not installed; adding it needs a CTO dependency decision) | Original visuals, themeable via CSS variables |
 | Styling | Tailwind CSS + CSS variables for design tokens (light/dark) | Fast for app UI; tokens keep course visuals consistent |
 | Client state | Small in-house store (`src/progress/store.ts`) read through `useSyncExternalStore` hooks; no state library | Progress only; no global state library needed beyond that |
@@ -114,7 +115,9 @@ The right-side "Pe această pagină" TOC and the bottom bar (Course · Mark comp
 ### 3.4 MDX component vocabulary
 
 Shared (in `src/components/mdx/`, available to every course):
-`Callout` (`def|note|warn|key|slide-erratum`), `Example`, `Solution` (collapsible), `Check`, `Figure`, `Steps`/`Stepper` (play/step/slider + full step table), `Scene` (animated story with the fixed cast Alice/Bob/Eva and relabeling), `Num` and `Eq` (math helpers: number in a base, numbered display equation), `Ct` (monospace ciphertext/bits), `Step` (declarative step inside `Stepper`), `Table` (scroll-wrapped).
+`Callout` (`def|note|warn|key|slide-erratum`), `Example`, `Solution` (collapsible), `Check`, `Figure`, `Steps`/`Stepper` (play/step/slider + full step table), `Scene` (animated story with the fixed cast Alice/Bob/Eva and relabeling), `Num` and `Eq` (math helpers: number in a base, numbered display equation), `Ct` (monospace ciphertext/bits), `Step` (declarative step inside `Stepper`), `Table` (scroll-wrapped), `PhpSandbox` and `PhpExercise` (runnable PHP, below).
+
+**Runnable PHP** (`src/php/`, `src/components/php/`): the fenced code blocks inside `PhpSandbox`/`PhpExercise` are the files of a small project. One run is one HTTP request: `engine.ts` executes PHP, `browser.ts` keeps cookies and sessions, follows redirects and serves static files, `checks.ts` grades. The same code runs in the reader's browser (`worker.ts`) and in Vitest (`node.ts`), so a course test can run every example and solution (`content/courses/web-development-php/lib/course.test.ts`). A script is stopped after 5 seconds. The code shows as highlighted static HTML, with its expected output, before anything loads. Syntax: [AUTHORING.md](AUTHORING.md#php-sandboxes-and-exercises).
 
 Course-specific: exported from `content/courses/<id>/components/index.ts(x)` and registered with a static import in `src/content/course-components.ts` (bundlers need static paths; `content:check` fails if a course's components are not registered). They must keep logic in `lib/` with tests.
 
@@ -129,7 +132,7 @@ Internal links in MDX are locale-free and course-root absolute (`/<course>/<modu
 id: m4-quiz
 questions:
   - id: des-rounds            # stable, so Check cards and progress survive reordering
-    type: single              # single | multiple | numeric | text (normalized compare) | order
+    type: single              # single | multiple | numeric | text (normalized compare) | order | code
     q: Câte runde are DES?
     options: ["8", "12", "16", "32"]
     answer: 2
@@ -141,6 +144,7 @@ questions:
 - **Problems** are MDX pages of solved items, the professor's test-paper format, with solutions collapsed.
 - **Labs / individual work** are MDX with frontmatter `kind`, `deadlineHint`, `grading` (list of the professor's criteria), and a `checklist` of `{ id, text }` entries that the student ticks off (progress stores the ticked ids, so text can be edited freely).
 - **Grading** is binary per question (no partial credit), in `src/assess/grade.ts`. `single`: the right index. `multiple`: exactly the right set. `order`: exactly the right sequence (the start arrangement is a seeded shuffle that is never already solved). `numeric`: the typed number (decimal comma, `−` and spaces accepted) within `tolerance`, absolute and inclusive. `text`: equal after normalizing case, whitespace, dashes and diacritics (so `ș`, `ş` and `s` match), against any accepted answer. With optional `format: hex | bits` (only on `text`), the compare instead strips all whitespace (and a leading `0x`/`0X` for hex) and ignores case; input that is not valid hex / only 0 and 1 is wrong, and `content:check` rejects accepted answers that are not valid for the format; the input's placeholder names the format.
+- **Code questions:** any question may show `code` (`codeLang: php | html`). Type `code` gives a `starter`, a `solution` and `tests` (the checks of `PhpExercise`); it is right when all tests pass. The tests run in the reader's browser.
 - **Quiz page** shows all questions, one "check" for the set, feedback with `explain` per question, a score and retry. The stored score is a **percent, 0–100** (`best`, `last`); `answered[questionId]` is whether the *latest* answer to that question was right. **A quiz counts as complete at ≥ 70%**: reaching it marks the quiz item done automatically (it never un-marks; the manual "Mark complete" still works).
 - **Check cards** record only into `answered` (`ProgressStore.recordAnswer`), not into `attempts`/`best`/`last`, so scattering Check cards through lessons does not distort quiz statistics.
 - `q`, options and `explain` accept inline Markdown: `$math$` (KaTeX), `` `code` `` and `**bold**`. They are rendered to HTML at build time.
@@ -210,15 +214,18 @@ src/
   app/                 routes (§4), including dev/components (showcase)
   assess/              grading, quiz and exam logic (§3.5)
   components/ui/       app chrome: header, catalog, lesson bar, TOC, settings menu, attribution, progress badges
+  components/php/      PHP workbench: code, editor, preview browser, checks
   components/mdx/      shared MDX vocabulary (§3.4), pure logic in logic/
   content/             loader: reads content/, validates (zod), compiles MDX, builds the index used by generateStaticParams
+  php/                 PHP engine, simulated browser, checks, code-fence parsing (§3.4)
   progress/            ProgressStore, migrations, hooks
   i18n/                UI strings (ro complete; other locales fall back key by key)
   og/                  link previews (§10): page metadata helper, image renderer, bundled Inter (OFL) for the images
   test/                test helpers
 content/               courses (§3), redirects.yaml
-docs/                  this file, ORG.md, AUTHORING.md (how to write a course), per-course notes
-scripts/               content-check.ts (§6), serve-static.mjs (serves out/ for `npm start` and Playwright)
+docs/                  this file, ORG.md, AUTHORING.md (how to write a course), per-course notes, decisions/
+scripts/               content-check.ts (§6), serve-static.mjs (serves out/ for `npm start` and Playwright),
+                       php-runtime.mjs (copies the PHP runtime into public/php/, git-ignored; called by next.config.ts)
 e2e/                   Playwright smoke and assessment tests (static export at 1280 and 390 px)
 .github/workflows/     ci.yml
 ```
@@ -241,7 +248,7 @@ e2e/                   Playwright smoke and assessment tests (static export at 1
 
 | # | Workstream | Depends on | Output |
 |---|---|---|---|
-| A | App skeleton: Next.js, content loader + zod schemas, routes, Odin-style layouts with `apple-design` styling, progress store, `content:check`, CI | this doc | **Done** (PR #1). Running site with one sample course (`sample-clock-arithmetic`); static deploy still open |
+| A | App skeleton: Next.js, content loader + zod schemas, routes, Odin-style layouts with `apple-design` styling, progress store, `content:check`, CI | this doc | **Done** (PR #1). Running site with one sample course (removed once real courses existed); static deploy still open |
 | B | Shared MDX vocabulary + engines: Callout/Example/Solution/Check, Stepper, Scene (Alice/Bob/Eva stories), Figure | A | **Done** (PR #2). Shared components with a showcase page |
 | C | Assessments: quiz engine, practice exam, lab checklists | A | **Done** (PR #3). Quiz/exam pages |
 | D | Cryptography course, built **from scratch** from the Moodle PDFs the owner provides | A, B (C for its quizzes/exam) | The course, module by module |

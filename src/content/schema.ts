@@ -4,6 +4,7 @@
  * passes these schemas and `npm run content:check`, it renders.
  */
 import { z } from "zod";
+import { checksSchema } from "@/php/checks";
 
 export const LOCALES = ["ro", "ru"] as const;
 export type Locale = (typeof LOCALES)[number];
@@ -37,7 +38,6 @@ export const courseSchema = z
     title: localized,
     description: localized,
     /** Set only on the demo course that ships with the app. */
-    sample: z.boolean().default(false),
     attribution: z.enum(["ported-with-tweaks", "original"]),
     professor: z.object({ name: z.string().min(1), department: z.string().min(1).optional() }).optional(),
     moodle: z.object({ url: z.url(), title: z.string().min(1) }).optional(),
@@ -130,6 +130,10 @@ export type PageFrontmatter = z.infer<typeof pageFrontmatterSchema>;
 const questionBase = {
   id: slug,
   q: z.string().min(1),
+  /** Code the question is about, shown highlighted under it. */
+  code: z.string().min(1).optional(),
+  /** Default: php. */
+  codeLang: z.enum(["php", "html"]).optional(),
   explain: z.string().optional(),
   tags: z.array(z.string()).default([]),
 };
@@ -147,6 +151,8 @@ export const questionSchema = z.discriminatedUnion("type", [
       format: z.enum(["hex", "bits"]).optional(),
     })
     .strict(),
+  /** Write PHP: graded by running `tests` (src/php/checks.ts) in the reader's browser. */
+  z.object({ ...questionBase, type: z.literal("code"), file: z.string().default("index.php"), starter: z.string().min(1), solution: z.string().min(1), tests: checksSchema }).strict(),
   z.object({ ...questionBase, type: z.literal("order"), options: z.array(z.string()).min(2), answer: z.array(z.number().int().min(0)).min(2) }).strict(),
 ]);
 export type Question = z.infer<typeof questionSchema>;

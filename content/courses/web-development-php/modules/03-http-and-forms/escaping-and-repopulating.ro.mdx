@@ -1,0 +1,182 @@
+---
+title: "Afișarea sigură a datelor"
+description: "Cum devine un nume o bucată de HTML, cum oprești asta și cum păstrezi valorile în formular."
+overview:
+  - "Ce se întâmplă când afișezi direct textul utilizatorului."
+  - "Cum funcționează `htmlspecialchars()`."
+  - "O funcție scurtă, `e()`, folosită peste tot."
+  - "Cum readuci valorile în câmpuri după o eroare."
+duration: 18
+draft: false
+sources:
+  - "Tema 3, slide-urile 30–32"
+---
+
+## Introducere
+
+O carte de oaspeți online. Cineva scrie „Mulțumesc!”. Altcineva scrie `<h1>PAGINA MEA</h1>`. Browserul nu știe care text vine de la tine și care de la vizitator: pentru el totul e HTML.
+
+Joacă-te cu exemplul de mai jos în rolul vizitatorului răutăcios.
+
+<PhpSandbox title="Cartea de oaspeți, nesigură" page>
+
+Trimite formularul așa cum e. Apoi încearcă `<b>` sau `<input value="fals">`.
+
+```php index.php {6}
+<form method="post">
+  <input name="mesaj" size="34" value="<h1>PAGINA MEA</h1>">
+  <button>Scrie</button>
+</form>
+<h3>Mesaje</h3>
+<div><?= $_POST["mesaj"] ?? "Niciun mesaj" ?></div>
+```
+
+</PhpSandbox>
+
+Un `<h1>` este doar enervant. Dar în același loc poate sta un `<script>`, care rulează în browserul **celorlalți** vizitatori. Atacul se numește XSS (cross-site scripting).
+
+## Reparația
+
+<PhpSandbox title="Cartea de oaspeți, reparată" page view="page">
+
+Trimite, apoi compară filele **Pagină** și **HTML**.
+
+```php index.php {2-5,12}
+<?php
+function e(string $text): string
+{
+    return htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, "UTF-8");
+}
+?>
+<form method="post">
+  <input name="mesaj" size="34" value="<?= e("<h1>PAGINA MEA</h1>") ?>">
+  <button>Scrie</button>
+</form>
+<h3>Mesaje</h3>
+<div><?= e($_POST["mesaj"] ?? "Niciun mesaj") ?></div>
+```
+
+</PhpSandbox>
+
+`htmlspecialchars()` înlocuiește caracterele care au înțeles în HTML cu numele lor:
+
+| Caracter | Devine |
+| --- | --- |
+| `<` | `&lt;` |
+| `>` | `&gt;` |
+| `"` | `&quot;` |
+| `&` | `&amp;` |
+
+Browserul afișează semnul `<`, dar nu mai începe un tag. `ENT_QUOTES` codifică și ghilimelele simple, iar `ENT_SUBSTITUTE` înlocuiește octeții invalizi în loc să șteargă tot textul.
+
+<Callout kind="key">
+Codifică la **afișare**, nu la primire. În program păstrezi textul original, iar `e()` îl pregătește pentru HTML. Pentru JavaScript, URL-uri și alte contexte există alte reguli.
+</Callout>
+
+## Valorile se întorc în formular
+
+Ai completat nume, email și un mesaj lung. Greșești o literă în email și formularul revine gol. Nimeni nu îl completează a doua oară.
+
+Un câmp text primește valoarea înapoi prin `value`. Un `<textarea>` o primește **între taguri**.
+
+<PhpSandbox title="Nimic nu se pierde" page>
+
+Scrie un nume cu ghilimele, de exemplu `Ion "Nelu" Rusu`, un mesaj pe două rânduri și un email greșit.
+
+```php index.php {24,27,30}
+<?php
+function e(string $text): string
+{
+    return htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, "UTF-8");
+}
+
+function postText(string $cheie): string
+{
+    $valoare = $_POST[$cheie] ?? "";
+    return is_string($valoare) ? trim($valoare) : "";
+}
+
+$nume = postText("nume");
+$email = postText("email");
+$mesaj = postText("mesaj");
+$eroare = "";
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+    $corect = filter_var($email, FILTER_VALIDATE_EMAIL) !== false;
+    $eroare = $corect ? "" : "Formatul adresei este incorect.";
+}
+?>
+<form method="post">
+  <p><label>Nume:
+    <input name="nume" value="<?= e($nume) ?>"></label></p>
+  <p><label>Email:
+    <input name="email" value="<?= e($email) ?>">
+  </label> <?= e($eroare) ?></p>
+  <p><label>Mesaj:<br>
+    <textarea name="mesaj" rows="3"><?= e($mesaj) ?></textarea></label></p>
+  <button>Trimite</button>
+</form>
+```
+
+</PhpSandbox>
+
+Șterge `e()` de pe linia 24 și trimite din nou numele cu ghilimele. Prima ghilimea închide atributul `value`, iar restul numelui dispare. Codificarea nu este doar despre atacatori.
+
+La `<textarea>`, atributul `value` nu are efect.
+
+## Exersează
+
+<PhpExercise title="Repară comentariile" page>
+
+Pagina afișează autorul și comentariul direct. Scrie `e()` și folosește-o în cele **trei** locuri în care apar date de la utilizator. Atenție la atribut.
+
+```php index.php
+<?php
+$autor = $_POST["autor"] ?? "";
+$text = $_POST["text"] ?? "";
+?>
+<form method="post">
+  <input name="autor" value="<?= $autor ?>">
+  <textarea name="text"></textarea>
+  <button>Comentează</button>
+</form>
+<article>
+  <h2><?= $autor ?></h2>
+  <p><?= $text ?></p>
+</article>
+```
+
+```php solution:index.php
+<?php
+function e(string $text): string
+{
+    return htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, "UTF-8");
+}
+
+$autor = $_POST["autor"] ?? "";
+$text = $_POST["text"] ?? "";
+?>
+<form method="post">
+  <input name="autor" value="<?= e($autor) ?>">
+  <textarea name="text"></textarea>
+  <button>Comentează</button>
+</form>
+<article>
+  <h2><?= e($autor) ?></h2>
+  <p><?= e($text) ?></p>
+</article>
+```
+
+```yaml tests
+- { name: "Textul obișnuit arată la fel", post: { autor: "Ana", text: "Bună!" }, contains: ["<h2>Ana</h2>", "<p>Bună!</p>"] }
+- { name: "Un script în comentariu devine text", post: { autor: "Ion", text: "<script>alert(1)</script>" }, contains: "&lt;script&gt;", lacks: "<script>" }
+- { name: "Taguri în autor", post: { autor: "<b>Ion</b>", text: "x" }, contains: "&lt;b&gt;Ion", lacks: "<b>" }
+- { name: "Ghilimelele nu închid atributul", post: { autor: 'Ion" autofocus x="', text: "x" }, lacks: '" autofocus' }
+```
+
+</PhpExercise>
+
+## Verifică-te
+
+<Check q="m3-quiz#escape-output" />
+
+<Check q="m3-quiz#where-to-escape" />

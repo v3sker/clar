@@ -1,0 +1,161 @@
+---
+title: "Cum găsești o greșeală"
+description: "Citești mesajul de eroare, compari valoarea reală cu cea așteptată și repari patru programe stricate."
+overview:
+  - "Cum citești un mesaj de eroare PHP."
+  - "De ce linia indicată nu este mereu linia greșită."
+  - "Cum folosești `var_dump()` când nu apare nicio eroare."
+duration: 15
+draft: false
+sources:
+  - "Tema 1, slide-urile 23, 70, 71"
+---
+
+## Introducere
+
+Vei petrece mai mult timp reparând cod decât scriindu-l. E normal, așa lucrează toată lumea. Diferența dintre un începător și un programator cu experiență este că al doilea **citește mesajul** înainte să schimbe ceva.
+
+În lecția asta toate programele sunt stricate. Le repari tu.
+
+## Linia de după
+
+<PhpSandbox title="Lipsește ceva" error>
+
+Rulează și citește mesajul. Linia arătată este cea greșită?
+
+```php index.php
+<?php
+$pret = 120
+echo $pret;
+```
+
+</PhpSandbox>
+
+Mesajul arată linia 3, dar greșeala este pe linia 2: lipsește `;`. PHP a citit mai departe și s-a mirat abia la `echo`. Verifică mereu linia indicată **și pe cea dinaintea ei**.
+
+## Un nume scris altfel
+
+<PhpSandbox title="P mare, p mic" error>
+
+```php index.php
+<?php
+$pret = 120;
+echo "Preț: $Pret lei";
+```
+
+</PhpSandbox>
+
+`Undefined variable $Pret` înseamnă: nimeni nu a dat o valoare acestui nume. Este doar un avertisment, deci pagina se afișează, dar cu o gaură în locul prețului.
+
+## Când nu apare nicio eroare
+
+Cele mai grele greșeli sunt cele tăcute. Programul rulează, codul de stare e 200, dar rezultatul e greșit. Atunci compari ce *crezi* că este în variabile cu ce *este*.
+
+<PhpSandbox title="De ce e totalul 0?">
+
+Trei caiete a câte 120 de lei ar trebui să dea 360.
+
+```php index.php {3,6-8}
+<?php
+$pret = 120;
+$cantitate = (int) "trei";
+$subtotal = $pret * $cantitate;
+
+var_dump($pret);
+var_dump($cantitate);
+var_dump($subtotal);
+```
+
+```text output
+int(120)
+int(0)
+int(0)
+```
+
+</PhpSandbox>
+
+`$pret` este corect. `$cantitate` este 0, deși ne așteptam la 3. Am găsit locul: textul `"trei"` nu poate fi convertit într-un număr. Restul programului era bun.
+
+<Callout kind="key" title="Metoda, în cinci pași">
+
+1. Adresa începe cu `http://`?
+2. Citești mesajul de eroare și linia indicată.
+3. Te uiți și la instrucțiunea precedentă.
+4. Afișezi valorile cu `var_dump()`.
+5. Urmărești condițiile și locul unde se schimbă variabilele.
+
+Cauți un singur lucru: **primul loc** unde valoarea reală diferă de cea așteptată.
+
+</Callout>
+
+## Repară
+
+<PhpExercise title="Trei greșeli într-un coș">
+
+Programul trebuie să afișeze `Total: 360 lei`. Are trei greșeli. Rulează-l, citește mesajul, repară una, apoi rulează din nou.
+
+```php index.php
+<?php
+$pret = 120
+$cantitate = 3;
+$total = $pret * $Cantitate;
+if ($total = 0) {
+    echo "Coșul este gol";
+} else {
+    echo "Total: $total lei";
+}
+```
+
+```php solution:index.php
+<?php
+$pret = 120;
+$cantitate = 3;
+$total = $pret * $cantitate;
+if ($total === 0) {
+    echo "Coșul este gol";
+} else {
+    echo "Total: $total lei";
+}
+```
+
+```yaml tests
+- { name: "Afișează totalul corect", output: "Total: 360 lei" }
+- { name: "$total este tot 360 la final", call: "$total", equals: "360" }
+```
+
+</PhpExercise>
+
+<PhpExercise title="Suma care uită">
+
+Suma numerelor de la 1 la 4 este 10. Programul afișează altceva și nu dă nicio eroare. Află de ce.
+
+```php index.php
+<?php
+for ($i = 1; $i < 4; $i++) {
+    $suma = 0;
+    $suma += $i;
+}
+echo "Suma: $suma";
+```
+
+```php solution:index.php
+<?php
+$suma = 0;
+for ($i = 1; $i <= 4; $i++) {
+    $suma += $i;
+}
+echo "Suma: $suma";
+```
+
+```yaml tests
+- { name: "Suma este 10", output: "Suma: 10" }
+- { name: "Ciclul a trecut și prin 4", call: "$i", equals: "5" }
+```
+
+</PhpExercise>
+
+## Verifică-te
+
+<Check q="m1-quiz#error-line" />
+
+<Check q="m1-quiz#assign-in-if" />

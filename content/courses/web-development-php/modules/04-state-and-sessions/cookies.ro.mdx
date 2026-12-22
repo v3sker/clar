@@ -1,0 +1,189 @@
+---
+title: "Cookie-uri"
+description: "Cum pui o preferință în browser, când o poți citi, cum o ștergi și de ce nu te poți baza pe ea."
+overview:
+  - "Cum călătorește un cookie în antetele HTTP."
+  - "Ce înseamnă `expires`, `path`, `secure`, `httponly` și `samesite`."
+  - "De ce valoarea nouă apare abia la cererea următoare."
+  - "Cum verifici și cum ștergi un cookie."
+duration: 20
+draft: false
+sources:
+  - "Tema 4, slide-urile 18–26"
+---
+
+## Introducere
+
+Alegi tema întunecată pe un site, închizi browserul, revii peste o săptămână. Tema e tot întunecată, deși nu ai cont. Site-ul nu te cunoaște. Browserul tău, în schimb, a păstrat un bilețel pe care scrie `theme=dark` și îl arată la fiecare vizită.
+
+<PhpSandbox title="Tema care rămâne" page>
+
+Alege o temă, apoi reîncarcă pagina. În fila **HTTP** caută `Set-Cookie` în răspuns și `Cookie` în cererea următoare.
+
+```php index.php {3,6-9}
+<?php
+$permise = ["light", "dark"];
+$theme = in_array($_COOKIE["theme"] ?? "", $permise, true) ? $_COOKIE["theme"] : "light";
+
+if (in_array($_POST["theme"] ?? "", $permise, true)) {
+    setcookie("theme", $_POST["theme"], [
+        "expires" => time() + 30 * 24 * 60 * 60,
+        "path" => "/", "httponly" => true, "samesite" => "Lax",
+    ]);
+    header("Location: index.php", true, 303);
+    exit;
+}
+?>
+<style>
+  body.dark { background: #1c1c22; color: #f2f2f5; }
+</style>
+<body class="<?= $theme ?>">
+  <h2>Tema: <?= $theme ?></h2>
+  <form method="post">
+    <button name="theme" value="light">Deschisă</button>
+    <button name="theme" value="dark">Întunecată</button>
+  </form>
+</body>
+```
+
+</PhpSandbox>
+
+`setcookie()` nu scrie nimic în browser direct. Adaugă un antet în răspuns, iar browserul decide dacă îl acceptă:
+
+<Anatomy
+  caption="Antetul Set-Cookie generat pentru tema întunecată (fără expirare)."
+  parts={[
+    { text: "Set-Cookie: " },
+    { text: "theme=dark", label: "nume și valoare", tone: "accent" },
+    { text: "; " },
+    { text: "path=/", label: "unde se trimite", tone: "success" },
+    { text: "; " },
+    { text: "HttpOnly; SameSite=Lax", label: "reguli de protecție", tone: "warn" },
+  ]}
+/>
+
+## Parametrii
+
+| Parametru | Rol |
+| --- | --- |
+| `expires` | când expiră; `time() + 30 * 24 * 60 * 60` înseamnă 30 de zile |
+| `path` | pentru ce căi se trimite; `/` este tot site-ul |
+| `domain` | pentru ce domenii; fără el, de regulă doar gazda curentă |
+| `secure` | se trimite doar prin HTTPS |
+| `httponly` | JavaScript nu îl poate citi |
+| `samesite` | când se trimite în cererile pornite de pe alte site-uri |
+
+`SameSite` are trei valori: `Strict` (cel mai sever), `Lax` (permite, de exemplu, un link obișnuit) și `None` (permite între site-uri și cere `Secure`). Completează protecția, dar nu înlocuiește verificarea cererilor.
+
+<Callout kind="note">
+Pe un site real pui `"secure" => true`. Pe `http://localhost`, comportamentul depinde de browser și de configurare, de aceea exemplele de aici nu îl folosesc.
+</Callout>
+
+## De ce văd încă valoarea veche?
+
+<PhpSandbox title="Un pas în urmă" page>
+
+Rulează o dată, apoi apasă butonul.
+
+```php index.php {2-3}
+<?php
+setcookie("theme", "dark", ["expires" => time() + 3600, "path" => "/"]);
+$theme = $_COOKIE["theme"] ?? "light";
+?>
+<p>PHP vede: <strong><?= htmlspecialchars($theme) ?></strong></p>
+<form><button>Cerere nouă</button></form>
+```
+
+</PhpSandbox>
+
+Prima dată apare `light`. `$_COOKIE` descrie cererea **curentă**, sosită înainte ca browserul să primească noul cookie. Valoarea apare la cererea următoare. De aceea exemplul cu tema redirecționează după ce o schimbă.
+
+## Un bilețel pe care îl poate rescrie oricine
+
+Utilizatorul poate modifica orice cookie. Verifică tipul și valoarea, exact ca la un formular:
+
+```php
+$value = $_COOKIE["theme"] ?? "light";
+$theme = is_string($value) && in_array($value, ["light", "dark"], true) ? $value : "light";
+```
+
+Cu `theme=unknown`, pagina rămâne pe `light`. Un cookie poate transmite o preferință. Nu dovedește niciun drept: `$_COOKIE["role"] === "admin"` este o ușă deschisă.
+
+## Ștergerea
+
+Nu există o funcție „delete”. Trimiți același cookie cu o dată de expirare din trecut:
+
+```php
+setcookie("theme", "", [
+    "expires" => time() - 3600,
+    "path" => "/",
+    "httponly" => true,
+    "samesite" => "Lax",
+]);
+```
+
+`path` și `domain` trebuie să fie **aceleași** ca la creare. Altfel, pentru browser este alt cookie. Tabloul `$_COOKIE` din scriptul curent nu se schimbă; dacă ai nevoie, folosești și `unset($_COOKIE["theme"])`.
+
+## Cookie sau sesiune
+
+| | Cookie | Sesiune |
+| --- | --- | --- |
+| unde stă valoarea | în browser | pe server |
+| ce trimite browserul | valoarea însăși | identificatorul |
+| ce poate modifica utilizatorul | valoarea | doar identificatorul |
+| exemplu | limba interfeței | cine e conectat |
+
+## Exersează
+
+<PhpExercise title="Limba site-ului" page>
+
+Parametrul `lang` din URL alege limba (`ro` sau `en`) și o păstrează 30 de zile în cookie-ul `lang`. Pagina afișează `<h1>Bine ai venit</h1>` sau `<h1>Welcome</h1>` **chiar în răspunsul curent**. Fără alegere, se folosește cookie-ul, apoi `ro`. Valorile necunoscute sunt ignorate.
+
+```php index.php
+<?php
+$lang = $_COOKIE["lang"] ?? "ro";
+if (isset($_GET["lang"])) {
+    setcookie("lang", $_GET["lang"]);
+}
+?>
+<h1><?= $lang === "en" ? "Welcome" : "Bine ai venit" ?></h1>
+<p><a href="?lang=ro">Română</a> · <a href="?lang=en">English</a></p>
+```
+
+```php solution:index.php
+<?php
+$permise = ["ro", "en"];
+$lang = in_array($_COOKIE["lang"] ?? "", $permise, true) ? $_COOKIE["lang"] : "ro";
+
+if (in_array($_GET["lang"] ?? "", $permise, true)) {
+    $lang = $_GET["lang"];
+    setcookie("lang", $lang, [
+        "expires" => time() + 30 * 24 * 60 * 60,
+        "path" => "/",
+        "samesite" => "Lax",
+    ]);
+}
+?>
+<h1><?= $lang === "en" ? "Welcome" : "Bine ai venit" ?></h1>
+<p><a href="?lang=ro">Română</a> · <a href="?lang=en">English</a></p>
+```
+
+```yaml tests
+- { name: "Implicit română", contains: "<h1>Bine ai venit</h1>" }
+- { name: "Alegerea se vede imediat și se salvează", url: "/index.php?lang=en", contains: "<h1>Welcome</h1>", cookie: "lang=en" }
+- name: "La vizita următoare rămâne engleza"
+  steps: [{ url: "/index.php?lang=en" }, { url: "/index.php" }]
+  contains: "<h1>Welcome</h1>"
+- name: "O limbă necunoscută nu schimbă nimic"
+  steps: [{ url: "/index.php?lang=en" }, { url: "/index.php?lang=xx" }]
+  contains: "<h1>Welcome</h1>"
+  cookie: "lang=en"
+```
+
+</PhpExercise>
+
+## Verifică-te
+
+<Check q="m4-quiz#cookie-next-request" />
+
+<Check q="m4-quiz#cookie-delete-path" />

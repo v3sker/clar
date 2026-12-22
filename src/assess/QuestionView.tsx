@@ -12,7 +12,8 @@
 import { useId } from "react";
 import { IconArrowDown, IconArrowUp, IconCheck, IconX } from "@/components/ui/icons";
 import { strings } from "@/i18n";
-import { formatAnswer, type Answer } from "./grade";
+import { Workbench } from "@/components/php/Workbench";
+import { formatAnswer, type Answer, type CodeAnswer } from "./grade";
 import type { PreparedQuestion } from "./inline";
 
 const Html = ({ html, className }: { html: string; className?: string }) => <span className={className} dangerouslySetInnerHTML={{ __html: html }} />;
@@ -34,7 +35,7 @@ export function QuestionView({ prepared, value, onChange, checked, correct, loca
   const s = strings(locale);
   const id = useId();
   const hint =
-    q.type === "single" ? s.chooseOne : q.type === "multiple" ? s.chooseMany : q.type === "order" ? s.arrangeOrder : q.type === "numeric" ? s.typeNumber : s.typeText;
+    q.type === "single" ? s.chooseOne : q.type === "multiple" ? s.chooseMany : q.type === "order" ? s.arrangeOrder : q.type === "numeric" ? s.typeNumber : q.type === "code" ? s.php.writeCode : s.typeText;
 
   return (
     <fieldset className="min-w-0" data-question={q.id} data-state={checked ? (correct ? "correct" : "incorrect") : "open"}>
@@ -44,7 +45,25 @@ export function QuestionView({ prepared, value, onChange, checked, correct, loca
         <span className="text-caption mt-1 block font-normal text-fg-subtle">{hint}</span>
       </legend>
 
+      {html.code && <Code html={html.code} />}
+
       <div className="mt-3">
+        {q.type === "code" && (
+          <Workbench
+            key={checked ? "checked" : "open"}
+            files={[
+              checked && isCodeAnswer(value)
+                ? { name: q.file, lang: "php", source: value.source, highlighted: <pre className="px-4"><code>{value.source}</code></pre> }
+                : { name: q.file, lang: "php", source: q.starter, highlighted: <Html html={html.starter!} className="block" /> },
+            ]}
+            checks={q.tests}
+            checkLabel={s.php.runTests}
+            readOnly={checked}
+            onChecked={(r) => onChange(r && { passed: r.passed, source: r.sources[q.file] })}
+            locale={locale}
+          />
+        )}
+
         {(q.type === "single" || q.type === "multiple") && (
           <ul className="flex list-none flex-col gap-2 p-0 [&>li]:!mt-0">
             {q.options.map((_, i) => {
@@ -154,6 +173,12 @@ export function QuestionView({ prepared, value, onChange, checked, correct, loca
   );
 }
 
+function Code({ html }: { html: string }) {
+  return <div className="question-code php-code mt-3 overflow-hidden rounded-[var(--radius-md)] border border-separator bg-bg-elevated" dangerouslySetInnerHTML={{ __html: html }} />;
+}
+
+const isCodeAnswer = (a: Answer): a is CodeAnswer => a !== null && typeof a === "object" && !Array.isArray(a);
+
 const OPTION = {
   idle: "border-separator bg-bg-elevated",
   selected: "border-accent bg-accent-soft",
@@ -200,6 +225,12 @@ function Feedback({ prepared, value, correct, locale }: { prepared: PreparedQues
         <p className="mt-1.5">
           <span className="text-fg-muted">{s.correctAnswerIs}:</span> <strong className="font-semibold">{formatAnswer(q)}</strong>
         </p>
+      )}
+      {html.solution && !correct && (
+        <div className="mt-2">
+          <p className="text-fg-muted">{s.correctAnswerIs}:</p>
+          <Code html={html.solution} />
+        </div>
       )}
       {html.explain && (
         <p className="mt-1.5">

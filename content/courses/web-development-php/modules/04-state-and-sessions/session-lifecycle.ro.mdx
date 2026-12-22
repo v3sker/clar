@@ -1,0 +1,144 @@
+---
+title: "Sfârșitul unei sesiuni"
+description: "unset, tablou gol, session_destroy și expirarea după inactivitate: patru lucruri diferite."
+overview:
+  - "Cum ștergi o singură valoare."
+  - "Ce face și ce nu face `session_destroy()`."
+  - "Cum închei accesul după 20 de minute de inactivitate."
+duration: 15
+draft: false
+sources:
+  - "Tema 4, slide-urile 14–17"
+---
+
+## Introducere
+
+Ai lăsat contul deschis pe un calculator din bibliotecă și ai plecat. Cât timp mai poate folosi altcineva sesiunea ta?
+
+Răspunsul nu trebuie să fie „cât are browserul chef”. O aplicație bună decide singură când se termină o sesiune și știe să o închidă complet.
+
+## Trei feluri de a șterge
+
+<PhpSandbox title="Ce a rămas?" page>
+
+Apasă pe rând butoanele și privește fila **Stare** după fiecare. Pornește din nou cu „Umple”.
+
+```php index.php {4,6-8,10,12,14}
+<?php
+session_start();
+$ce = $_POST["ce"] ?? "";
+if ($ce === "umple") {
+    $_SESSION = ["name" => "Ana", "theme" => "dark"];
+} elseif ($ce === "unset") {
+    unset($_SESSION["theme"]);
+} elseif ($ce === "gol") {
+    $_SESSION = [];
+} elseif ($ce === "destroy") {
+    session_destroy();
+}
+?>
+<form method="post">
+  <button name="ce" value="umple">Umple</button>
+  <button name="ce" value="unset">unset tema</button>
+  <button name="ce" value="gol">Golește tabloul</button>
+  <button name="ce" value="destroy">session_destroy()</button>
+</form>
+<pre><?= htmlspecialchars(print_r($_SESSION, true)) ?></pre>
+```
+
+</PhpSandbox>
+
+| Instrucțiune | Datele de pe server | `$_SESSION` în scriptul curent | Cookie-ul |
+| --- | --- | --- | --- |
+| `unset($_SESSION["theme"])` | dispare o cheie | fără acea cheie | rămâne |
+| `$_SESSION = []` | sesiune goală, încă activă | gol | rămâne |
+| `session_destroy()` | distruse | **rămâne plin** până la finalul scriptului | rămâne |
+
+Surpriza este ultimul rând: după `session_destroy()`, pagina încă afișează „Ana”, pentru că tabloul fusese deja citit. La cererea următoare nu mai e nimic. O deconectare completă le combină pe toate trei; o scriem în [lecția despre pagini protejate](/web-development-php/state-and-sessions/protected-pages/).
+
+## Cât trăiește o sesiune?
+
+Trei mecanisme independente:
+
+| Mecanism | Ce controlează |
+| --- | --- |
+| termenul cookie-ului | cât păstrează browserul identificatorul |
+| curățarea pe server (`session.gc_maxlifetime`) | când datele *pot* fi șterse |
+| regula aplicației | când refuzi accesul |
+
+Curățarea nu garantează o secundă exactă. Dacă vrei „20 de minute de inactivitate”, verifici tu.
+
+## Expirarea după inactivitate
+
+La fiecare cerere compari ora curentă cu cea a ultimei accesări. Aici limita este de **8 secunde**, ca să nu aștepți 20 de minute.
+
+<PhpSandbox title="Expiră repede" page>
+
+Apasă „Sunt aici” des, apoi așteaptă 9 secunde și apasă din nou.
+
+```php index.php {3,6-7,13}
+<?php
+session_start();
+$limit = 8; // în aplicație: 20 * 60
+$now = time();
+
+$last = $_SESSION["last_activity"] ?? null;
+$expired = $last !== null && $now - $last > $limit;
+if ($expired) {
+    $_SESSION = [];
+    session_destroy();
+} else {
+    // actualizăm ora la fiecare cerere
+    $_SESSION["last_activity"] = $now;
+}
+?>
+<?php if ($expired): ?>
+  <p><strong>Sesiunea a expirat.</strong> Pauza a fost de <?= $now - $last ?> secunde.</p>
+<?php else: ?>
+  <p>Sesiune activă.</p>
+<?php endif; ?>
+<form><button>Sunt aici</button></form>
+```
+
+</PhpSandbox>
+
+`time()` întoarce numărul de secunde scurse de la 1 ianuarie 1970. Diferența dintre două valori este o durată, iar 20 de minute sunt `20 * 60 = 1200` de secunde.
+
+## Exersează
+
+<PhpExercise title="A expirat?">
+
+Scrie `aExpirat(?int $last, int $now, int $limit): bool`. O sesiune fără nicio accesare anterioară (`null`) nu este expirată. La exact `$limit` secunde încă este validă.
+
+```php index.php
+<?php
+function aExpirat(?int $last, int $now, int $limit): bool
+{
+    return true;
+}
+```
+
+```php solution:index.php
+<?php
+function aExpirat(?int $last, int $now, int $limit): bool
+{
+    return $last !== null && $now - $last > $limit;
+}
+```
+
+```yaml tests
+- { name: "Prima accesare", call: "aExpirat(null, 5000, 1200)", equals: "false" }
+- { name: "După 1199 de secunde", call: "aExpirat(1000, 2199, 1200)", equals: "false" }
+- { name: "Exact la limită", call: "aExpirat(1000, 2200, 1200)", equals: "false" }
+- { name: "O secundă peste", call: "aExpirat(1000, 2201, 1200)", equals: "true" }
+```
+
+</PhpExercise>
+
+`?int` înseamnă „un întreg sau `null`”.
+
+## Verifică-te
+
+<Check q="m4-quiz#destroy-array" />
+
+<Check q="m4-quiz#timeout-seconds" />

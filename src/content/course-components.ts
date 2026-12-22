@@ -7,9 +7,11 @@
  * has a components/index file that is not registered.
  *
  *   import * as cryptography from "@content/courses/cryptography/components";
- *   export const courseComponents = { cryptography };
+import * as webDevelopmentPhp from "@content/courses/web-development-php/components";
+ *   export const courseComponents = { cryptography, "web-development-php": webDevelopmentPhp };
  */
 import type { MdxComponents } from "./mdx";
 import * as cryptography from "@content/courses/cryptography/components";
+import * as webDevelopmentPhp from "@content/courses/web-development-php/components";
 
-export const courseComponents: Record<string, MdxComponents> = { cryptography };
+export const courseComponents: Record<string, MdxComponents> = { cryptography, "web-development-php": webDevelopmentPhp };

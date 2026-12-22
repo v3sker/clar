@@ -1,0 +1,166 @@
+---
+title: "Primul script"
+description: "Tagurile PHP, echo, PHP în interiorul unui document HTML și forma scurtă pentru afișare."
+overview:
+  - "Cum începe codul PHP și cum se termină o instrucțiune."
+  - "Cum afișezi text cu `echo` și prin ce diferă `print`."
+  - "Cum pui o valoare calculată într-o pagină HTML."
+  - "Cum scrii comentarii."
+duration: 15
+draft: false
+sources:
+  - "Tema 1, slide-urile 21–27"
+---
+
+## Introducere
+
+Orice limbaj începe cu un salut. În PHP, salutul are un mic secret: textul nu se afișează „pe ecran”, ci intră în răspunsul trimis browserului. De aceea, dacă în text pui `<h1>`, vei vedea un titlu, nu semnele `<` și `>`.
+
+Rulează, schimbă textul, rulează din nou. Nu poți strica nimic: codul rulează doar în pagina ta.
+
+<PhpSandbox title="Salut, PHP!">
+
+```php index.php
+<?php
+echo "Salut, PHP!";
+```
+
+```text output
+Salut, PHP!
+```
+
+</PhpSandbox>
+
+## Citim codul
+
+- `<?php` marchează începutul codului PHP.
+- `echo` trimite text către ieșirea scriptului.
+- `"Salut, PHP!"` este un **șir de caractere**.
+- `;` încheie instrucțiunea.
+
+Tagul de închidere este `?>`. Într-un fișier care conține doar PHP, îl omitem de regulă. În modulul 4 vei vedea ce probleme poate produce un spațiu rămas după el.
+
+## PHP în mijlocul unui document HTML
+
+Un fișier `.php` poate conține HTML obișnuit. Tot ce este în afara tagurilor PHP trece neschimbat în răspuns.
+
+<PhpSandbox title="O pagină completă" page>
+
+```php index.php {1-4,12-13}
+<?php
+$numeProdus = "Caiet";
+$pret = 120;
+?>
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8">
+  <title>Magazin</title>
+</head>
+<body>
+  <h1><?php echo $numeProdus; ?></h1>
+  <p>Preț: <?= $pret ?> lei</p>
+</body>
+</html>
+```
+
+</PhpSandbox>
+
+Pe liniile 12 și 13 se face același lucru în două feluri. `<?= $pret ?>` este forma scurtă pentru `<?php echo $pret; ?>`. În HTML o vei folosi aproape mereu pe cea scurtă.
+
+<Callout kind="note">
+Aici datele sunt scrise de noi, în cod. Când vor veni de la utilizatori, afișarea lor directă devine periculoasă. Rezolvăm asta în [Afișarea sigură](/web-development-php/http-and-forms/escaping-and-repopulating/).
+</Callout>
+
+## Rândul nou care nu apare
+
+`echo` poate primi mai multe expresii, separate prin virgulă. Rulează și compară filele **Pagină** și **HTML**.
+
+<PhpSandbox title="Rând nou în sursă, rând nou pe pagină" page>
+
+```php index.php {3-4,6-7}
+<?php
+$pret = 120;
+echo "Preț: ", $pret, " lei\n";
+echo "Stoc: 10";
+
+echo "<p>Preț: ", $pret, " lei</p>";
+echo "<p>Stoc: 10</p>";
+```
+
+</PhpSandbox>
+
+`\n` pune un rând nou în textul trimis, dar browserul tratează orice spațiu alb ca pe un singur spațiu. Pentru un rând nou *vizibil*, generezi HTML: `<br>` sau, mai bine, elemente precum `<p>`.
+
+Există și `print`. Acceptă o singură expresie și returnează mereu 1. În curs folosim `echo`.
+
+```php
+print "Preț: ";
+print $pret;
+// print "Preț: ", $pret;   ← eroare: print nu acceptă mai multe expresii
+```
+
+## Reguli de scriere
+
+- Fiecare instrucțiune se termină cu `;`.
+- Numele de variabile țin cont de litere mari și mici: `$pret` și `$Pret` sunt diferite. Cuvintele cheie, ca `echo`, nu țin cont.
+- Un **bloc** grupează instrucțiuni între acolade.
+- Comentariile explică, dar nu se execută.
+
+```php comentarii.php
+<?php
+// Comentariu pe o linie
+# Tot pe o linie
+/*
+   Comentariu
+   pe mai multe linii
+*/
+$pret = 120;
+```
+
+## Exersează
+
+<PhpExercise title="Eticheta produsului" page>
+
+Completează pagina: numele produsului într-un `<h1>`, iar prețul într-un paragraf de forma `Preț: 15 lei`. Folosește variabilele, nu valorile scrise de mână: verificarea schimbă conținutul lui `date.php`.
+
+```php index.php
+<?php
+require "date.php"; // aduce $produs și $pret
+?>
+<h1>Produs</h1>
+<p>Preț: ? lei</p>
+```
+
+```php date.php
+<?php
+$produs = "Pix";
+$pret = 15;
+```
+
+```php solution:index.php
+<?php
+require "date.php"; // aduce $produs și $pret
+?>
+<h1><?= $produs ?></h1>
+<p>Preț: <?= $pret ?> lei</p>
+```
+
+```yaml tests
+- name: "Numele produsului este în h1"
+  contains: "<h1>Pix</h1>"
+- name: "Prețul este afișat"
+  contains: "Preț: 15 lei"
+- name: "Pagina se schimbă odată cu datele"
+  files:
+    date.php: '<?php $produs = "Caiet"; $pret = 120;'
+  contains: ["<h1>Caiet</h1>", "Preț: 120 lei"]
+```
+
+</PhpExercise>
+
+## Verifică-te
+
+<Check q="m1-quiz#short-echo" />
+
+<Check q="m1-quiz#file-only-php" />

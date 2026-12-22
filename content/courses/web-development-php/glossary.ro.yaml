@@ -1,0 +1,37 @@
+terms:
+  - { id: client, term: client, definition: "Programul care trimite cererea; în curs, browserul.", see: [server, http] }
+  - { id: server, term: server web, definition: "Programul care primește cereri HTTP, găsește resursa și trimite răspunsul (de exemplu Apache).", see: [client, interpreter] }
+  - { id: interpreter, term: interpretor PHP, definition: "Programul care citește și execută codul PHP și produce conținutul răspunsului.", see: [server] }
+  - { id: http, term: HTTP, definition: "Protocolul prin care clientul și serverul schimbă cereri și răspunsuri.", see: [status-code, https] }
+  - { id: https, term: HTTPS, definition: "HTTP printr-o conexiune protejată cu TLS.", see: [http] }
+  - { id: status-code, term: cod de stare, definition: "Numărul din răspunsul HTTP care spune rezultatul cererii: 200, 303, 403, 404, 500.", see: [http] }
+  - { id: frontend, term: frontend, definition: "Partea aplicației cu care utilizatorul interacționează în browser.", see: [backend] }
+  - { id: backend, term: backend, definition: "Partea aplicației care rulează pe server.", see: [frontend] }
+  - { id: variable, term: variabilă, definition: "Un nume asociat unei valori care se poate schimba în timpul execuției.", see: [constant, scope] }
+  - { id: constant, term: constantă, definition: "Un nume asociat unei valori care nu mai poate fi schimbată după definire.", see: [variable] }
+  - { id: interpolation, term: interpolare, definition: "Înlocuirea unei variabile cu valoarea ei într-un șir între ghilimele duble.", see: [concatenation] }
+  - { id: concatenation, term: concatenare, definition: "Unirea a două șiruri, în PHP cu operatorul punct.", see: [interpolation] }
+  - { id: accumulator, term: acumulator, definition: "O variabilă care păstrează rezultatul parțial al unui ciclu.", see: [iteration] }
+  - { id: iteration, term: iterație, definition: "O executare a blocului unui ciclu.", see: [accumulator] }
+  - { id: array, term: tablou, definition: "O structură care asociază chei unice cu valori.", see: [associative-array] }
+  - { id: associative-array, term: tablou asociativ, definition: "Un tablou cu chei alese de programator, de obicei șiruri cu înțeles.", see: [array] }
+  - { id: parameter, term: parametru, definition: "Numele din definiția unei funcții care primește o valoare la apel.", see: [argument] }
+  - { id: argument, term: argument, definition: "Valoarea concretă transmisă unei funcții la apel.", see: [parameter] }
+  - { id: scope, term: domeniu de vizibilitate, definition: "Partea programului în care o variabilă poate fi folosită.", see: [variable] }
+  - { id: reference, term: referință, definition: "Legătură cu variabila originală, nu cu o copie a valorii; se scrie cu &.", see: [parameter] }
+  - { id: query-string, term: șir de interogare, definition: "Partea URL-ului de după semnul întrebării, cu perechi nume=valoare.", see: [superglobal] }
+  - { id: superglobal, term: variabilă superglobală, definition: "Variabilă PHP predefinită, accesibilă peste tot, de exemplu $_GET sau $_POST.", see: [query-string, session] }
+  - { id: validation, term: validare, definition: "Verificarea, pe server, că datele primite respectă regulile aplicației.", see: [escaping] }
+  - { id: escaping, term: codificarea ieșirii, definition: "Înlocuirea caracterelor speciale, ca textul să nu fie interpretat drept HTML.", see: [xss, validation] }
+  - { id: xss, term: XSS, definition: "Atac în care textul unui utilizator ajunge să fie executat ca script în browserul altuia.", see: [escaping] }
+  - { id: prg, term: Post/Redirect/Get, definition: "Schemă în care un POST reușit răspunde cu o redirecționare, ca reîncărcarea să nu retrimită datele.", see: [status-code] }
+  - { id: state, term: stare, definition: "Datele care trebuie ținute minte pentru cererile următoare.", see: [session, cookie] }
+  - { id: session, term: sesiune, definition: "Date păstrate pe server și legate de un browser printr-un identificator.", see: [cookie, session-fixation] }
+  - { id: cookie, term: cookie, definition: "O mică înregistrare păstrată de browser și trimisă automat la cererile potrivite.", see: [session] }
+  - { id: flash-message, term: mesaj flash, definition: "Mesaj păstrat în sesiune, afișat o singură dată după o redirecționare.", see: [prg, session] }
+  - { id: password-hash, term: hash al parolei, definition: "Valoare calculată din parolă și salt, din care parola nu poate fi refăcută direct.", see: [salt] }
+  - { id: salt, term: salt, definition: "Valoare aleatorie folosită la calcularea hash-ului, ca parole identice să aibă hash-uri diferite.", see: [password-hash] }
+  - { id: authentication, term: autentificare, definition: "Verificarea identității utilizatorului.", see: [authorization] }
+  - { id: authorization, term: autorizare, definition: "Verificarea dreptului de a face o anumită acțiune.", see: [authentication] }
+  - { id: csrf, term: CSRF, definition: "Atac în care browserul victimei trimite, fără voia ei, o cerere cu sesiunea ei validă.", see: [session] }
+  - { id: session-fixation, term: fixarea sesiunii, definition: "Atac în care victima se conectează cu un identificator de sesiune cunoscut dinainte de atacator.", see: [session] }

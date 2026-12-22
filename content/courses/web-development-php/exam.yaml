@@ -1,0 +1,10 @@
+# Practice exam: draws questions tagged `exam` from each module's quiz.
+# The materials give no exam format, length or pass mark, so every topic (Tema)
+# weighs the same, it is untimed, and a pass is 50 % (5 on the 10-point scale).
+title: "Examen de probă: dezvoltare web cu PHP"
+passPercent: 50
+pools:
+  - { module: php-basics, count: 5 }
+  - { module: arrays-and-functions, count: 5 }
+  - { module: http-and-forms, count: 5 }
+  - { module: state-and-sessions, count: 5 }

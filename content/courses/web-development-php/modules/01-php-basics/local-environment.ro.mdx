@@ -1,0 +1,104 @@
+---
+title: "Mediul de lucru pe calculatorul tău"
+description: "Ce instalezi, unde pui fișierele și de ce deschizi pagina prin http://, nu cu dublu clic."
+overview:
+  - "Ce instrumente îți trebuie și ce face fiecare."
+  - "Cum pornești un proiect cu Laragon, XAMPP sau serverul încorporat."
+  - "Diferența dintre o cale de pe disc și un URL."
+duration: 12
+draft: false
+sources:
+  - "Tema 1, slide-urile 16–20"
+---
+
+## Introducere
+
+Exemplele din curs rulează direct în pagină, dar laboratorul îl faci pe calculatorul tău. Prima greșeală clasică apare chiar la început: scrii `index.php`, dai dublu clic pe el și vezi codul sau o pagină goală.
+
+Fișierul e bun. Lipsește cineva care să îl execute: un server web cu PHP.
+
+## Ce îți trebuie
+
+| Instrument | Exemplu | Ce face |
+| --- | --- | --- |
+| Editor de cod | VS Code | scrii și salvezi fișierele `.php` |
+| Server web | Apache, Nginx | primește cererea HTTP și dă fișierele `.php` interpretorului |
+| Interpretor PHP | PHP | execută codul și produce HTML |
+| Browser | oricare | trimite cererea și afișează rezultatul |
+
+MySQL sau MariaDB și phpMyAdmin devin necesare abia când lucrezi cu baze de date. Pentru un script care calculează și afișează, nu ai nevoie de ele.
+
+## Ce instalezi
+
+| Sistem | Variante |
+| --- | --- |
+| Windows | Laragon, XAMPP, WampServer |
+| macOS | MAMP, XAMPP, Laravel Herd, Homebrew |
+| Linux | XAMPP sau pachetele distribuției |
+| Oricare | Docker |
+
+### Cu Laragon, pe Windows
+
+1. Pornești serverul web.
+2. Deschizi directorul `www` al instalării.
+3. Creezi în el folderul `magazin`.
+4. În folder creezi `index.php`.
+5. Deschizi în browser `http://localhost/magazin/index.php`.
+
+În XAMPP, folderul proiectelor se numește `htdocs`.
+
+### Cu serverul încorporat
+
+Dacă ai deja PHP instalat, pentru exerciții simple ajunge o comandă. O rulezi din folderul proiectului:
+
+```bash
+php -S localhost:8000
+```
+
+Apoi deschizi `http://localhost:8000/index.php`.
+
+## Cale locală și URL
+
+Același fișier are două nume, folosite de programe diferite.
+
+| | Cale locală | URL |
+| --- | --- | --- |
+| Exemplu | `C:\laragon\www\magazin\index.php` | `http://localhost/magazin/index.php` |
+| Cine o folosește | sistemul de fișiere | browserul |
+| Ce identifică | un fișier de pe disc | o resursă cerută prin HTTP |
+
+`localhost` înseamnă calculatorul pe care rulează clientul, adică al tău.
+
+<Callout kind="warn" title="file:// nu execută PHP">
+Dacă în bara de adrese scrie `file:///C:/…`, browserul citește fișierul direct de pe disc. Nu există nicio cerere HTTP și niciun server care să dea codul lui PHP. Adresa trebuie să înceapă cu `http://`.
+</Callout>
+
+## Verifică instalarea
+
+Primul fișier pe care merită să îl rulezi îți spune ce versiune de PHP ai.
+
+<PhpSandbox title="Ce PHP rulează?" page>
+
+```php index.php
+<?php
+echo "<h1>Primul meu proiect PHP</h1>";
+echo "<p>Versiunea PHP: " . PHP_VERSION . "</p>";
+```
+
+</PhpSandbox>
+
+Aici vezi versiunea folosită de Clar. Pe calculatorul tău poate fi alta.
+
+Fă și testul complet: schimbă textul din fișier, salvează, reîncarcă pagina. Apoi deschide sursa paginii în browser (Ctrl+U) și compar-o cu fișierul PHP. În sursă nu trebuie să apară `<?php`.
+
+<Callout kind="key">
+Proiectul stă într-un folder al serverului, fișierul principal este `index.php`, iar pagina se deschide prin `http://localhost`. Pe orice sistem, ideile rămân aceleași.
+</Callout>
+
+## Verifică-te
+
+<Check q="m1-quiz#double-click" />
+
+## Sarcină
+
+Instalează un mediu și rulează local fișierul de mai sus. Îți va trebui la [laboratorul 1](/web-development-php/arrays-and-functions/lab-1/).

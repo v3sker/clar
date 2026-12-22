@@ -69,13 +69,13 @@ test("titles and images come from the content", () => {
   expect(home.get("og:title")).toBe("Clar");
   expect(home.get("og:image")).toBe(`${SITE}/og/clar.png`);
 
-  const course = read("ro/sample-clock-arithmetic");
-  expect(course.get("og:title")).toBe("Curs demonstrativ: aritmetica ceasului");
-  expect(course.get("og:image")).toBe(`${SITE}/og/ro/sample-clock-arithmetic.png`);
+  const course = read("ro/web-development-php");
+  expect(course.get("og:title")).toBe("Dezvoltare Web Avansată (PHP)");
+  expect(course.get("og:image")).toBe(`${SITE}/og/ro/web-development-php.png`);
 
-  const lesson = read("ro/sample-clock-arithmetic/clock-arithmetic/what-is-mod");
+  const lesson = read("ro/web-development-php/php-basics/how-a-web-page-works");
   expect(lesson.get("og:type")).toBe("article");
-  expect(lesson.get("og:url")).toBe(`${SITE}/ro/sample-clock-arithmetic/clock-arithmetic/what-is-mod/`);
+  expect(lesson.get("og:url")).toBe(`${SITE}/ro/web-development-php/php-basics/how-a-web-page-works/`);
   expect(lesson.get("og:image")).toBe(course.get("og:image"));
   expect(lesson.get("og:title")).not.toBe(course.get("og:title"));
 });

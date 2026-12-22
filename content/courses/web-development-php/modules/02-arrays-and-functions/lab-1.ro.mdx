@@ -1,0 +1,187 @@
+---
+title: "Laboratorul 1: Bugetul călătoriei"
+description: "O pagină care afișează cheltuielile unei călătorii și spune dacă ajung banii."
+kind: lab
+duration: 120
+sources:
+  - "Lucrarea de laborator 1, „Bugetul călătoriei”"
+checklist:
+  - { id: environment, text: "Am instalat mediul și am rulat primul index.php prin http://localhost." }
+  - { id: trip-data, text: "Am definit călătoria, constanta VALUTA și tabloul cu cel puțin cinci cheltuieli." }
+  - { id: table, text: "Tabelul are număr de ordine, denumire, categorie și sumă." }
+  - { id: calculations, text: "Se afișează totalul, costul pe participant și starea bugetului." }
+  - { id: max-and-filter, text: "Se afișează cea mai mare cheltuială și cheltuielile de cel puțin 1000 MDL." }
+  - { id: functions, text: "Calculele sunt în cele trei funcții cerute." }
+  - { id: files, text: "Proiectul are data.php, functions.php și index.php." }
+  - { id: edge-cases, text: "Am verificat toate cele șase situații din tabelul final." }
+  - { id: report, text: "Am pregătit arhiva și raportul." }
+---
+
+## Ce construiești
+
+O pagină care afișează cheltuielile unei călătorii și calculează costul total, suma pentru un participant, banii rămași sau depășirea bugetului și cea mai mare cheltuială. Datele sunt scrise direct în cod: fără formulare și fără baze de date.
+
+Lucrezi pe calculatorul tău, iar aici îți verifici funcțiile înainte să le pui în proiect.
+
+## 1. Mediul
+
+Instalează Laragon, XAMPP sau alt [mediu local](/web-development-php/php-basics/local-environment/), pornește serverul și creează folderul `lab1_nume`. În el, `index.php`:
+
+```php index.php
+<?php
+echo "<h1>Primul meu proiect PHP</h1>";
+echo "<p>Autor: Ion Popescu</p>";
+echo "<p>Grupa: ...</p>";
+echo "<p>Versiunea PHP: " . PHP_VERSION . "</p>";
+```
+
+Pune datele tale și deschide pagina prin `http://localhost/lab1_nume/index.php`. Schimbă textul, salvează, reîncarcă. Compară apoi sursa din browser cu fișierul PHP.
+
+## 2. Datele călătoriei
+
+Pentru prima rulare folosește exact datele acestea. Toate sumele sunt pentru întregul grup și întreaga călătorie.
+
+```php data.php
+<?php
+$destinatie = "Călătorie la Orhei";
+$participanti = 4;
+$buget = 6000;
+const VALUTA = "MDL";
+
+$cheltuieli = [
+    ["denumire" => "Închirierea transportului", "categorie" => "Transport", "suma" => 1200],
+    ["denumire" => "Cazare", "categorie" => "Cazare", "suma" => 2400],
+    ["denumire" => "Produse alimentare", "categorie" => "Alimentație", "suma" => 1000],
+    ["denumire" => "Bilete de intrare", "categorie" => "Divertisment", "suma" => 500],
+    ["denumire" => "Alte cheltuieli", "categorie" => "Diverse", "suma" => 300],
+];
+```
+
+La începutul paginii, într-un document HTML complet cu UTF-8, afișează denumirea călătoriei, autorul, numărul de participanți și bugetul. După ce totul merge, înlocuiește datele cu ale tale.
+
+## 3. Tabelul
+
+Generează cu `foreach` un tabel cu coloanele **Nr.**, **Denumirea cheltuielii**, **Categoria**, **Suma**. Valuta vine din constanta `VALUTA`. Sub tabel afișează numărul cheltuielilor, cu `count()`.
+
+## 4. Calculele
+
+- **Costul total**: un acumulator, inițializat înaintea ciclului.
+- **Costul pentru un participant**: totalul împărțit la numărul de participanți. Dacă numărul este mai mic sau egal cu zero, afișează „Număr de participanți invalid” și nu împărți.
+- **Starea bugetului**:
+
+| Condiție | Ce afișezi |
+| --- | --- |
+| cheltuielile sunt sub buget | „Bugetul este suficient” și suma rămasă |
+| cheltuielile sunt egale cu bugetul | „Bugetul a fost utilizat integral” |
+| cheltuielile depășesc bugetul | „Bugetul a fost depășit” și suma depășirii |
+
+- **Cea mai mare cheltuială**: denumirea și suma.
+- **Cheltuielile de cel puțin 1000 MDL**, separat. Dacă nu există, un mesaj.
+
+Pentru datele inițiale trebuie să obții:
+
+```text
+Numărul cheltuielilor: 5
+Costul total: 5400 MDL
+Costul pentru un participant: 1350 MDL
+Bugetul este suficient. Au rămas: 600 MDL
+Cea mai mare cheltuială: Cazare — 2400 MDL
+```
+
+## 5. Funcțiile
+
+După ce calculele sunt corecte, mută-le în trei funcții care returnează rezultatul, fără să afișeze nimic. Scrie-le aici și verifică-le; codul rămâne salvat doar cât e deschisă pagina, deci copiază-l în proiect.
+
+<PhpExercise title="functions.php">
+
+- `sumaTotala` returnează suma cheltuielilor, iar pentru un tablou gol 0.
+- `sumaPerParticipant` se apelează doar după ce ai verificat că numărul este pozitiv.
+- `statusBuget` returnează mesajul, cu suma rămasă sau depășită.
+
+```php functions.php
+<?php
+function sumaTotala(array $cheltuieli): float
+{
+    return 0;
+}
+
+function sumaPerParticipant(float $total, int $participanti): float
+{
+    return 0;
+}
+
+function statusBuget(float $buget, float $total): string
+{
+    return "";
+}
+```
+
+```php solution:functions.php
+<?php
+function sumaTotala(array $cheltuieli): float
+{
+    $total = 0;
+    foreach ($cheltuieli as $cheltuiala) {
+        $total += $cheltuiala["suma"];
+    }
+    return $total;
+}
+
+function sumaPerParticipant(float $total, int $participanti): float
+{
+    return $total / $participanti;
+}
+
+function statusBuget(float $buget, float $total): string
+{
+    if ($total < $buget) {
+        return "Bugetul este suficient. Au rămas: " . ($buget - $total);
+    } elseif ($total === $buget) {
+        return "Bugetul a fost utilizat integral";
+    } else {
+        return "Bugetul a fost depășit cu " . ($total - $buget);
+    }
+}
+```
+
+```yaml tests
+- { name: "Totalul datelor inițiale este 5400", call: "sumaTotala([['suma' => 1200], ['suma' => 2400], ['suma' => 1000], ['suma' => 500], ['suma' => 300]])", equals: "5400.0" }
+- { name: "Tabloul gol are totalul 0", call: "sumaTotala([])", equals: "0.0" }
+- { name: "5400 la 4 participanți este 1350", call: "sumaPerParticipant(5400, 4)", equals: "1350.0" }
+- { name: "Buget suficient, cu suma rămasă 600", call: "str_contains(statusBuget(6000, 5400), 'Bugetul este suficient') && str_contains(statusBuget(6000, 5400), '600')", equals: "true" }
+- { name: "Buget utilizat integral", call: "str_contains(statusBuget(5400, 5400), 'Bugetul a fost utilizat integral')", equals: "true" }
+- { name: "Buget depășit cu 400", call: "str_contains(statusBuget(5000, 5400), 'Bugetul a fost depășit') && str_contains(statusBuget(5000, 5400), '400')", equals: "true" }
+```
+
+</PhpExercise>
+
+## 6. Organizarea
+
+| Fișier | Conținut |
+| --- | --- |
+| `data.php` | călătoria, constanta, tabloul |
+| `functions.php` | definițiile funcțiilor |
+| `index.php` | includerea fișierelor, apelurile și HTML-ul |
+
+```php index.php
+<?php
+require __DIR__ . "/data.php";
+require_once __DIR__ . "/functions.php";
+```
+
+Rezultatul paginii trebuie să rămână același ca înainte de împărțire.
+
+## 7. Verificarea
+
+| Situație | Ce trebuie să vezi |
+| --- | --- |
+| bugetul este mai mare decât cheltuielile | suma rămasă |
+| bugetul este egal cu cheltuielile | mesaj despre utilizarea integrală |
+| bugetul este mai mic | suma depășirii |
+| 0 participanți | mesaj, fără împărțire la zero |
+| nicio cheltuială de cel puțin 1000 MDL | mesaj despre absența lor |
+| tabloul cheltuielilor este gol | total 0 și mesaj despre absența cheltuielilor |
+
+## Ce predai
+
+Arhiva proiectului și un raport scurt cu: mediul instalat, versiunea PHP, o captură a paginii și rezultatele verificărilor.

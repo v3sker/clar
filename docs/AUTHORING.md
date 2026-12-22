@@ -1,6 +1,6 @@
 # Writing a course for Clar
 
-This is the practical guide. The contract behind it is [ARCHITECTURE.md](ARCHITECTURE.md) (§3 content model, §8 attribution); the rules every contributor follows are in [CLAUDE.md](../CLAUDE.md). **What makes a good lesson, quiz and exam, and how a module is accepted, is in [PEDAGOGY.md](PEDAGOGY.md): read it before writing content.** The sample course in `content/courses/sample-clock-arithmetic/` uses every feature described here; copy from it.
+This is the practical guide. The contract behind it is [ARCHITECTURE.md](ARCHITECTURE.md) (§3 content model, §8 attribution); the rules every contributor follows are in [CLAUDE.md](../CLAUDE.md). **What makes a good lesson, quiz and exam, and how a module is accepted, is in [PEDAGOGY.md](PEDAGOGY.md): read it before writing content.** Copy from a real course: `content/courses/cryptography/` for math and steppers, `content/courses/web-development-php/` for runnable code.
 
 ## Setup
 
@@ -71,8 +71,7 @@ modules: [fundamentals, classical-ciphers, block-ciphers]
 
 - `attribution: ported-with-tweaks` (a professor's Moodle course) **requires** `professor` and `moodle`; the build fails without them. The course header and every lesson footer show "Curs de Prof. X, publicat pe Moodle USM · adaptat de studenți".
 - `attribution: original` (written from scratch) requires `authors: [{ name, github? }]` instead.
-- `sample: true` marks the demo course only.
-- `cover` (optional) is the drawing on the catalog card and the course page. Draw it yourself from the subject (Cryptography: a field of bits that turns orderly under a lens; the sample course: 9 + 5 on a clock), never a slide image, stock photo or emoji. Rules, checked by `content:check`: one `<svg>` with a 2:1 `viewBox` (e.g. `0 0 480 240`); colours only `currentColor` (a muted grey) or `var(--accent)`, `var(--bg-elevated)` and the other tokens, so it works in dark mode; no `<script>`, `<style>`, links, `<image>` or `id` attributes. Without a cover the card shows a pattern generated from the course slug.
+- `cover` (optional) is the drawing on the catalog card and the course page. Draw it yourself from the subject (Cryptography: a field of bits that turns orderly under a lens; PHP: database rows poured into a page template), never a slide image, stock photo or emoji. Rules, checked by `content:check`: one `<svg>` with a 2:1 `viewBox` (e.g. `0 0 480 240`); colours only `currentColor` (a muted grey) or `var(--accent)`, `var(--bg-elevated)` and the other tokens, so it works in dark mode; no `<script>`, `<style>`, links, `<image>` or `id` attributes. Without a cover the card shows a pattern generated from the course slug.
 
 ## module.yaml
 
@@ -231,6 +230,52 @@ A beat has a required `caption` and optional `say: { who, text }` (speech bubble
 
 `highlight` takes 0-based inclusive character indexes ("0-3, 8"); whitespace in the value is ignored; `align="end"` counts groups from the right (the default for `Num`).
 
+#### PHP sandboxes and exercises
+
+Real PHP 8.3 that the reader can edit and run. The code blocks are the files; the first is the one opened.
+
+````mdx
+<PhpSandbox title="Contor" page url="/index.php" view="page">
+
+Text scurt: ce să încerce cititorul.
+
+```php index.php {2-3}
+<?php
+session_start();
+$_SESSION["v"] = ($_SESSION["v"] ?? 0) + 1;
+echo $_SESSION["v"];
+```
+
+</PhpSandbox>
+
+<PhpExercise title="Dublul">
+
+Completează `dublu()`.
+
+```php index.php
+<?php
+function dublu(int $n): int { return $n; }
+```
+
+```php solution:index.php
+<?php
+function dublu(int $n): int { return $n * 2; }
+```
+
+```yaml tests
+- { name: "dublu(4) este 8", call: "dublu(4)", equals: "8" }
+```
+
+</PhpExercise>
+````
+
+- `page` shows the result in a small browser (address bar, forms, links, HTML / HTTP / Stare tabs); without it, plain output. `view`: `page | html | http | state`, the tab open after a run. `root="public"` sets the document root. `error` says the code is meant to fail.
+- `{2-3}` after a file name marks lines. A `text output` block is the expected output, shown before the first run; the course test compares it with the real one.
+- Files may be any type (`json storage/users.json`). A plain `php` block outside a sandbox is only shown, but its syntax is still tested.
+- **Checks:** a `name`, then either `call` + `equals` (PHP expressions, after the entry file ran) or a request (`url`, `post: { field: value }`, or `steps: [{ url, post }]`) with any of `contains`, `lacks` (lists or one string), `output` (exact), `status`, `location`, `cookie`. `files` replaces a file for that check. `contains` matches the HTML or the visible text; `lacks` looks at the HTML only.
+- The starter must fail at least one check and the solution must pass all; copy `content/courses/web-development-php/lib/course.test.ts` to test that for a new course.
+- There is no database, network or `mail()`. A script stops after 5 seconds.
+
 **Course-specific instruments** go in `content/courses/<id>/components/index.ts(x)` (named exports become MDX components) with their logic in `lib/` and tests in `lib/*.test.ts`. Register the course once in `src/content/course-components.ts`:
 
 ```ts
@@ -247,7 +292,7 @@ id: block-ciphers-quiz          # unique within the course; Check cards use it
 title: "Test: cifruri bloc"
 questions:
   - id: des-rounds              # stable: progress and Check cards key on it
-    type: single                # single | multiple | numeric | text | order
+    type: single                # single | multiple | numeric | text | order | code
     q: Câte runde are DES?
     options: ["8", "12", "16", "32"]
     answer: 2                   # index into options (0-based)
@@ -256,6 +301,8 @@ questions:
 ```
 
 - `multiple`: `answer: [0, 2]`; the student must tick exactly those. `order`: `answer` is the correct order as option indexes (a permutation of all options); the student sees the options shuffled and arranges them with up/down buttons. `numeric`: `answer: 42`, optional `tolerance` (absolute, inclusive; default 0); the student may type `3,5` or `−2`. `text`: `answer: "răspuns"` or a list of accepted answers; compared after ignoring case, repeated spaces and diacritics, so list real alternatives (`[invers, inversul]`), not spelling variants. Single spaces still count (`0110 1011` ≠ `01101011`), so for hex and bit strings add `format: hex` or `format: bits`: all whitespace, a leading `0x` (hex) and case are ignored, one form in `answer` is enough (`answer: "3A F0"`), and `content:check` rejects answers that are not valid hex / bits.
+- Any question may show a program: `code: |` (PHP by default, or `codeLang: html`). With `tags: [output]` the course test runs it and compares the output with the accepted answer, so "Ce afișează codul?" can never have a wrong key.
+- `code`: the student writes PHP. Give `starter`, `solution` and `tests` (same checks as `PhpExercise`, below); optional `file` (default `index.php`). It is right when every test passes.
 - Grading is all-or-nothing per question. A quiz is passed at **70%**, which marks the quiz item complete for the student; the score of every attempt is stored (best, last, attempts).
 - `q`, `options` and `explain` accept inline Markdown: `$math$`, `` `code` `` and `**bold**` (no paragraphs or lists). In a plain YAML value write LaTeX with single backslashes (`q: Cât este $a \bmod n$?`); inside double quotes the backslash must be doubled (`"$a \\bmod n$"`). Always write an `explain`: it is shown after the student checks, right or wrong.
 - Every distractor is the answer of a specific common mistake; no "toate/niciuna" options; no answer guessable by length or position; keep `explain` to one or two sentences ([PEDAGOGY §3](PEDAGOGY.md#3-quizzes-and-the-practice-exam)).

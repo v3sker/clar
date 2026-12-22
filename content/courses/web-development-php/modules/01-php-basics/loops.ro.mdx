@@ -1,0 +1,237 @@
+---
+title: "Cicluri"
+description: "while, do…while și for, urmărite linie cu linie, plus acumulatorul și listele HTML."
+overview:
+  - "Cum repetă `while` un bloc și când se oprește."
+  - "Prin ce diferă `do…while` și `for`."
+  - "Cum aduni valori cu un acumulator."
+  - "Ce fac `break` și `continue`."
+  - "Cum generezi o listă HTML."
+duration: 22
+draft: false
+sources:
+  - "Tema 1, slide-urile 58–66"
+---
+
+## Introducere
+
+Trebuie să afișezi trei produse. Scrii trei linii. Mâine sunt trei sute. Un ciclu spune o singură dată *ce* faci și lasă programul să repete.
+
+Orice ciclu are patru piese: o valoare de pornire, o condiție, un bloc și o actualizare. Uită ultima piesă și programul nu se mai oprește. Apasă „Redă” sau mergi pas cu pas:
+
+<CodeTrace of="while" />
+
+Condiția se verifică de **patru** ori, deși blocul se execută de trei ori. A patra verificare găsește `$i` egal cu 4 și oprește ciclul.
+
+## while
+
+<PhpSandbox title="Același ciclu, rulat">
+
+```php index.php {4}
+<?php
+$i = 1;
+while ($i <= 3) {
+    echo "Produs $i\n";
+    $i++;
+}
+```
+
+```text output
+Produs 1
+Produs 2
+Produs 3
+```
+
+</PhpSandbox>
+
+Șterge `$i++` și rulează. `$i` rămâne 1, condiția rămâne adevărată, iar sandboxul oprește scriptul după câteva secunde. Acesta este un **ciclu infinit**, cea mai frecventă greșeală cu `while`.
+
+## do…while
+
+`do…while` verifică condiția **după** bloc, deci blocul se execută cel puțin o dată.
+
+<PhpSandbox title="O dată, orice ar fi">
+
+```php index.php {6}
+<?php
+$i = 5;
+do {
+    echo "Valoare: $i";
+    $i++;
+} while ($i <= 3);
+```
+
+```text output
+Valoare: 5
+```
+
+</PhpSandbox>
+
+Observă `;` de după condiție. Aici este obligatoriu.
+
+## for
+
+`for` pune cele trei piese ale contorului pe o singură linie: pornire, condiție, actualizare.
+
+```php
+for ($i = 1; $i <= 3; $i++) {
+    echo "Produs $i\n";
+}
+```
+
+| Ciclu | Când îl alegi |
+| --- | --- |
+| `for` | știi de câte ori repeți sau ai un contor |
+| `while` | repeți cât timp e adevărată o condiție; blocul poate să nu ruleze deloc |
+| `do…while` | blocul trebuie să ruleze cel puțin o dată |
+
+## Acumulatorul
+
+O sumă se construiește treptat: pornești de la 0 și aduni câte o valoare la fiecare iterație.
+
+<CodeTrace of="accumulator" />
+
+<Callout kind="key">
+Acumulatorul se inițializează **înaintea** ciclului. Dacă pui `$suma = 0` în bloc, îl golești la fiecare iterație și rămâi doar cu ultima valoare.
+</Callout>
+
+## break și continue
+
+`break` încheie ciclul. `continue` sare direct la iterația următoare.
+
+<PhpSandbox title="Sari peste 2, oprește-te la 5">
+
+```php index.php {4,7}
+<?php
+for ($i = 1; $i <= 5; $i++) {
+    if ($i === 2) {
+        continue;
+    }
+    if ($i === 5) {
+        break;
+    }
+    echo "$i ";
+}
+```
+
+```text output
+1 3 4
+```
+
+</PhpSandbox>
+
+## Generăm o listă HTML
+
+Aici se leagă lucrurile. Ciclul produce text, textul este HTML, iar browserul îl desenează.
+
+<PhpSandbox title="O listă, trei rânduri de cod" page>
+
+Schimbă 3 în 10. Apoi deschide fila HTML.
+
+```php index.php {3-5}
+<ul>
+<?php
+for ($i = 1; $i <= 3; $i++) {
+    echo "<li>Produs $i</li>\n";
+}
+?>
+</ul>
+```
+
+</PhpSandbox>
+
+## Exersează
+
+<PhpExercise title="Suma numerelor pare">
+
+`date.php` definește `$n`. Afișează suma numerelor pare de la 1 la `$n`, sub forma `Suma: 30`. Un număr este par dacă `$i % 2 === 0`.
+
+```php index.php
+<?php
+require "date.php";
+
+$suma = 0;
+// scrie ciclul aici
+echo "Suma: $suma";
+```
+
+```php date.php
+<?php
+$n = 10;
+```
+
+```php solution:index.php
+<?php
+require "date.php";
+
+$suma = 0;
+for ($i = 1; $i <= $n; $i++) {
+    if ($i % 2 === 0) {
+        $suma += $i;
+    }
+}
+echo "Suma: $suma";
+```
+
+```yaml tests
+- { name: "Până la 10", output: "Suma: 30" }
+- { name: "Până la 7", files: { date.php: "<?php $n = 7;" }, output: "Suma: 12" }
+- { name: "Până la 1: niciun număr par", files: { date.php: "<?php $n = 1;" }, output: "Suma: 0" }
+```
+
+</PhpExercise>
+
+<PhpExercise title="Tabla înmulțirii" page>
+
+Generează un tabel HTML cu tabla înmulțirii de la 1 la 5. Ai nevoie de două cicluri, unul în interiorul celuilalt: cel exterior face rândurile (`<tr>`), cel interior face celulele (`<td>`).
+
+```php index.php
+<style>
+  td { width: 3rem; padding: .4rem; text-align: center; border: 1px solid #ccc; }
+</style>
+<table>
+<?php
+for ($rand = 1; $rand <= 5; $rand++) {
+    echo "<tr><td>$rand</td></tr>";
+}
+?>
+</table>
+```
+
+```php solution:index.php
+<style>
+  td { width: 3rem; padding: .4rem; text-align: center; border: 1px solid #ccc; }
+</style>
+<table>
+<?php
+for ($rand = 1; $rand <= 5; $rand++) {
+    echo "<tr>";
+    for ($coloana = 1; $coloana <= 5; $coloana++) {
+        $produs = $rand * $coloana;
+        echo "<td>$produs</td>";
+    }
+    echo "</tr>\n";
+}
+?>
+</table>
+```
+
+```yaml tests
+- name: "Primul rând este 1 2 3 4 5"
+  contains: "<tr><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td></tr>"
+- name: "Al treilea rând este 3 6 9 12 15"
+  contains: "<tr><td>3</td><td>6</td><td>9</td><td>12</td><td>15</td></tr>"
+- name: "Ultima celulă este 25, iar tabelul se oprește acolo"
+  contains: "<td>25</td></tr>"
+  lacks: "<td>30</td>"
+```
+
+</PhpExercise>
+
+## Verifică-te
+
+<Check q="m1-quiz#while-checks" />
+
+<Check q="m1-quiz#continue-output" />
+
+<Check q="m1-quiz#code-sum" />

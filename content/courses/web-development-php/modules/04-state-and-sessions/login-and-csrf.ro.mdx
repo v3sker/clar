@@ -1,0 +1,248 @@
+---
+title: "Conectarea la cont"
+description: "O conectare completă: token CSRF, parolă verificată, identificator de sesiune nou și redirecționare."
+overview:
+  - "Cei șapte pași ai unei conectări."
+  - "Ce este un atac CSRF și cum îl oprește un token."
+  - "De ce schimbi identificatorul sesiunii."
+  - "De ce mesajul de eroare este vag intenționat."
+duration: 22
+draft: false
+sources:
+  - "Tema 4, slide-urile 43–48"
+---
+
+## Introducere
+
+Ana este conectată la magazin. Într-o altă filă deschide o pagină cu poze de pisici. Pagina conține un formular invizibil care trimite, spre magazin, „schimbă adresa de email”. Browserul Anei poate atașa cookie-ul ei la cerere. Magazinul vede o cerere cu o sesiune validă.
+
+Ana nu a apăsat nimic, dar cererea pare a ei. Atacul se numește **CSRF** (cross-site request forgery).
+
+<CsrfFlow />
+
+## Tokenul CSRF
+
+Serverul pune în sesiune o valoare aleatorie și o ascunde în fiecare formular al său. La trimitere, cele două trebuie să coincidă. Pagina cu pisici poate trimite cereri, dar nu poate citi formularul magazinului, deci nu știe tokenul.
+
+<PhpSandbox title="Formular cu token" page>
+
+Trimite formularul: merge. Apoi schimbă `value="<?= $_SESSION["csrf"] ?>"` în `value="fals"` și trimite din nou.
+
+```php index.php {3,6-9,16}
+<?php
+session_start();
+$_SESSION["csrf"] ??= bin2hex(random_bytes(32));
+
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+    $token = $_POST["csrf"] ?? null;
+    if (!is_string($token) || !hash_equals($_SESSION["csrf"], $token)) {
+        http_response_code(403);
+        exit("Cererea nu a trecut verificarea.");
+    }
+    echo "<p><strong>Adresa a fost schimbată.</strong></p>";
+}
+?>
+<form method="post">
+  <label>Email: <input name="email" value="ana@example.com"></label>
+  <input type="hidden" name="csrf" value="<?= $_SESSION["csrf"] ?>">
+  <button>Schimbă adresa</button>
+</form>
+```
+
+</PhpSandbox>
+
+- `random_bytes(32)` dă 32 de octeți imposibil de ghicit, iar `bin2hex()` îi scrie ca text.
+- `??=` creează tokenul doar dacă lipsește.
+- `hash_equals()` compară fără să trădeze, prin durată, cât din token a fost ghicit.
+- La eroare răspunzi cu **403** și nu modifici nimic.
+
+Tokenul nu se pune în URL. Faptul că folosești POST nu te protejează singur: și formularul atacatorului este POST.
+
+## Conectarea completă
+
+Conturile de probă: **anna** cu parola `caiet-albastru` și **admin** cu parola `munte-verde`.
+
+<PhpSandbox title="O conectare adevărată" page root="public">
+
+Încearcă o parolă greșită, apoi una corectă. După conectare, compară `PHPSESSID` în fila **HTTP**: identificatorul s-a schimbat.
+
+```php public/login.php {7-10,12-14,17-22}
+<?php
+require_once __DIR__ . "/../app/bootstrap.php";
+$login = "";
+$error = "";
+
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+    if (!csrfValid($_POST["csrf"] ?? null)) {
+        http_response_code(403);
+        exit("Cererea nu a trecut verificarea.");
+    }
+
+    $login = is_string($_POST["login"] ?? "") ? trim($_POST["login"] ?? "") : "";
+    $password = is_string($_POST["password"] ?? "") ? $_POST["password"] ?? "" : "";
+    $user = findUser($login);
+
+    // Aceeași eroare, indiferent ce anume e greșit.
+    if ($user !== null && password_verify($password, $user["password_hash"])) {
+        session_regenerate_id(true);
+        $_SESSION["user"] = ["id" => $user["id"], "login" => $user["login"], "role" => $user["role"]];
+        $_SESSION["csrf"] = bin2hex(random_bytes(32));
+        header("Location: account.php", true, 303);
+        exit;
+    }
+    $error = "Nume de utilizator sau parolă incorectă.";
+}
+?>
+<h1>Conectare</h1>
+<?php if ($error !== ""): ?><p style="color:#b91c1c"><?= e($error) ?></p><?php endif; ?>
+<form method="post">
+  <p><label>Utilizator: <input name="login" value="<?= e($login) ?>"></label></p>
+  <p><label>Parola: <input type="password" name="password"></label></p>
+  <input type="hidden" name="csrf" value="<?= e($_SESSION["csrf"]) ?>">
+  <button>Conectează-mă</button>
+</form>
+```
+
+```php public/account.php
+<?php
+require_once __DIR__ . "/../app/bootstrap.php";
+$user = $_SESSION["user"] ?? null;
+if ($user === null) {
+    header("Location: login.php");
+    exit;
+}
+?>
+<h1>Salut, <?= e($user["login"]) ?>!</h1>
+<p>Rolul tău: <?= e($user["role"]) ?></p>
+```
+
+```php app/bootstrap.php {2-6}
+<?php
+ini_set("session.use_strict_mode", "1");
+ini_set("session.use_only_cookies", "1");
+session_set_cookie_params([
+    "lifetime" => 0, "path" => "/", "httponly" => true, "samesite" => "Lax",
+    // pe HTTPS adaugi și "secure" => true
+]);
+session_start();
+$_SESSION["csrf"] ??= bin2hex(random_bytes(32));
+
+require_once __DIR__ . "/functions.php";
+```
+
+```php app/functions.php
+<?php
+function e(string $text): string
+{
+    return htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, "UTF-8");
+}
+
+function csrfValid(mixed $token): bool
+{
+    return is_string($token) && hash_equals($_SESSION["csrf"] ?? "", $token);
+}
+
+function findUser(string $login): ?array
+{
+    $json = file_get_contents(__DIR__ . "/../storage/users.json");
+    foreach (json_decode($json, true, 512, JSON_THROW_ON_ERROR) as $user) {
+        if ($user["login"] === $login) {
+            return $user;
+        }
+    }
+    return null;
+}
+```
+
+```json storage/users.json
+[
+  { "id": 15, "login": "anna", "role": "user",
+    "password_hash": "$2y$10$dZGJHUCTQkTy1e9f.EISjOdANYTINFrSKWEcw/K/ytqOw7UttVWeu" },
+  { "id": 1, "login": "admin", "role": "admin",
+    "password_hash": "$2y$10$MfOtn/wwib3aRNBptAD9p.hYcyMrtePxiQazkLseVOivql21el6ju" }
+]
+```
+
+</PhpSandbox>
+
+## De ce exact așa
+
+| Pas | Motivul |
+| --- | --- |
+| tokenul CSRF, primul | o cerere falsificată nu merită nicio altă prelucrare |
+| `trim()` pe nume, nu și pe parolă | spațiile pot face parte din parolă |
+| aceeași eroare pentru nume și parolă | altfel afli care conturi există |
+| `session_regenerate_id(true)` | identificatorul de dinainte devine inutil |
+| rolul din înregistrare | nu din formular, unde l-ar scrie utilizatorul |
+| redirecționare 303 | reîncărcarea nu retrimite parola |
+
+<Callout kind="def" title="Fixarea sesiunii">
+Atacatorul îi strecoară victimei un identificator pe care îl cunoaște deja și așteaptă să se conecteze cu el. Dacă identificatorul se schimbă la conectare, cel vechi nu mai deschide nimic.
+</Callout>
+
+Fișierul `storage/users.json` este în afara folderului `public`. Încearcă în bara de adrese `/storage/users.json`: 404. Protecția există doar dacă serverul are ca rădăcină folderul `public`.
+
+## Exersează
+
+<PhpExercise title="Protejează ștergerea" page>
+
+Pagina șterge toate notițele la orice POST. Adaugă un token CSRF: creat o singură dată în sesiune sub cheia `csrf`, trimis într-un câmp ascuns cu același nume, verificat cu `hash_equals()`. Fără token corect, răspunde cu 403 și nu șterge.
+
+```php index.php
+<?php
+session_start();
+$_SESSION["notite"] ??= ["cumpăr lapte", "învăț PHP"];
+
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+    $_SESSION["notite"] = [];
+}
+?>
+<p>Notițe: <?= count($_SESSION["notite"]) ?></p>
+<form method="post">
+  <button>Șterge tot</button>
+</form>
+```
+
+```php solution:index.php
+<?php
+session_start();
+$_SESSION["notite"] ??= ["cumpăr lapte", "învăț PHP"];
+$_SESSION["csrf"] ??= bin2hex(random_bytes(32));
+
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+    $token = $_POST["csrf"] ?? null;
+    if (!is_string($token) || !hash_equals($_SESSION["csrf"], $token)) {
+        http_response_code(403);
+        exit("Cererea nu a trecut verificarea.");
+    }
+    $_SESSION["notite"] = [];
+}
+?>
+<p>Notițe: <?= count($_SESSION["notite"]) ?></p>
+<form method="post">
+  <input type="hidden" name="csrf" value="<?= $_SESSION["csrf"] ?>">
+  <button>Șterge tot</button>
+</form>
+```
+
+```yaml tests
+- { name: "Formularul are câmpul ascuns", contains: ['type="hidden"', 'name="csrf"', "Notițe: 2"] }
+- { name: "Fără token: 403", post: {}, status: 403 }
+- { name: "Token fals: 403", post: { csrf: "fals" }, status: 403 }
+- { name: "Token ca tablou: 403, fără eroare PHP", post: { "csrf[]": "x" }, status: 403, lacks: "TypeError" }
+- name: "După o cerere falsificată, notițele există"
+  steps: [{ url: "/index.php" }, { post: { csrf: "fals" } }, { url: "/index.php" }]
+  contains: "Notițe: 2"
+```
+
+</PhpExercise>
+
+Verifică și tu, cu butonul: tokenul corect trebuie să șteargă notițele.
+
+## Verifică-te
+
+<Check q="m4-quiz#csrf-why" />
+
+<Check q="m4-quiz#login-order" />
+
+<Check q="m4-quiz#regenerate-id" />

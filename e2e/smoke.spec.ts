@@ -1,47 +1,51 @@
 import { expect, test } from "@playwright/test";
 
-const COURSE = "/ro/sample-clock-arithmetic/";
-const LESSON = `${COURSE}clock-arithmetic/what-is-mod/`;
+const COURSE = "/ro/web-development-php/";
+const LESSON = `${COURSE}php-basics/how-a-web-page-works/`;
 
 test("catalog → course → lesson, next marks it complete, progress survives reload", async ({ page }, info) => {
   await page.goto("/ro/");
-  await page.getByRole("link", { name: /aritmetica ceasului/ }).first().click();
+  await page.getByRole("link", { name: /Dezvoltare Web Avansată/ }).first().click();
   await expect(page).toHaveURL(COURSE);
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("aritmetica ceasului");
-  await expect(page.locator("[data-attribution]").first()).toContainText("Curs scris de");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Dezvoltare Web Avansată");
+  await expect(page.locator("[data-attribution]").first()).toContainText("publicat pe Moodle USM");
 
   // Progress renders after hydration: 0 done.
-  await expect(page.locator("[data-progress]").first()).toHaveAttribute("data-progress", "0/7");
+  await expect(page.locator("[data-progress]").first()).toHaveAttribute("data-progress", "0/39");
 
   await page.getByRole("link", { name: /^Începe/ }).click();
   await expect(page).toHaveURL(LESSON);
   await expect(page.getByRole("heading", { level: 2, name: "Introducere" })).toBeVisible();
-  await expect(page.locator(".katex").first()).toBeVisible();
 
   if (info.project.name === "desktop") {
     await expect(page.getByRole("navigation", { name: "Pe această pagină" })).toBeVisible();
   }
 
   // No "mark complete" button: going to the next page marks this one done.
-  const status = page.locator('[data-sidebar-item="clock-arithmetic/what-is-mod"] [data-status]');
+  const status = page.locator('[data-sidebar-item="php-basics/how-a-web-page-works"] [data-status]');
   await expect(status).toHaveAttribute("data-status", "todo");
   await expect(page.getByTestId("lesson-prev")).toHaveCount(0); // first item of the course
   await page.getByTestId("lesson-next").click();
-  await expect(page).toHaveURL(`${COURSE}clock-arithmetic/modular-addition/`);
+  await expect(page).toHaveURL(`${COURSE}php-basics/first-script/`);
   await expect(status).toHaveAttribute("data-status", "done");
 
   await page.reload();
-  await expect(page.locator('[data-sidebar-item="clock-arithmetic/what-is-mod"] [data-status]')).toHaveAttribute("data-status", "done");
-  await expect(page.locator('[data-sidebar-item="clock-arithmetic/modular-addition"]')).toHaveAttribute("aria-current", "page");
+  await expect(page.locator('[data-sidebar-item="php-basics/how-a-web-page-works"] [data-status]')).toHaveAttribute("data-status", "done");
+  await expect(page.locator('[data-sidebar-item="php-basics/first-script"]')).toHaveAttribute("aria-current", "page");
 
   await page.goto(COURSE);
-  await expect(page.locator("[data-progress]").first()).toHaveAttribute("data-progress", "1/7");
-  await expect(page.locator('[data-item="clock-arithmetic/what-is-mod"] [data-status]')).toHaveAttribute("data-status", "done");
-  await expect(page.getByRole("link", { name: /Continuă/ })).toHaveAttribute("href", `${COURSE}clock-arithmetic/modular-addition/`);
+  await expect(page.locator("[data-progress]").first()).toHaveAttribute("data-progress", "1/39");
+  await expect(page.locator('[data-item="php-basics/how-a-web-page-works"] [data-status]')).toHaveAttribute("data-status", "done");
+  await expect(page.getByRole("link", { name: /Continuă/ })).toHaveAttribute("href", `${COURSE}php-basics/first-script/`);
+});
+
+test("math is rendered at build time", async ({ page }) => {
+  await page.goto("/ro/cryptography/stream-ciphers/one-time-pad/");
+  await expect(page.locator(".katex").first()).toBeVisible();
 });
 
 test("no horizontal scroll on lesson and course pages", async ({ page }) => {
-  for (const url of ["/", "/ro/", COURSE, LESSON, `${COURSE}clock-arithmetic/modular-addition/`]) {
+  for (const url of ["/", "/ro/", COURSE, LESSON, `${COURSE}php-basics/first-script/`]) {
     await page.goto(url);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow, url).toBeLessThanOrEqual(0);
@@ -97,7 +101,11 @@ test("lesson sidebar: top block static, only the module list scrolls, no scrollb
   const nav = page.locator("#course-sidebar nav");
   const list = nav.locator("[data-sidebar-scroll]");
   // Open every module so the list overflows the short viewport.
-  for (const s of await list.locator("details:not([open]) summary").all()) await s.click();
+  const closed = list.locator("details:not([open]) summary");
+  for (let left = await closed.count(); left > 0; left--) {
+    await closed.first().click();
+    await expect(closed).toHaveCount(left - 1);
+  }
   const m = await list.evaluate((el: HTMLElement) => {
     const cs = getComputedStyle(el);
     return { overflow: cs.overflowY, sw: cs.scrollbarWidth, can: el.scrollHeight > el.clientHeight, bar: el.offsetWidth - el.clientWidth };
@@ -107,8 +115,10 @@ test("lesson sidebar: top block static, only the module list scrolls, no scrollb
   expect(m.can).toBe(true);
   expect(m.bar).toBe(0);
   const back = nav.getByRole("link", { name: "Înapoi la curs" });
-  const before = await back.boundingBox();
+  // Opening the last module may have scrolled the list to its end, where the wheel moves the page instead.
+  await list.evaluate((el) => (el.scrollTop = 0));
   await list.hover();
+  const before = await back.boundingBox();
   await page.mouse.wheel(0, 400);
   await expect.poll(() => list.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
   expect((await back.boundingBox())?.y).toBe(before?.y);

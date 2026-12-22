@@ -1,0 +1,176 @@
+---
+title: "Totul împreună: comanda din magazin"
+description: "Subtotal, reducere, livrare și total: un program complet, verificat de mână și apoi de teste."
+overview:
+  - "Cum transformi reguli scrise în cuvinte într-un program."
+  - "De ce ordinea pașilor schimbă rezultatul."
+  - "Cum verifici un program calculând de mână."
+duration: 20
+draft: false
+sources:
+  - "Tema 1, slide-urile 67–69 și 72"
+---
+
+## Introducere
+
+Magazinul are patru reguli:
+
+- un produs costă 120 lei;
+- de la un subtotal de 300 lei inclusiv, clientul are 10% reducere;
+- livrarea costă 50 lei;
+- livrarea este gratuită de la 500 lei, **calculați după reducere**.
+
+Un client ia 3 produse. Cât plătește? Mută cantitatea și urmărește care reguli se aprind.
+
+<OrderCalculator />
+
+## Întâi pe hârtie
+
+<Stepper title="Comanda de 3 produse">
+  <Step title="Subtotalul" values={{ subtotal: 360 }}>120 × 3 = 360 lei.</Step>
+  <Step title="Reducerea" values={{ subtotal: 360, reducere: 36 }}>360 trece de pragul de 300, deci 360 × 10 / 100 = 36 lei.</Step>
+  <Step title="După reducere" values={{ subtotal: 360, reducere: 36, "după reducere": 324 }}>360 − 36 = 324 lei.</Step>
+  <Step title="Livrarea" values={{ subtotal: 360, reducere: 36, "după reducere": 324, livrare: 50 }}>324 este sub 500, deci livrarea costă 50 lei.</Step>
+  <Step title="Totalul" values={{ subtotal: 360, reducere: 36, "după reducere": 324, livrare: 50, total: 374 }}>324 + 50 = 374 lei.</Step>
+</Stepper>
+
+Ordinea nu este un detaliu. La 5 produse, reducerea se scade înainte de a verifica livrarea: 600 − 60 = 540, tot peste 500. Dar la un subtotal de 520 de lei, după reducere rămân 468, iar clientul plătește livrarea.
+
+## Apoi în PHP
+
+Fiecare pas de pe hârtie devine o variabilă cu nume clar.
+
+<PhpSandbox title="Comanda completă">
+
+```php index.php {5,7-11,13-15}
+<?php
+$pret = 120;
+$cantitate = 3;
+
+$subtotal = $pret * $cantitate;
+
+if ($subtotal >= 300) {
+    $procentReducere = 10;
+} else {
+    $procentReducere = 0;
+}
+
+$valoareReducere = $subtotal * $procentReducere / 100;
+$dupaReducere = $subtotal - $valoareReducere;
+$livrare = $dupaReducere >= 500 ? 0 : 50;
+$total = $dupaReducere + $livrare;
+
+echo "Subtotal: $subtotal lei\n";
+echo "Reducere: $valoareReducere lei\n";
+echo "Livrare: $livrare lei\n";
+echo "Total: $total lei";
+```
+
+```text output
+Subtotal: 360 lei
+Reducere: 36 lei
+Livrare: 50 lei
+Total: 374 lei
+```
+
+</PhpSandbox>
+
+Rezultatul coincide cu cel de pe hârtie. Nu te opri la un singur caz: schimbă `$cantitate` în 1, 2 și 5 și compară cu instrumentul de sus.
+
+<Callout kind="note" title="Unde se ascund greșelile">
+Greșelile stau la praguri. Dacă regula spune „de la 300 inclusiv”, încearcă exact 300. Un `>` în loc de `>=` trece neobservat la toate celelalte valori.
+</Callout>
+
+## Proiectul modulului
+
+Acum scrii tu o pagină întreagă.
+
+<PhpExercise title="Pagina unui produs" page>
+
+Fișierul `date.php` conține `$nume`, `$pret`, `$cantitate` și `$stoc`. Construiește pagina:
+
+1. numele produsului într-un `<h1>`;
+2. `Disponibil` dacă stocul este mai mare decât 0, altfel `Stoc epuizat`;
+3. `Subtotal: … lei`, `Reducere: … lei` (10% de la 300 lei inclusiv) și `Total: … lei` după reducere, fără livrare;
+4. o listă `<ul>` cu cantitățile de la 1 la 5, generată cu `for`, câte un `<li>` pentru fiecare.
+
+```php index.php
+<?php
+require "date.php";
+// calculează aici
+?>
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8">
+  <title>Produs</title>
+</head>
+<body>
+  <h1><?= $nume ?></h1>
+</body>
+</html>
+```
+
+```php date.php
+<?php
+$nume = "Caiet";
+$pret = 120;
+$cantitate = 3;
+$stoc = 10;
+```
+
+```php solution:index.php
+<?php
+require "date.php";
+
+$subtotal = $pret * $cantitate;
+$reducere = $subtotal >= 300 ? $subtotal * 10 / 100 : 0;
+$total = $subtotal - $reducere;
+$mesaj = $stoc > 0 ? "Disponibil" : "Stoc epuizat";
+?>
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8">
+  <title>Produs</title>
+</head>
+<body>
+  <h1><?= $nume ?></h1>
+  <p><?= $mesaj ?></p>
+  <p>Subtotal: <?= $subtotal ?> lei</p>
+  <p>Reducere: <?= $reducere ?> lei</p>
+  <p>Total: <?= $total ?> lei</p>
+  <ul>
+<?php
+for ($i = 1; $i <= 5; $i++) {
+    echo "<li>$i</li>\n";
+}
+?>
+  </ul>
+</body>
+</html>
+```
+
+```yaml tests
+- name: "Datele de verificare: 360, 36, 324, Disponibil"
+  contains: ["<h1>Caiet</h1>", "Disponibil", "Subtotal: 360 lei", "Reducere: 36 lei", "Total: 324 lei"]
+  lacks: "Stoc epuizat"
+- name: "Lista are exact cinci cantități"
+  contains: ["<li>1</li>", "<li>5</li>"]
+  lacks: ["<li>0</li>", "<li>6</li>"]
+- name: "Exact la prag: subtotal de 300 lei"
+  files: { date.php: '<?php $nume = "Bloc"; $pret = 100; $cantitate = 3; $stoc = 1;' }
+  contains: ["Subtotal: 300 lei", "Reducere: 30 lei", "Total: 270 lei"]
+- name: "Sub prag și fără stoc"
+  files: { date.php: '<?php $nume = "Pix"; $pret = 15; $cantitate = 2; $stoc = 0;' }
+  contains: ["Stoc epuizat", "Reducere: 0 lei", "Total: 30 lei"]
+  lacks: "Disponibil"
+```
+
+</PhpExercise>
+
+## Verifică-te
+
+<Check q="m1-quiz#order-five" />
+
+<Check q="m1-quiz#delivery-after-discount" />

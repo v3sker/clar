@@ -1,0 +1,199 @@
+---
+title: "Ce vede o funcție"
+description: "Variabile locale și globale, static și transmiterea prin valoare sau prin referință."
+overview:
+  - "De ce o funcție nu vede variabilele din jurul ei."
+  - "Ce fac `global` și `$GLOBALS` și de ce le evităm."
+  - "Cum ține minte o variabilă `static`."
+  - "Diferența dintre transmiterea prin valoare și prin referință."
+duration: 18
+draft: false
+sources:
+  - "Tema 2, slide-urile 32–36"
+---
+
+## Introducere
+
+Ai `$x = 40` pe linia 2 și o funcție pe linia 4. Folosești `$x` în funcție și PHP spune că nu există. Dar o vezi! E chiar deasupra.
+
+O funcție este o cameră cu pereți. Din ea nu vezi ce se află afară, iar ce lași înăuntru dispare când pleci. Datele intră și ies doar prin uși.
+
+<ScopeWalls />
+
+<PhpSandbox title="Peretele" error>
+
+```php index.php {2,6}
+<?php
+$x = 40;
+
+function exemplu()
+{
+    echo "x este: $x";
+}
+
+exemplu();
+```
+
+</PhpSandbox>
+
+Repară programul în felul potrivit: pune `$x` parametru și apelează `exemplu($x)`.
+
+`$x` de sus aparține **domeniului global**. În funcție există un **domeniu local**, separat. Acest lucru este un avantaj: poți folosi `$i` sau `$total` într-o funcție fără să strici ceva în altă parte.
+
+## Ocolirea peretelui
+
+<PhpSandbox title="global și $GLOBALS">
+
+```php index.php {6,12}
+<?php
+$x = 40;
+
+function modifica()
+{
+    global $x;
+    $x = 50;
+}
+
+function modificaDinNou()
+{
+    $GLOBALS["x"] = 60;
+}
+
+modifica();
+echo $x, "\n";
+modificaDinNou();
+echo $x;
+```
+
+```text output
+50
+60
+```
+
+</PhpSandbox>
+
+Ambele funcționează. Problema este că apelul `modifica()` nu spune nimănui că schimbă `$x`. Preferă parametrii și `return`: tot ce intră și iese se vede la apel.
+
+## O variabilă care ține minte
+
+O variabilă locală se naște din nou la fiecare apel. Una `static` își păstrează valoarea între apeluri, în cadrul aceleiași execuții.
+
+<PhpSandbox title="static">
+
+```php index.php {4}
+<?php
+function afiseazaNumar()
+{
+    static $numar = 50;
+    echo $numar, "\n";
+    $numar++;
+}
+
+afiseazaNumar();
+afiseazaNumar();
+```
+
+```text output
+50
+51
+```
+
+</PhpSandbox>
+
+Rulează de mai multe ori: începe mereu de la 50. Când scriptul se termină, dispare și `$numar`. Ca să păstrezi ceva între două cereri, ai nevoie de [sesiuni](/web-development-php/state-and-sessions/sessions/).
+
+## Copie sau original
+
+<PhpSandbox title="Un singur caracter diferență">
+
+```php index.php {2,7}
+<?php
+function scadeCopie($an)
+{
+    $an -= 7;
+}
+
+function scadeOriginal(&$an)
+{
+    $an -= 7;
+}
+
+$an = 2026;
+scadeCopie($an);
+echo $an, "\n";
+scadeOriginal($an);
+echo $an;
+```
+
+```text output
+2026
+2019
+```
+
+</PhpSandbox>
+
+Fără `&`, funcția primește **valoarea**, ca o fotocopie. Scrii pe ea cât vrei, originalul rămâne curat. Cu `&`, primește o **referință**, adică originalul.
+
+Aici, varianta cea mai clară nu este niciuna dintre ele:
+
+```php
+function anAnterior($an)
+{
+    return $an - 7;
+}
+
+$rezultat = anAnterior(2026); // 2019
+```
+
+<Callout kind="key">
+Folosește referințele intenționat. Cititorul trebuie să știe dacă funcția îi dă un rezultat sau îi schimbă datele.
+</Callout>
+
+## Exersează
+
+<PhpExercise title="Fără global">
+
+Funcția `adauga()` modifică o variabilă globală. Rescrie-o astfel încât să primească lista și produsul ca parametri și să returneze lista nouă, fără `global`.
+
+```php index.php
+<?php
+$cos = ["caiet"];
+
+function adauga($produs)
+{
+    global $cos;
+    $cos[] = $produs;
+}
+
+adauga("pix");
+echo implode(", ", $cos);
+```
+
+```php solution:index.php
+<?php
+$cos = ["caiet"];
+
+function adauga($cos, $produs)
+{
+    $cos[] = $produs;
+    return $cos;
+}
+
+$cos = adauga($cos, "pix");
+echo implode(", ", $cos);
+```
+
+```yaml tests
+- { name: "Returnează lista cu produsul nou", call: "adauga(['a'], 'b')", equals: "['a', 'b']" }
+- { name: "Funcționează cu o listă goală", call: "adauga([], 'x')", equals: "['x']" }
+- { name: "Lista transmisă rămâne neschimbată", call: "(function () { $l = ['a']; adauga($l, 'b'); return $l; })()", equals: "['a']" }
+- { name: "Afișarea este aceeași", output: "caiet, pix" }
+```
+
+</PhpExercise>
+
+## Verifică-te
+
+<Check q="m2-quiz#scope-output" />
+
+<Check q="m2-quiz#reference-output" />

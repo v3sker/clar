@@ -1,0 +1,173 @@
+---
+title: "Post/Redirect/Get"
+description: "De ce reîncărcarea paginii poate trimite comanda de două ori și cum o previi cu un singur antet."
+overview:
+  - "Ce se întâmplă când reîncarci după un POST."
+  - "Cum funcționează redirecționarea cu codul 303."
+  - "De ce după `header()` urmează `exit`."
+duration: 14
+draft: false
+sources:
+  - "Tema 3, slide-ul 46"
+  - "Tema 4, slide-ul 29"
+---
+
+## Introducere
+
+Ai apăsat „Plătește”, pagina se încarcă greu, apeși F5. Browserul întreabă dacă vrei să retrimiți formularul. Dacă spui da, plătești de două ori.
+
+Vina nu e a ta, ci a paginii. A răspuns la POST direct cu o pagină, iar reîncărcarea repetă ultima cerere: tot POST.
+
+<RedirectFlow />
+
+## Vezi diferența
+
+<PhpSandbox title="Comanda dublă" page>
+
+Trimite comanda, apoi apasă de două ori butonul de reîncărcare din bara de adrese. Numărul comenzilor crește.
+
+```php index.php {4-6}
+<?php
+$comenzi = file_exists("comenzi.txt") ? (int) file_get_contents("comenzi.txt") : 0;
+
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+    $comenzi++;
+    file_put_contents("comenzi.txt", $comenzi);
+}
+?>
+<p>Comenzi înregistrate: <strong><?= $comenzi ?></strong></p>
+<form method="post"><button>Comandă</button></form>
+```
+
+</PhpSandbox>
+
+<PhpSandbox title="Comanda corectă" page>
+
+Aceleași gesturi. Deschide și fila **HTTP**: vei vedea două schimburi, POST cu 303 și apoi GET.
+
+```php index.php {7-8}
+<?php
+$comenzi = file_exists("comenzi.txt") ? (int) file_get_contents("comenzi.txt") : 0;
+
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+    $comenzi++;
+    file_put_contents("comenzi.txt", $comenzi);
+    header("Location: success.php", true, 303);
+    exit;
+}
+?>
+<p>Comenzi înregistrate: <strong><?= $comenzi ?></strong></p>
+<form method="post"><button>Comandă</button></form>
+```
+
+```php success.php
+<h1>Mulțumim!</h1>
+<p>Comenzi înregistrate: <?= (int) file_get_contents("comenzi.txt") ?></p>
+<p><a href="index.php">Înapoi</a></p>
+```
+
+</PhpSandbox>
+
+## Cele două linii
+
+```php
+header("Location: success.php", true, 303);
+exit;
+```
+
+- `Location` spune browserului unde să meargă.
+- **303** îi spune să ceară noua pagină cu **GET**, orice metodă a folosit înainte.
+- `exit` oprește scriptul. `header()` doar pregătește un antet; fără `exit`, restul codului s-ar executa în continuare.
+
+<Callout kind="warn" title="Antetele pleacă primele">
+Răspunsul începe cu antetele, apoi vine corpul. Dacă ai afișat deja ceva, fie și un spațiu înainte de `<?php`, antetele pot fi deja plecate, iar PHP te avertizează: `headers already sent`. De aceea logica stă la începutul fișierului.
+</Callout>
+
+<PhpSandbox title="Prea târziu" page error view="html">
+
+Mută `echo` sub `exit` sau șterge-l și pagina va redirecționa.
+
+```php index.php {2-3}
+<?php
+echo "Salvez...";
+header("Location: success.php", true, 303);
+exit;
+```
+
+```php success.php
+<h1>Gata!</h1>
+```
+
+</PhpSandbox>
+
+Dacă datele **nu** sunt valide, nu redirecționezi: reafișezi formularul cu erorile, ca în lecția trecută. Redirecționarea vine după o modificare reușită.
+
+## Exersează
+
+<PhpExercise title="Lista de sarcini" page>
+
+Pagina adaugă o sarcină în `sarcini.txt`, câte una pe rând. Modifică prelucrarea:
+
+- text gol: afișează `Scrie o sarcină.` și nu salva nimic;
+- text corect: salvează și redirecționează cu 303 spre `index.php`.
+
+```php index.php
+<?php
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+    file_put_contents("sarcini.txt", $_POST["sarcina"] . "\n", FILE_APPEND);
+}
+$sarcini = file_exists("sarcini.txt") ? file("sarcini.txt", FILE_IGNORE_NEW_LINES) : [];
+?>
+<form method="post">
+  <input name="sarcina" aria-label="Sarcină">
+  <button>Adaugă</button>
+</form>
+<ul>
+<?php foreach ($sarcini as $sarcina): ?>
+  <li><?= htmlspecialchars($sarcina) ?></li>
+<?php endforeach; ?>
+</ul>
+```
+
+```php solution:index.php
+<?php
+$eroare = "";
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+    $text = trim($_POST["sarcina"] ?? "");
+    if ($text === "") {
+        $eroare = "Scrie o sarcină.";
+    } else {
+        file_put_contents("sarcini.txt", $text . "\n", FILE_APPEND);
+        header("Location: index.php", true, 303);
+        exit;
+    }
+}
+$sarcini = file_exists("sarcini.txt") ? file("sarcini.txt", FILE_IGNORE_NEW_LINES) : [];
+?>
+<form method="post">
+  <input name="sarcina" aria-label="Sarcină">
+  <button>Adaugă</button>
+</form>
+<p><?= $eroare ?></p>
+<ul>
+<?php foreach ($sarcini as $sarcina): ?>
+  <li><?= htmlspecialchars($sarcina) ?></li>
+<?php endforeach; ?>
+</ul>
+```
+
+```yaml tests
+- { name: "După salvare: 303 spre index.php", post: { sarcina: "Citesc" }, status: 303, location: "index.php" }
+- name: "Sarcinile se păstrează"
+  steps: [{ post: { sarcina: "Citesc" } }, { post: { sarcina: "Scriu" } }]
+  contains: ["<li>Citesc</li>", "<li>Scriu</li>"]
+- { name: "Textul gol este refuzat, fără redirecționare", post: { sarcina: "  " }, status: 200, contains: "Scrie o sarcină.", lacks: "<li>" }
+```
+
+</PhpExercise>
+
+## Verifică-te
+
+<Check q="m3-quiz#reload-post" />
+
+<Check q="m3-quiz#exit-after-header" />

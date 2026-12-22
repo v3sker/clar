@@ -1,0 +1,22 @@
+id: state-and-sessions
+number: 4
+title:
+  ro: "Sesiuni, cookie-uri și conturi"
+description:
+  ro: "HTTP uită totul după fiecare răspuns. Înveți să ții minte: preferințe, cine e conectat, ce are voie."
+goals:
+  - "Alegi unde păstrezi o dată: variabilă, cookie, sesiune sau fișier."
+  - "Folosești sesiuni și cookie-uri, inclusiv ștergerea și expirarea lor."
+  - "Păstrezi parole ca hash și conturi într-un fișier JSON."
+  - "Construiești o conectare cu token CSRF, pagini protejate și deconectare."
+items:
+  - why-state
+  - sessions
+  - session-lifecycle
+  - cookies
+  - headers-and-flash
+  - passwords
+  - json-storage
+  - login-and-csrf
+  - protected-pages
+  - quiz

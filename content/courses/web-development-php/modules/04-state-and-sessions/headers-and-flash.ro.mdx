@@ -1,0 +1,163 @@
+---
+title: "Ordinea antetelor și mesajele flash"
+description: "Logica întâi, HTML-ul la urmă, plus un mesaj care trece printr-o redirecționare și apare o singură dată."
+overview:
+  - "În ce ordine scrii o pagină care modifică starea."
+  - "Cum transmiți un mesaj peste o redirecționare."
+  - "Ce face `Cache-Control: no-store`."
+duration: 14
+draft: false
+sources:
+  - "Tema 4, slide-urile 28–31"
+---
+
+## Introducere
+
+Salvezi setările și redirecționezi, cum ai învățat. Dar acum apare o problemă: unde afișezi „Setările au fost salvate”? Pagina care știe asta tocmai s-a terminat, iar cea nouă nu știe nimic.
+
+Lași un bilet pe masă, în sesiune. Pagina următoare îl citește și îl aruncă. Un astfel de mesaj se numește **flash**.
+
+<PhpSandbox title="Un mesaj, o singură afișare" page>
+
+Salvează. Mesajul apare. Reîncarcă pagina și a dispărut.
+
+```php index.php {5-7,10-11}
+<?php
+session_start();
+
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+    $_SESSION["flash"] = "Setările au fost salvate.";
+    header("Location: index.php", true, 303);
+    exit;
+}
+
+$message = $_SESSION["flash"] ?? null;
+unset($_SESSION["flash"]);
+?>
+<?php if ($message !== null): ?>
+  <p style="padding:.75rem 1rem;border-radius:.5rem;background:#dcf5e3;color:#14532d"><?= htmlspecialchars($message) ?></p>
+<?php endif; ?>
+<form method="post"><button>Salvează setările</button></form>
+```
+
+</PhpSandbox>
+
+Liniile 10 și 11 merg mereu împreună: citești, apoi ștergi. Fără `unset()`, mesajul ar apărea la fiecare vizită.
+
+## Rețeta unei pagini
+
+`header()`, `setcookie()` și `session_start()` lucrează toate cu antete. Antetele pleacă înaintea corpului, deci ordinea este mereu aceeași:
+
+<Pipeline
+  caption="Logica și antetele întâi, HTML-ul la urmă."
+  stages={[
+    { title: "Pornire", text: "setări și sesiune", code: "session_start()" },
+    { title: "Verificare", text: "metodă, date, drepturi" },
+    { title: "Modificare", text: "salvezi starea" },
+    { title: "Decizie", text: "redirecționare sau pagină", code: "header(); exit;" },
+    { title: "HTML", text: "abia acum afișezi" },
+  ]}
+/>
+
+<PhpSandbox title="Un spațiu costă" page error view="html">
+
+Fișierul inclus are un rând după `?>`. Rulează, citește mesajul, apoi șterge tagul `?>` și tot ce e după el.
+
+```php index.php {2-3}
+<?php
+require "config.php";
+session_start();
+echo "<h1>Bun venit!</h1>";
+```
+
+```php config.php {3-4}
+<?php
+$site = "Magazin";
+?>
+
+Gata.
+```
+
+</PhpSandbox>
+
+Acum se vede de ce omitem `?>` la fișierele care conțin doar PHP: nimic după el, nimic de trimis din greșeală.
+
+## Răspunsuri care nu trebuie păstrate
+
+Browserul și serverele intermediare pot păstra copii ale paginilor, ca să răspundă mai repede. Pentru o pagină personală, nu vrei asta:
+
+```php
+header("Cache-Control: no-store");
+```
+
+| Valoare | Ce înseamnă |
+| --- | --- |
+| `no-store` | nu păstra deloc copia |
+| `no-cache` | poți păstra copia, dar întreabă serverul înainte să o folosești |
+
+Interzicerea copiilor nu înlocuiește verificarea accesului la fiecare cerere.
+
+## Exersează
+
+<PhpExercise title="Abonare cu mesaj flash" page>
+
+Completează prelucrarea abonării:
+
+- email corect: mesaj flash `Te-ai abonat: ADRESA` și redirecționare 303 spre `index.php`;
+- email greșit: mesaj flash `Adresă incorectă.` și aceeași redirecționare;
+- mesajul se afișează codificat, o singură dată.
+
+```php index.php
+<?php
+session_start();
+
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+    echo "Te-ai abonat: " . $_POST["email"];
+}
+?>
+<form method="post">
+  <label>Email: <input name="email"></label>
+  <button>Mă abonez</button>
+</form>
+```
+
+```php solution:index.php
+<?php
+session_start();
+
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+    $email = filter_var(trim($_POST["email"] ?? ""), FILTER_VALIDATE_EMAIL);
+    $_SESSION["flash"] = $email === false ? "Adresă incorectă." : "Te-ai abonat: $email";
+    header("Location: index.php", true, 303);
+    exit;
+}
+
+$message = $_SESSION["flash"] ?? null;
+unset($_SESSION["flash"]);
+?>
+<?php if ($message !== null): ?>
+  <p><?= htmlspecialchars($message) ?></p>
+<?php endif; ?>
+<form method="post">
+  <label>Email: <input name="email"></label>
+  <button>Mă abonez</button>
+</form>
+```
+
+```yaml tests
+- { name: "Răspunsul la POST este 303", post: { email: "ana@example.com" }, status: 303, location: "index.php" }
+- { name: "Mesajul apare după redirecționare", post: { email: "ana@example.com" }, contains: "Te-ai abonat: ana@example.com" }
+- name: "La reîncărcare dispare"
+  steps: [{ post: { email: "ana@example.com" } }, { url: "/index.php" }]
+  contains: "<form"
+  lacks: "Te-ai abonat"
+- { name: "Adresă greșită", post: { email: "ana" }, contains: "Adresă incorectă.", lacks: "Te-ai abonat" }
+```
+
+</PhpExercise>
+
+## Verifică-te
+
+<Check q="m4-quiz#flash-unset" />
+
+<Check q="m4-quiz#page-order" />

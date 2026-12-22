@@ -1,0 +1,149 @@
+---
+title: "Cum citești datele cererii"
+description: "Superglobalele, operatorul ?? și prima întrebare despre orice dată primită: ce este, de fapt?"
+overview:
+  - "Ce conțin `$_GET`, `$_POST` și `$_SERVER`."
+  - "Cum tratezi un parametru care lipsește."
+  - "De ce poate veni un tablou în locul unui text."
+  - "Diferența dintre `isset()`, `empty()` și comparația cu `\"\"`."
+duration: 16
+draft: false
+sources:
+  - "Tema 3, slide-urile 8–13, 18, 20–22"
+---
+
+## Introducere
+
+Ai scris o pagină de salut care funcționează perfect cu `?nume=Ana`. Un coleg curios șterge parametrul din adresă, altul scrie `?nume[]=Ana`. Ambele cereri sunt valide, iar pagina ta se umple de avertismente.
+
+Adresa o poate scrie oricine, oricum. De aceea, prima întrebare despre o dată primită este: **ce am primit, de fapt?**
+
+<PhpSandbox title="Strică pagina" page url="/index.php?nume=Ana">
+
+Încearcă pe rând `/index.php`, `/index.php?nume=` și `/index.php?nume[]=Ana`. Apoi repară linia 2 cu varianta de mai jos.
+
+```php index.php {2}
+<?php
+$nume = trim($_GET["nume"]);
+?>
+<h1>Salut, <?= htmlspecialchars($nume) ?>!</h1>
+```
+
+</PhpSandbox>
+
+Varianta rezistentă:
+
+```php
+$valoare = $_GET["nume"] ?? "";
+$nume = is_string($valoare) ? trim($valoare) : "";
+```
+
+Prima linie rezolvă **lipsa**: `??` dă valoarea din dreapta când parametrul nu există sau este `null`. A doua rezolvă **structura**: dacă nu e text, lucrăm cu un șir gol. `trim()` scoate spațiile de la capete.
+
+## Superglobalele
+
+Sunt tablouri pregătite de PHP înainte de prima ta linie de cod. Se văd peste tot, inclusiv în funcții.
+
+| Tablou | Ce conține |
+| --- | --- |
+| `$_GET` | parametrii din URL |
+| `$_POST` | datele unui formular POST obișnuit |
+| `$_SERVER` | informații despre cerere și server |
+| `$_FILES` | fișierele încărcate |
+| `$_COOKIE` | cookie-urile primite |
+
+Un corp JSON **nu** ajunge automat în `$_POST`: tabloul este umplut doar pentru formulare.
+
+Din `$_SERVER` vei folosi cel mai des metoda cererii:
+
+<PhpSandbox title="O pagină, două comportamente" page>
+
+```php index.php {2,5}
+<?php
+$metoda = $_SERVER["REQUEST_METHOD"] ?? "";
+$mesaj = "Completează formularul.";
+
+if ($metoda === "POST") {
+    $mesaj = "Am primit formularul.";
+}
+?>
+<p><strong><?= $mesaj ?></strong></p>
+<form method="post">
+  <button>Trimite</button>
+</form>
+```
+
+</PhpSandbox>
+
+La prima deschidere (GET) vezi formularul. La trimitere (POST), scriptul intră în `if`. Fără această verificare, formularul gol ar afișa erori înainte ca omul să fi scris ceva.
+
+<Callout kind="note" title="Și $_REQUEST?">
+Adună GET, POST și uneori cookie-uri, într-o ordine care depinde de configurare. Din cod nu se mai vede de unde vine valoarea. Alege sursa explicit.
+</Callout>
+
+## Gol, lipsă sau zero
+
+Trei verificări care par la fel:
+
+<PhpSandbox title="Cazul „0”">
+
+```php index.php {2,5}
+<?php
+$valoare = "0";
+
+var_dump(isset($valoare));
+var_dump(empty($valoare));
+var_dump($valoare === "");
+```
+
+```text output
+bool(true)
+bool(true)
+bool(false)
+```
+
+</PhpSandbox>
+
+- `isset()`: există și nu este `null`?
+- `empty()`: este gol? Atenție, `0` și `"0"` sunt considerate goale.
+- `=== ""`: este exact șirul gol?
+
+Dacă întrebi „câți copii ai?”, răspunsul 0 este perfect valabil, dar `empty()` l-ar respinge. Pentru câmpuri text, după `trim()`, compară cu `""`.
+
+## Exersează
+
+<PhpExercise title="postText()">
+
+Scrie funcția `postText(string $cheie): string`. Întoarce textul din `$_POST`, fără spații la capete. Dacă lipsește sau nu este text, întoarce `""`. O vei folosi în tot restul cursului.
+
+```php index.php
+<?php
+function postText(string $cheie): string
+{
+    return $_POST[$cheie];
+}
+```
+
+```php solution:index.php
+<?php
+function postText(string $cheie): string
+{
+    $valoare = $_POST[$cheie] ?? "";
+    return is_string($valoare) ? trim($valoare) : "";
+}
+```
+
+```yaml tests
+- { name: "Curăță spațiile", call: "(function () { $_POST = ['nume' => '  Ana ']; return postText('nume'); })()", equals: "'Ana'" }
+- { name: "Câmp lipsă", call: "(function () { $_POST = []; return @postText('nume'); })()", equals: "''" }
+- { name: "Un tablou în loc de text", call: "(function () { $_POST = ['nume' => ['Ana']]; return postText('nume'); })()", equals: "''" }
+- { name: "Textul „0” rămâne „0”", call: "(function () { $_POST = ['copii' => '0']; return postText('copii'); })()", equals: "'0'" }
+```
+
+</PhpExercise>
+
+## Verifică-te
+
+<Check q="m3-quiz#empty-zero" />
+
+<Check q="m3-quiz#array-param" />

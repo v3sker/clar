@@ -1,0 +1,177 @@
+---
+title: "Parcurgerea cu foreach"
+description: "Treci prin toate elementele unui tablou fără indici și fără găuri."
+overview:
+  - "Cum parcurge `for` o listă și unde se împiedică."
+  - "Cum folosești `foreach` pentru valori."
+  - "Cum folosești `foreach` pentru chei și valori."
+  - "Cum calculezi sume și maxime dintr-un tablou."
+duration: 18
+draft: false
+sources:
+  - "Tema 2, slide-urile 9–13"
+---
+
+## Introducere
+
+Un poștaș cu o listă de adrese nu gândește „mă duc la adresa numărul 0, apoi la 1”. Ia lista și trece prin ea până se termină. `foreach` face la fel: îți dă pe rând fiecare element, iar de numărat se ocupă PHP.
+
+<CodeTrace of="foreach" />
+
+## Întâi cu for, ca să vezi problema
+
+O listă cu chei consecutive poate fi parcursă cu un contor. Ce se întâmplă însă după o ștergere?
+
+<PhpSandbox title="for cade în gaură" error>
+
+```php index.php {3,5-7}
+<?php
+$orase = ["Chișinău", "Bălți", "Comrat"];
+unset($orase[1]);
+
+for ($i = 0; $i < count($orase); $i++) {
+    echo $orase[$i], "\n";
+}
+```
+
+</PhpSandbox>
+
+Primești un avertisment pentru cheia 1, iar Comrat nu apare deloc: `count()` este 2, deci contorul nu ajunge la cheia 2. Codul presupune că toate cheile există.
+
+## foreach
+
+<PhpSandbox title="Aceeași listă, fără surprize">
+
+```php index.php {5}
+<?php
+$orase = ["Chișinău", "Bălți", "Comrat"];
+unset($orase[1]);
+
+foreach ($orase as $oras) {
+    echo $oras, "\n";
+}
+```
+
+```text output
+Chișinău
+Comrat
+```
+
+</PhpSandbox>
+
+La fiecare iterație, `$oras` primește valoarea elementului curent. Un obicei bun: pluralul pentru tablou, singularul pentru element.
+
+## Chei și valori
+
+Forma extinsă îți dă și cheia. Citește-o așa: „pentru fiecare regiune din listă, cu orașul ei”.
+
+<PhpSandbox title="Regiunea și orașul">
+
+```php index.php {8}
+<?php
+$orasePeRegiuni = [
+    "Centru" => "Chișinău",
+    "Nord" => "Bălți",
+    "Sud" => "Comrat",
+];
+
+foreach ($orasePeRegiuni as $regiune => $oras) {
+    echo "$regiune: $oras\n";
+}
+```
+
+```text output
+Centru: Chișinău
+Nord: Bălți
+Sud: Comrat
+```
+
+</PhpSandbox>
+
+## Sumă și maxim
+
+Acumulatorul din modulul 1 funcționează la fel. Pentru maxim, păstrezi cel mai bun element găsit până acum.
+
+<PhpSandbox title="Ce ai cheltuit?">
+
+```php index.php {4-5,8-12}
+<?php
+$cheltuieli = ["transport" => 200, "cazare" => 900, "mâncare" => 450];
+
+$total = 0;
+$maxNume = "";
+$max = 0;
+foreach ($cheltuieli as $nume => $suma) {
+    $total += $suma;
+    if ($suma > $max) {
+        $max = $suma;
+        $maxNume = $nume;
+    }
+}
+
+echo "Total: $total\n";
+echo "Cel mai mult: $maxNume ($max)";
+```
+
+```text output
+Total: 1550
+Cel mai mult: cazare (900)
+```
+
+</PhpSandbox>
+
+PHP are și funcții gata făcute: `array_sum()` și `max()`. Dar tiparul „parcurg și țin minte” îți trebuie de fiecare dată când regula e a ta.
+
+## Exersează
+
+<PhpExercise title="Note de trecere">
+
+`date.php` definește `$note`, cu numele studenților drept chei. Afișează câte un rând `Nume: promovat` sau `Nume: restanță` (promovat de la 5), apoi `Promovați: N`.
+
+```php index.php
+<?php
+require "date.php";
+
+foreach ($note as $nota) {
+    echo "$nota\n";
+}
+```
+
+```php date.php
+<?php
+$note = ["Elena" => 9, "Martin" => 4, "Emma" => 5];
+```
+
+```php solution:index.php
+<?php
+require "date.php";
+
+$promovati = 0;
+foreach ($note as $nume => $nota) {
+    if ($nota >= 5) {
+        echo "$nume: promovat\n";
+        $promovati++;
+    } else {
+        echo "$nume: restanță\n";
+    }
+}
+echo "Promovați: $promovati";
+```
+
+```yaml tests
+- { name: "Elena, Martin, Emma", output: "Elena: promovat Martin: restanță Emma: promovat Promovați: 2" }
+- name: "Alți studenți"
+  files: { date.php: '<?php $note = ["Ion" => 3, "Ana" => 10];' }
+  output: "Ion: restanță Ana: promovat Promovați: 1"
+- name: "Un tablou gol"
+  files: { date.php: "<?php $note = [];" }
+  output: "Promovați: 0"
+```
+
+</PhpExercise>
+
+## Verifică-te
+
+<Check q="m2-quiz#foreach-output" />
+
+<Check q="m2-quiz#code-max" />

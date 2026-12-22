@@ -1,0 +1,137 @@
+---
+title: "GET și POST"
+description: "Două feluri de a trimite date: în adresă sau în corpul cererii. Le vezi pe amândouă la lucru."
+overview:
+  - "Cum arată parametrii într-un URL."
+  - "Când folosești GET și când POST."
+  - "Unde se află datele în fiecare cerere."
+  - "De ce POST nu înseamnă „secret”."
+duration: 16
+draft: false
+sources:
+  - "Tema 3, slide-urile 2–7 și 47"
+---
+
+## Introducere
+
+O vedere și un plic. Pe vedere, mesajul stă chiar lângă adresă: oricine o ține în mână îl citește, iar tu o poți arăta cuiva și spune „trimite și tu una la fel”. În plic, mesajul stă înăuntru, iar la exterior rămâne doar adresa.
+
+GET este vederea: datele stau în URL. POST este plicul: datele stau în corpul cererii. (Fără HTTPS, plicul e transparent, dar ajungem și acolo.)
+
+## Citește o adresă
+
+<Anatomy
+  caption="Semnul ? separă calea de șirul de interogare, iar & separă perechile."
+  parts={[
+    { text: "http://localhost" },
+    { text: "/catalog.php", label: "calea", tone: "note" },
+    { text: "?" },
+    { text: "category=books", label: "primul parametru", tone: "accent" },
+    { text: "&" },
+    { text: "page=2", label: "al doilea parametru", tone: "success" },
+  ]}
+/>
+
+<PhpSandbox title="Parametri în adresă" page url="/catalog.php?category=books&page=2">
+
+Schimbă valorile chiar în bara de adrese și apasă Enter.
+
+```php catalog.php {2-3}
+<?php
+$categorie = $_GET["category"] ?? "toate";
+$pagina = (int) ($_GET["page"] ?? 1);
+?>
+<h1>Categoria: <?= htmlspecialchars($categorie) ?></h1>
+<p>Pagina <?= $pagina ?></p>
+<p><a href="catalog.php?category=<?= urlencode($categorie) ?>&amp;page=<?= $pagina + 1 ?>">Pagina următoare</a></p>
+```
+
+</PhpSandbox>
+
+## Aceleași date, două metode
+
+Completează ambele formulare și deschide după fiecare fila **HTTP**. Caută unde a ajuns textul.
+
+<PhpSandbox title="Vederea și plicul" page>
+
+```php index.php {1,6}
+<form method="get">
+  <h3>GET</h3>
+  <label>Caut: <input name="q" value="PHP"></label>
+  <button>Caută</button>
+</form>
+<form method="post">
+  <h3>POST</h3>
+  <label>Mesaj: <input name="mesaj" value="Bună ziua"></label>
+  <button>Trimite</button>
+</form>
+<hr>
+<p>Metoda: <?= $_SERVER["REQUEST_METHOD"] ?></p>
+<p>$_GET: <?= htmlspecialchars(json_encode($_GET, JSON_UNESCAPED_UNICODE)) ?></p>
+<p>$_POST: <?= htmlspecialchars(json_encode($_POST, JSON_UNESCAPED_UNICODE)) ?></p>
+```
+
+</PhpSandbox>
+
+| | GET | POST |
+| --- | --- | --- |
+| Unde stau datele | în URL | în corpul cererii |
+| Pentru ce | obții o resursă: catalog, căutare, altă pagină | trimiți date spre prelucrare: comandă, mesaj, înscriere |
+| Poți pune linkul la favorite? | da, aceeași adresă repetă căutarea | nu |
+| Apare în bara de adrese | da | nu |
+
+<Callout kind="warn" title="POST nu criptează">
+Lipsa datelor din URL nu înseamnă că sunt secrete. Le vezi în instrumentele browserului și, fără HTTPS, le poate citi oricine se află pe traseu. Protecția transmiterii vine de la **HTTPS**, nu de la metodă.
+</Callout>
+
+Amândouă pot apărea împreună: un formular POST trimis la `process.php?source=contact` umple și `$_POST`, și `$_GET`. `$_GET` este legat de șirul de interogare, nu de metodă.
+
+## Fila Network din browser
+
+Pe un site adevărat, vezi același lucru în instrumentele de dezvoltare (F12), fila **Network**. Trimite formularul și alege cererea apărută.
+
+| Secțiune | Ce arată |
+| --- | --- |
+| Request URL, Request Method | unde și cum a plecat cererea |
+| Query String Parameters | parametrii din URL |
+| Form Data | câmpurile trimise prin POST |
+| Status, Response | codul și conținutul răspunsului |
+
+Când `$_POST` pare gol, aici afli ce a trimis browserul cu adevărat.
+
+## Exersează
+
+<PhpExercise title="Salut după adresă" page url="/index.php?nume=Ana&limba=ro">
+
+Afișează un `<h1>` după parametrul `limba`: `Bună, Ana!` pentru `ro`, `Hello, Ana!` pentru `en`. Dacă `limba` lipsește, folosește `ro`. Dacă `nume` lipsește, folosește `vizitator`.
+
+```php index.php
+<?php
+$nume = "Ana";
+?>
+<h1>Bună, <?= htmlspecialchars($nume) ?>!</h1>
+```
+
+```php solution:index.php
+<?php
+$nume = $_GET["nume"] ?? "vizitator";
+$limba = $_GET["limba"] ?? "ro";
+$salut = $limba === "en" ? "Hello" : "Bună";
+?>
+<h1><?= $salut ?>, <?= htmlspecialchars($nume) ?>!</h1>
+```
+
+```yaml tests
+- { name: "Română", url: "/index.php?nume=Ion&limba=ro", contains: "<h1>Bună, Ion!</h1>" }
+- { name: "Engleză", url: "/index.php?nume=Ion&limba=en", contains: "<h1>Hello, Ion!</h1>" }
+- { name: "Fără limbă", url: "/index.php?nume=Maria", contains: "<h1>Bună, Maria!</h1>" }
+- { name: "Fără niciun parametru", url: "/index.php", contains: "<h1>Bună, vizitator!</h1>", lacks: "Warning" }
+```
+
+</PhpExercise>
+
+## Verifică-te
+
+<Check q="m3-quiz#get-or-post" />
+
+<Check q="m3-quiz#post-secret" />
